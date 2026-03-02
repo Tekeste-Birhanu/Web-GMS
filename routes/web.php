@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ServiceRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -27,4 +29,34 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::patch('/users/{user}/status', [UserManagementController::class, 'toggleStatus'])->name('users.toggle-status');
 });
 
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
+    Route::middleware('role:customer,admin,receptionist')->group(function () {
+        Route::get('/service-requests/create', [ServiceRequestController::class, 'create'])->name('service-requests.create');
+        Route::post('/service-requests', [ServiceRequestController::class, 'store'])->name('service-requests.store');
+    });
+
+    Route::middleware('role:customer,admin,receptionist,mechanic')->group(function () {
+        Route::get('/service-requests', [ServiceRequestController::class, 'index'])->name('service-requests.index');
+        Route::get('/service-requests/{serviceRequest}', [ServiceRequestController::class, 'show'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.show');
+    });
+
+    Route::middleware('role:admin,receptionist')->group(function () {
+        Route::patch('/service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.assign');
+    });
+
+    Route::middleware('role:admin,receptionist,mechanic')->group(function () {
+        Route::patch('/service-requests/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.update-status');
+    });
+});
+
 require __DIR__.'/auth.php';
+

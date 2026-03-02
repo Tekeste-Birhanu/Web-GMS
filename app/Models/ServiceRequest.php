@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class ServiceRequest extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'customer_id',
+        'created_by',
+        'assigned_mechanic_id',
+        'source',
+        'status',
+        'priority',
+        'vehicle_plate',
+        'vehicle_model',
+        'issue_description',
+        'diagnosis_notes',
+        'completion_notes',
+        'assigned_at',
+        'started_at',
+        'completed_at',
+        'closed_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'assigned_at' => 'datetime',
+            'started_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'closed_at' => 'datetime',
+        ];
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function mechanic(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_mechanic_id');
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(ServiceRequestHistory::class);
+    }
+}

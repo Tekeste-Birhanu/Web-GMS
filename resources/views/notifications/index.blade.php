@@ -1,0 +1,31 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Notifications</h2>
+            <form method="POST" action="{{ route('notifications.read-all') }}">
+                @csrf
+                <x-secondary-button>Mark All Read</x-secondary-button>
+            </form>
+        </div>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-5xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="p-6 space-y-3">
+                    @forelse ($notifications as $notification)
+                        <a href="{{ $notification->data['url'] ?? '#' }}" class="block rounded-md border p-4 {{ $notification->read_at ? 'border-gray-200 bg-white' : 'border-indigo-200 bg-indigo-50' }}">
+                            <p class="font-semibold text-gray-800">{{ $notification->data['title'] ?? 'Notification' }}</p>
+                            <p class="text-sm text-gray-700 mt-1">{{ $notification->data['message'] ?? '' }}</p>
+                            <p class="text-xs text-gray-500 mt-2">{{ $notification->created_at->diffForHumans() }}</p>
+                        </a>
+                    @empty
+                        <p class="text-sm text-gray-500">No notifications yet.</p>
+                    @endforelse
+
+                    <div class="pt-2">{{ $notifications->links() }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</x-app-layout>
