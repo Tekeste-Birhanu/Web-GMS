@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class UserManagementController extends Controller
+{
+    private const STAFF_ROLES = [
+        'admin',
+        'receptionist',
+        'chief_mechanic',
+        'mechanic',
+        'inventory_manager',
+    ];
+
+    public function index(Request $request): View
+    {
+        $staffSearch = trim((string) $request->query('staff_search', ''));
+        $customerSearch = trim((string) $request->query('customer_search', ''));
+
+        $staffUsers = User::query()
+            ->where('role', '!=', 'customer')
+            ->when($staffSearch !== '', function ($query) use ($staffSearch) {
+                $query->where(function ($subQuery) use ($staffSearch) {
+                    $subQuery
+                        ->where('name', 'like', '%'.$staffSearch.'%')
+                        ->orWhere('email', 'like', '%'.$staffSearch.'%')
+                        ->orWhere('phone', 'like', '%'.$staffSearch.'%')
+                        ->orWhere('role', 'like', '%'.$staffSearch.'%');
+                });
+            })
+            ->orderByDesc('created_at')
+            ->paginate(12, ['*'], 'staff_page');
+
+        $customers = User::query()
+            ->where('role', 'customer')
+            ->when($customerSearch !== '', function ($query) use ($customerSearch) {
+                $query->where(function ($subQuery) use ($customerSearch) {
+                    $subQuery
+                        ->where('name', 'like', '%'.$customerSearch.'%')
+                        ->orWhere('email', 'like', '%'.$customerSearch.'%')
+                        ->orWhere('phone', 'like', '%'.$customerSearch.'%');
+                });
+            })
+            ->orderByDesc('created_at')
+            ->paginate(12, ['*'], 'customer_page');
+
+        $staffUsers->appends([
+            'staff_search' => $staffSearch,
+            'customer_search' => $customerSearch,
+        ]);
+
+        $customers->appends([
+            'staff_search' => $staffSearch,
+            'customer_search' => $customerSearch,
+        ]);
+
+        return view('admin.users.index', [
+            'staffUsers' => $staffUsers,
+            'customers' => $customers,
+            'staffSearch' => $staffSearch,
+            'customerSearch' => $customerSearch,
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('admin.users.create', [
+            'roles' => self::STAFF_ROLES,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $request->merge([
+            'phone' => $this->normalizePhone($request->input('phone')),
+        ]);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)],
+            'phone' => ['required', 'regex:/^\+251\d{9}$/', Rule::unique(User::class)],
+            'role' => ['required', Rule::in(self::STAFF_ROLES)],
+            'password' => ['required', 'string', 'confirmed', 'min:8'],
+        ]);
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'],
+            'role' => $validated['role'],
+            'is_active' => true,
+            'password' => $validated['password'],
+        ]);
+
+        return redirect()->route('admin.users.index')->with('status', 'user-created');
+    }
+
+    public function edit(User $user): View
+    {
+        if ($user->role === 'customer') {
+            abort(403);
+        }
+
+        return view('admin.users.edit', [
+            'user' => $user,
+            'roles' => self::STAFF_ROLES,
+        ]);
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        if ($user->role === 'customer') {
+            abort(403);
+        }
+
+        $request->merge([
+            'phone' => $this->normalizePhone($request->input('phone')),
+        ]);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'lowercase',
+                'email',
+                'max:255',
+                Rule::unique(User::class)->ignore($user->id),
+            ],
+            'phone' => [
+                'required',
+                'regex:/^\+251\d{9}$/',
+                Rule::unique(User::class)->ignore($user->id),
+            ],
+            'role' => ['required', Rule::in(self::STAFF_ROLES)],
+        ]);
+
+        $user->update($validated);
+
+        return redirect()->route('admin.users.index')->with('status', 'user-updated');
+    }
+
+    public function toggleStatus(User $user): RedirectResponse
+    {
+        if (request()->user()->is($user)) {
+            return redirect()->route('admin.users.index')
+                ->withErrors(['user' => 'You cannot deactivate your own account.']);
+        }
+
+        $user->update([
+            'is_active' => ! $user->is_active,
+        ]);
+
+        return redirect()->route('admin.users.index')->with('status', 'user-status-updated');
+    }
+
+    private function normalizePhone(?string $phone): ?string
+    {
+        if ($phone === null) {
+            return null;
+        }
+
+        $normalized = preg_replace('/[\s\-\(\)\.]/', '', trim($phone));
+
+        if (str_starts_with($normalized, '0')) {
+            return '+251'.substr($normalized, 1);
+        }
+
+        if (str_starts_with($normalized, '251')) {
+            return '+'.$normalized;
+        }
+
+        return $normalized;
+    }
+}
