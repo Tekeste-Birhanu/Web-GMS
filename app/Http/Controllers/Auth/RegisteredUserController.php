@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\EmailVerificationOtp;
 use App\Models\User;
-use Illuminate\Auth\Events\Registered;
+use App\Notifications\EmailVerificationOtpNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,16 +51,11 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        try {
-            event(new Registered($user));
-        } catch (Throwable $exception) {
-            report($exception);
-            session()->flash('verification_warning', __('Your account was created, but we could not send a verification email. Please use "Resend Verification Email".'));
-        }
-
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        $this->sendOtp($user->id, $user);
+
+        return redirect(route('verification.notice'));
     }
 
     private function normalizePhone(?string $phone): ?string
@@ -79,5 +75,27 @@ class RegisteredUserController extends Controller
         }
 
         return $normalized;
+    }
+
+    private function sendOtp(int $userId, object $user): void
+    {
+        $otpCode = (string) random_int(100000, 999999);
+
+        EmailVerificationOtp::query()->updateOrCreate(
+            ['user_id' => $userId],
+            [
+                'code_hash' => hash('sha256', $otpCode),
+                'expires_at' => now()->addMinutes(10),
+                'attempts' => 0,
+            ]
+        );
+
+        try {
+            $user->notify(new EmailVerificationOtpNotification($otpCode));
+            session()->flash('status', 'verification-link-sent');
+        } catch (Throwable $exception) {
+            report($exception);
+            session()->flash('verification_warning', __('Your account was created, but we could not send a verification OTP. Please use "Resend Verification OTP".'));
+        }
     }
 }
