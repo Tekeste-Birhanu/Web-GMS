@@ -9,6 +9,12 @@
         </div>
     @endif
 
+    @if (session('verification_warning'))
+        <div class="mb-4 font-medium text-sm text-amber-700">
+            {{ session('verification_warning') }}
+        </div>
+    @endif
+
     <div class="mt-4 flex items-center justify-between">
         <form method="POST" action="{{ route('verification.send') }}">
             @csrf

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
+use Throwable;
 
 class RegisteredUserController extends Controller
 {
@@ -29,9 +30,13 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'phone' => $this->normalizePhone($request->input('phone')),
+        ]);
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20', 'unique:'.User::class],
+            'phone' => ['required', 'regex:/^\+251\d{9}$/', 'unique:'.User::class],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
@@ -43,10 +48,34 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        event(new Registered($user));
+        try {
+            event(new Registered($user));
+        } catch (Throwable $exception) {
+            report($exception);
+            session()->flash('verification_warning', __('Your account was created, but we could not send a verification email. Please use "Resend Verification Email".'));
+        }
 
         Auth::login($user);
 
         return redirect(route('dashboard', absolute: false));
+    }
+
+    private function normalizePhone(?string $phone): ?string
+    {
+        if ($phone === null) {
+            return null;
+        }
+
+        $normalized = preg_replace('/[\s\-\(\)\.]/', '', trim($phone));
+
+        if (str_starts_with($normalized, '0')) {
+            return '+251'.substr($normalized, 1);
+        }
+
+        if (str_starts_with($normalized, '251')) {
+            return '+'.$normalized;
+        }
+
+        return $normalized;
     }
 }

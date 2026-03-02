@@ -8,6 +8,25 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $phone = $this->input('phone');
+
+        if ($phone === null || $phone === '') {
+            return;
+        }
+
+        $normalized = preg_replace('/[\s\-\(\)\.]/', '', trim((string) $phone));
+
+        if (str_starts_with($normalized, '0')) {
+            $normalized = '+251'.substr($normalized, 1);
+        } elseif (str_starts_with($normalized, '251')) {
+            $normalized = '+'.$normalized;
+        }
+
+        $this->merge(['phone' => $normalized]);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -19,8 +38,7 @@ class ProfileUpdateRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'phone' => [
                 'nullable',
-                'string',
-                'max:20',
+                'regex:/^\+251\d{9}$/',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
             'email' => [

@@ -29,7 +29,7 @@ class ProfileTest extends TestCase
             ->actingAs($user)
             ->patch('/profile', [
                 'name' => 'Test User',
-                'phone' => '+254711223344',
+                'phone' => '+251911223344',
                 'email' => 'test@example.com',
             ]);
 
@@ -40,7 +40,7 @@ class ProfileTest extends TestCase
         $user->refresh();
 
         $this->assertSame('Test User', $user->name);
-        $this->assertSame('+254711223344', $user->phone);
+        $this->assertSame('+251911223344', $user->phone);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
     }
@@ -67,11 +67,11 @@ class ProfileTest extends TestCase
     public function test_profile_phone_must_be_unique(): void
     {
         $user = User::factory()->create([
-            'phone' => '+254700000010',
+            'phone' => '+251900000010',
         ]);
 
         $anotherUser = User::factory()->create([
-            'phone' => '+254700000011',
+            'phone' => '+251900000011',
         ]);
 
         $response = $this
@@ -86,6 +86,27 @@ class ProfileTest extends TestCase
         $response
             ->assertSessionHasErrors('phone')
             ->assertRedirect('/profile');
+    }
+
+    public function test_profile_update_normalizes_local_phone_format(): void
+    {
+        $user = User::factory()->create([
+            'phone' => '+251900000012',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => 'Test User',
+                'phone' => '0911234567',
+                'email' => $user->email,
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('+251911234567', $user->refresh()->phone);
     }
 
     public function test_user_can_delete_their_account(): void

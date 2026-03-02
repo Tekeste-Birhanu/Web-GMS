@@ -21,7 +21,7 @@ class RegistrationTest extends TestCase
     {
         $response = $this->post('/register', [
             'name' => 'Test User',
-            'phone' => '+254700000000',
+            'phone' => '+251900000000',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -34,13 +34,13 @@ class RegistrationTest extends TestCase
     public function test_users_cannot_register_with_duplicate_phone(): void
     {
         User::factory()->create([
-            'phone' => '+254700000001',
+            'phone' => '+251900000001',
             'email' => 'existing@example.com',
         ]);
 
         $response = $this->from('/register')->post('/register', [
             'name' => 'Another User',
-            'phone' => '+254700000001',
+            'phone' => '0900000001',
             'email' => 'new@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -49,5 +49,23 @@ class RegistrationTest extends TestCase
         $response->assertRedirect('/register');
         $response->assertSessionHasErrors('phone');
         $this->assertGuest();
+    }
+
+    public function test_registration_normalizes_local_phone_format(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Test User',
+            'phone' => '0912345678',
+            'email' => 'normalized@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $response->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'normalized@example.com',
+            'phone' => '+251912345678',
+        ]);
     }
 }
