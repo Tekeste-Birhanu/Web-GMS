@@ -19,6 +19,19 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $login = trim((string) ($this->input('login') ?? $this->input('email') ?? ''));
+
+        if ($login !== '' && ! filter_var($login, FILTER_VALIDATE_EMAIL)) {
+            $login = $this->normalizePhone($login);
+        }
+
+        $this->merge([
+            'login' => $login,
+        ]);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -27,7 +40,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'login' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -41,11 +54,18 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $login = (string) $this->input('login');
+
+        $credentials = [
+            filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone' => $login,
+            'password' => (string) $this->input('password'),
+        ];
+
+        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'login' => trans('auth.failed'),
             ]);
         }
 
@@ -68,7 +88,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
+            'login' => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
@@ -80,6 +100,21 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->string('login')).'|'.$this->ip());
+    }
+
+    private function normalizePhone(string $phone): string
+    {
+        $normalized = preg_replace('/[\s\-\(\)\.]/', '', trim($phone));
+
+        if (str_starts_with($normalized, '0')) {
+            return '+251'.substr($normalized, 1);
+        }
+
+        if (str_starts_with($normalized, '251')) {
+            return '+'.$normalized;
+        }
+
+        return $normalized;
     }
 }
