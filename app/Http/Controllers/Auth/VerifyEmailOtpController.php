@@ -38,6 +38,7 @@ class VerifyEmailOtpController extends Controller
 
         if (! hash_equals($record->code_hash, hash('sha256', $request->string('otp')->toString()))) {
             $record->increment('attempts');
+
             return back()->withErrors(['otp' => 'Invalid OTP code.']);
         }
 

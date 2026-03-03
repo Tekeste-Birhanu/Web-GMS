@@ -22,7 +22,7 @@ class AuthenticationTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->post('/login', [
-            'login' => $user->email,
+            'email' => $user->email,
             'password' => 'password',
         ]);
 
@@ -37,7 +37,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response = $this->post('/login', [
-            'login' => '0911223344',
+            'email' => '0911223344',
             'password' => 'password',
         ]);
 
@@ -50,7 +50,7 @@ class AuthenticationTest extends TestCase
         $user = User::factory()->create();
 
         $this->post('/login', [
-            'login' => $user->email,
+            'email' => $user->email,
             'password' => 'wrong-password',
         ]);
 

@@ -77,4 +77,3 @@ class EmailVerificationOtpTest extends TestCase
         $this->assertNull($user->fresh()->email_verified_at);
     }
 }
-
