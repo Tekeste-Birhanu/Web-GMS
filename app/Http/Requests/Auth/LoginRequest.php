@@ -60,6 +60,7 @@ class LoginRequest extends FormRequest
         $credentials = [
             filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone' => $identifier,
             'password' => (string) $this->input('password'),
+            'is_active' => true,
         ];
 
         if (! Auth::attempt($credentials, $this->boolean('remember'))) {

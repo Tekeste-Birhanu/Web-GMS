@@ -1,0 +1,190 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                {{ __('Users') }}
+            </h2>
+            <a href="{{ route('admin.users.create') }}" class="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
+                {{ __('Add Staff') }}
+            </a>
+        </div>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="p-6 text-gray-900">
+                    @if (session('status'))
+                        <div class="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">
+                            {{ __(str_replace('-', ' ', session('status'))) }}
+                        </div>
+                    @endif
+
+                    @if ($errors->has('user'))
+                        <div class="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
+                            {{ $errors->first('user') }}
+                        </div>
+                    @endif
+
+                    @php
+                        $initialView = $customerSearch !== '' && $staffSearch === '' ? 'customers' : 'staff';
+                    @endphp
+                    <div x-data="{ view: '{{ $initialView }}' }">
+                        <div class="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                            <div class="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    @click="view = 'staff'"
+                                    class="rounded-md px-4 py-2 text-sm font-semibold transition"
+                                    :class="view === 'staff' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                                >
+                                    Staff
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="view = 'customers'"
+                                    class="rounded-md px-4 py-2 text-sm font-semibold transition"
+                                    :class="view === 'customers' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                                >
+                                    Customers
+                                </button>
+                            </div>
+
+                            <form x-show="view === 'staff'" method="GET" action="{{ route('admin.users.index') }}" class="flex w-full items-center gap-2 md:w-auto">
+                                <input type="hidden" name="customer_search" value="{{ $customerSearch }}">
+                                <x-text-input
+                                    type="text"
+                                    name="staff_search"
+                                    :value="$staffSearch"
+                                    class="w-full md:w-80"
+                                    placeholder="Search staff (name, email, phone, role)"
+                                />
+                                <x-primary-button>Search</x-primary-button>
+                                @if ($staffSearch !== '')
+                                    <a href="{{ route('admin.users.index', ['customer_search' => $customerSearch]) }}" class="rounded-md bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200">
+                                        Clear
+                                    </a>
+                                @endif
+                            </form>
+
+                            <form x-show="view === 'customers'" method="GET" action="{{ route('admin.users.index') }}" class="flex w-full items-center gap-2 md:w-auto">
+                                <input type="hidden" name="staff_search" value="{{ $staffSearch }}">
+                                <x-text-input
+                                    type="text"
+                                    name="customer_search"
+                                    :value="$customerSearch"
+                                    class="w-full md:w-80"
+                                    placeholder="Search customers (name, email, phone)"
+                                />
+                                <x-primary-button>Search</x-primary-button>
+                                @if ($customerSearch !== '')
+                                    <a href="{{ route('admin.users.index', ['staff_search' => $staffSearch, 'customer_search' => null]) }}" class="rounded-md bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200">
+                                        Clear
+                                    </a>
+                                @endif
+                            </form>
+                        </div>
+
+                        <div>
+                            <div x-show="view === 'staff'">
+                                <h3 class="text-base font-semibold text-gray-800">Staff</h3>
+                                <div class="mt-3 overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-gray-200">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Name</th>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Email</th>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Phone</th>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Role</th>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Status</th>
+                                                <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 bg-white">
+                                            @forelse ($staffUsers as $user)
+                                                <tr>
+                                                    <td class="px-4 py-3">{{ $user->name }}</td>
+                                                    <td class="px-4 py-3">{{ $user->email }}</td>
+                                                    <td class="px-4 py-3">{{ $user->phone }}</td>
+                                                    <td class="px-4 py-3">{{ str_replace('_', ' ', ucfirst($user->role)) }}</td>
+                                                    <td class="px-4 py-3">
+                                                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $user->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700' }}">
+                                                            {{ $user->is_active ? 'Active' : 'Inactive' }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="px-4 py-3 text-right">
+                                                        <a href="{{ route('admin.users.edit', $user) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">
+                                                            Edit
+                                                        </a>
+
+                                                        <form method="POST" action="{{ route('admin.users.toggle-status', $user) }}" class="inline-block ms-3">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <button type="submit" class="text-sm font-semibold {{ $user->is_active ? 'text-amber-600 hover:text-amber-700' : 'text-green-600 hover:text-green-700' }}">
+                                                                {{ $user->is_active ? 'Deactivate' : 'Activate' }}
+                                                            </button>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                            @empty
+                                                <tr>
+                                                    <td colspan="6" class="px-4 py-6 text-center text-sm text-gray-500">
+                                                        {{ __('No staff users found.') }}
+                                                    </td>
+                                                </tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="mt-4">
+                                    {{ $staffUsers->links() }}
+                                </div>
+                            </div>
+
+                            <div x-show="view === 'customers'">
+                                <h3 class="text-base font-semibold text-gray-800">Customers</h3>
+                                <div class="mt-3 overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-gray-200">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Name</th>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Email</th>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Phone</th>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 bg-white">
+                                            @forelse ($customers as $customer)
+                                                <tr>
+                                                    <td class="px-4 py-3">{{ $customer->name }}</td>
+                                                    <td class="px-4 py-3">{{ $customer->email }}</td>
+                                                    <td class="px-4 py-3">{{ $customer->phone }}</td>
+                                                    <td class="px-4 py-3">
+                                                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $customer->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700' }}">
+                                                            {{ $customer->is_active ? 'Active' : 'Inactive' }}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            @empty
+                                                <tr>
+                                                    <td colspan="4" class="px-4 py-6 text-center text-sm text-gray-500">
+                                                        {{ __('No customers found.') }}
+                                                    </td>
+                                                </tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="mt-4">
+                                    {{ $customers->links() }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</x-app-layout>
