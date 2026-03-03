@@ -6,19 +6,54 @@
         @csrf
 
         <div>
+<<<<<<< Updated upstream
             <x-input-label for="login" :value="__('Email or Phone')" />
             <x-text-input id="login" class="block mt-1 w-full" type="text" name="login" :value="old('login')" required autofocus autocomplete="username" />
             <x-input-error :messages="$errors->get('login')" class="mt-2" />
+=======
+            <x-input-label for="email" :value="__('Email or Phone')" />
+            <x-text-input
+                id="email"
+                class="block mt-1 w-full"
+                type="text"
+                name="email"
+                value=""
+                required
+                autocomplete="username"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                readonly
+                onpointerdown="window.unlockLoginFields && window.unlockLoginFields();"
+                onkeydown="window.unlockLoginFields && window.unlockLoginFields();"
+            />
+            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+>>>>>>> Stashed changes
         </div>
 
         <!-- Password -->
         <div class="mt-4">
             <x-input-label for="password" :value="__('Password')" />
 
+<<<<<<< Updated upstream
             <x-text-input id="password" class="block mt-1 w-full"
                             type="password"
                             name="password"
                             required autocomplete="current-password" />
+=======
+            <x-text-input
+                id="password"
+                class="block mt-1 w-full"
+                type="password"
+                name="password"
+                value=""
+                required
+                autocomplete="current-password"
+                readonly
+                onpointerdown="window.unlockLoginFields && window.unlockLoginFields();"
+                onkeydown="window.unlockLoginFields && window.unlockLoginFields();"
+            />
+>>>>>>> Stashed changes
 
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
@@ -53,4 +88,19 @@
             </div>
         </div>
     </form>
+
+    <script>
+        window.unlockLoginFields = function () {
+            const email = document.getElementById('email');
+            const password = document.getElementById('password');
+
+            if (email) {
+                email.removeAttribute('readonly');
+            }
+
+            if (password) {
+                password.removeAttribute('readonly');
+            }
+        };
+    </script>
 </x-guest-layout>
