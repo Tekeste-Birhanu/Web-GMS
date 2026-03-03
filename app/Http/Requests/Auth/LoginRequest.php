@@ -19,6 +19,20 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $identifier = trim((string) ($this->input('email') ?? $this->input('login') ?? ''));
+
+        if ($identifier !== '' && ! filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+            $identifier = $this->normalizePhone($identifier);
+        }
+
+        $this->merge([
+            'email' => $identifier,
+            'login' => $identifier,
+        ]);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -27,7 +41,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -41,11 +55,15 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt([
-            'email' => $this->string('email')->toString(),
-            'password' => $this->string('password')->toString(),
+        $identifier = (string) $this->input('email');
+
+        $credentials = [
+            filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone' => $identifier,
+            'password' => (string) $this->input('password'),
             'is_active' => true,
-        ], $this->boolean('remember'))) {
+        ];
+
+        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -85,5 +103,20 @@ class LoginRequest extends FormRequest
     public function throttleKey(): string
     {
         return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+    }
+
+    private function normalizePhone(string $phone): string
+    {
+        $normalized = preg_replace('/[\s\-\(\)\.]/', '', trim($phone));
+
+        if (str_starts_with($normalized, '0')) {
+            return '+251'.substr($normalized, 1);
+        }
+
+        if (str_starts_with($normalized, '251')) {
+            return '+'.$normalized;
+        }
+
+        return $normalized;
     }
 }
