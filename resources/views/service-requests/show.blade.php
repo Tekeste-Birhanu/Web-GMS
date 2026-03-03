@@ -28,7 +28,7 @@
                 ];
 
                 $statusOptions = [];
-                $isAssignedMechanic = $user->role === 'mechanic' && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
+                $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true) && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
                 $isManager = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
 
                 if ($isAssignedMechanic && $serviceRequest->status === 'assigned') {
@@ -210,5 +210,6 @@
         </div>
     </div>
 </x-app-layout>
+
 
 

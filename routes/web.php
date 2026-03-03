@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceRequestController;
@@ -14,6 +15,10 @@ Route::get('/', function () {
 Route::get('/dashboard', function () {
     if (auth()->user()->role === 'customer') {
         return redirect()->route('service-requests.index');
+    }
+
+    if (auth()->user()->role === 'inventory_manager') {
+        return redirect()->route('inventory.index');
     }
 
     return view('dashboard');
@@ -67,6 +72,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.assign');
+    });
+
+    Route::middleware('role:admin,receptionist,chief_mechanic,inventory_manager')->prefix('inventory')->name('inventory.')->group(function () {
+        Route::get('/', [InventoryController::class, 'index'])->name('index');
+        Route::get('/create', [InventoryController::class, 'create'])->name('create');
+        Route::post('/', [InventoryController::class, 'store'])->name('store');
+        Route::get('/{part}/edit', [InventoryController::class, 'edit'])->name('edit');
+        Route::patch('/{part}', [InventoryController::class, 'update'])->name('update');
+        Route::patch('/{part}/status', [InventoryController::class, 'toggleStatus'])->name('toggle-status');
     });
 
     Route::middleware('role:admin,receptionist,chief_mechanic,mechanic')->group(function () {

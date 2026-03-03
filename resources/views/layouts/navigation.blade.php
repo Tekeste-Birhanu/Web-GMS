@@ -7,7 +7,7 @@
         <div class="flex justify-between h-16">
             <div class="flex">
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ Auth::user()->role === 'customer' ? route('service-requests.index') : route('dashboard') }}">
+                    <a href="{{ in_array(Auth::user()->role, ['customer'], true) ? route('service-requests.index') : (Auth::user()->role === 'inventory_manager' ? route('inventory.index') : route('dashboard')) }}">
                         <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
                     </a>
                 </div>
@@ -18,12 +18,19 @@
                             {{ __('Dashboard') }}
                         </x-nav-link>
                     @endif
-                    <x-nav-link :href="route('service-requests.index')" :active="request()->routeIs('service-requests.*')">
-                        {{ __('Service Requests') }}
-                    </x-nav-link>
+                    @if (in_array(Auth::user()->role, ['customer', 'admin', 'receptionist', 'chief_mechanic', 'mechanic'], true))
+                        <x-nav-link :href="route('service-requests.index')" :active="request()->routeIs('service-requests.*')">
+                            {{ __('Service Requests') }}
+                        </x-nav-link>
+                    @endif
                     @if (Auth::user()->role === 'customer')
                         <x-nav-link :href="route('vehicles.index')" :active="request()->routeIs('vehicles.*')">
                             {{ __('Vehicles') }}
+                        </x-nav-link>
+                    @endif
+                    @if (in_array(Auth::user()->role, ['admin', 'receptionist', 'chief_mechanic', 'inventory_manager'], true))
+                        <x-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*')">
+                            {{ __('Inventory') }}
                         </x-nav-link>
                     @endif
                     <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
@@ -90,12 +97,19 @@
                     {{ __('Dashboard') }}
                 </x-responsive-nav-link>
             @endif
-            <x-responsive-nav-link :href="route('service-requests.index')" :active="request()->routeIs('service-requests.*')">
-                {{ __('Service Requests') }}
-            </x-responsive-nav-link>
+            @if (in_array(Auth::user()->role, ['customer', 'admin', 'receptionist', 'chief_mechanic', 'mechanic'], true))
+                <x-responsive-nav-link :href="route('service-requests.index')" :active="request()->routeIs('service-requests.*')">
+                    {{ __('Service Requests') }}
+                </x-responsive-nav-link>
+            @endif
             @if (Auth::user()->role === 'customer')
                 <x-responsive-nav-link :href="route('vehicles.index')" :active="request()->routeIs('vehicles.*')">
                     {{ __('Vehicles') }}
+                </x-responsive-nav-link>
+            @endif
+            @if (in_array(Auth::user()->role, ['admin', 'receptionist', 'chief_mechanic', 'inventory_manager'], true))
+                <x-responsive-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*')">
+                    {{ __('Inventory') }}
                 </x-responsive-nav-link>
             @endif
             <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
