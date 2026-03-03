@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Part;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestHistory;
 use App\Models\User;
@@ -9,10 +10,12 @@ use App\Models\Vehicle;
 use App\Notifications\ServiceRequestUpdatedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ServiceRequestController extends Controller
@@ -207,6 +210,9 @@ class ServiceRequestController extends Controller
             'creator',
             'mechanic',
             'histories.user',
+            'parts',
+            'invoice.issuer',
+            'invoice.paymentReceiver',
         ]);
 
         $mechanics = collect();
@@ -218,9 +224,21 @@ class ServiceRequestController extends Controller
                 ->get(['id', 'name', 'phone']);
         }
 
+        $partsForUsage = collect();
+        $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
+            && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
+
+        if ($isAssignedMechanic && $serviceRequest->status === 'in_progress') {
+            $partsForUsage = Part::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'sku', 'unit', 'quantity_on_hand']);
+        }
+
         return view('service-requests.show', [
             'serviceRequest' => $serviceRequest,
             'mechanics' => $mechanics,
+            'partsForUsage' => $partsForUsage,
         ]);
     }
 
@@ -348,6 +366,9 @@ class ServiceRequestController extends Controller
         $validated = $request->validate([
             'status' => ['required', Rule::in(['in_progress', 'completed', 'closed'])],
             'note' => ['nullable', 'string', 'max:2000'],
+            'part_usages' => ['nullable', 'array'],
+            'part_usages.*.part_id' => ['nullable', 'integer'],
+            'part_usages.*.quantity' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $targetStatus = $validated['status'];
@@ -394,16 +415,104 @@ class ServiceRequestController extends Controller
             $updatePayload['closed_at'] = now();
         }
 
-        $serviceRequest->update($updatePayload);
+        $partsToUse = collect($validated['part_usages'] ?? [])
+            ->map(function ($entry) {
+                $partId = isset($entry['part_id']) ? (int) $entry['part_id'] : 0;
+                $quantity = isset($entry['quantity']) ? (int) $entry['quantity'] : 0;
 
-        $this->addHistory(
-            $serviceRequest->id,
-            $user->id,
-            'status-updated',
-            $currentStatus,
-            $targetStatus,
-            $validated['note'] ?? null
-        );
+                if ($partId <= 0 && $quantity <= 0) {
+                    return null;
+                }
+
+                if ($partId <= 0 || $quantity <= 0) {
+                    throw ValidationException::withMessages([
+                        'part_usages' => 'Each used part row needs both part and quantity.',
+                    ]);
+                }
+
+                return ['part_id' => $partId, 'quantity' => $quantity];
+            })
+            ->filter()
+            ->values();
+
+        if ($partsToUse->pluck('part_id')->count() !== $partsToUse->pluck('part_id')->unique()->count()) {
+            throw ValidationException::withMessages([
+                'part_usages' => 'Each part can only be added once.',
+            ]);
+        }
+
+        $partsToUse = $partsToUse->mapWithKeys(fn ($entry) => [$entry['part_id'] => $entry['quantity']]);
+
+        $historyNote = $validated['note'] ?? null;
+
+        DB::transaction(function () use ($targetStatus, $partsToUse, $serviceRequest, $updatePayload, $user, $currentStatus, &$historyNote): void {
+            if ($targetStatus === 'completed') {
+                $partIds = $partsToUse->keys()->values()->all();
+                $syncData = [];
+                $partSummary = [];
+
+                if ($partIds !== []) {
+                    $parts = Part::query()
+                        ->whereIn('id', $partIds)
+                        ->where('is_active', true)
+                        ->lockForUpdate()
+                        ->get()
+                        ->keyBy('id');
+
+                    if ($parts->count() !== count($partIds)) {
+                        throw ValidationException::withMessages([
+                            'part_usages' => 'One or more selected parts are invalid or inactive.',
+                        ]);
+                    }
+
+                    foreach ($partsToUse as $partId => $quantityUsed) {
+                        $part = $parts->get($partId);
+
+                        if (! $part) {
+                            throw ValidationException::withMessages([
+                                'part_usages' => 'A selected part is no longer available.',
+                            ]);
+                        }
+
+                        if ($part->quantity_on_hand < $quantityUsed) {
+                            throw ValidationException::withMessages([
+                                'part_usages' => $part->name.' has only '.$part->quantity_on_hand.' '.$part->unit.' left.',
+                            ]);
+                        }
+
+                        $part->decrement('quantity_on_hand', $quantityUsed);
+
+                        $syncData[$partId] = [
+                            'quantity_used' => $quantityUsed,
+                            'unit_cost_snapshot' => $part->unit_cost,
+                            'used_at' => now(),
+                        ];
+
+                        $partSummary[] = $part->name.' x'.$quantityUsed;
+                    }
+                }
+
+                $serviceRequest->parts()->sync($syncData);
+
+                if ($partSummary !== []) {
+                    $partsLine = 'Parts used: '.implode(', ', $partSummary);
+                    $historyNote = $historyNote !== null && trim($historyNote) !== ''
+                        ? trim($historyNote)."\n".$partsLine
+                        : $partsLine;
+                }
+            }
+
+            $serviceRequest->update($updatePayload);
+
+            $this->addHistory(
+                $serviceRequest->id,
+                $user->id,
+                'status-updated',
+                $currentStatus,
+                $targetStatus,
+                $historyNote
+            );
+        });
 
         $this->notifyStatusChange($serviceRequest, $currentStatus, $targetStatus);
 

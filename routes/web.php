@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceRequestController;
@@ -88,7 +89,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereNumber('serviceRequest')
             ->name('service-requests.update-status');
     });
+    Route::middleware('role:admin,receptionist,chief_mechanic')->group(function () {
+        Route::post('/service-requests/{serviceRequest}/invoice', [InvoiceController::class, 'issue'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.invoice.issue');
+    });
+
+    Route::middleware('role:admin,receptionist')->group(function () {
+        Route::patch('/service-requests/{serviceRequest}/invoice/pay', [InvoiceController::class, 'markPaid'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.invoice.pay');
+    });
 });
 
 require __DIR__.'/auth.php';
+
 
