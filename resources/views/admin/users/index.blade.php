@@ -57,7 +57,7 @@
                                     name="staff_search"
                                     :value="$staffSearch"
                                     class="w-full md:w-80"
-                                    placeholder="Search staff (name, email, phone, role)"
+                                    placeholder="Search staff (name, email, phone, address, role)"
                                 />
                                 <x-primary-button>Search</x-primary-button>
                                 @if ($staffSearch !== '')
@@ -74,7 +74,7 @@
                                     name="customer_search"
                                     :value="$customerSearch"
                                     class="w-full md:w-80"
-                                    placeholder="Search customers (name, email, phone)"
+                                    placeholder="Search customers (name, email, phone, address)"
                                 />
                                 <x-primary-button>Search</x-primary-button>
                                 @if ($customerSearch !== '')
@@ -95,6 +95,7 @@
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Name</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Email</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Phone</th>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Address</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Role</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Status</th>
                                                 <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Actions</th>
@@ -106,6 +107,7 @@
                                                     <td class="px-4 py-3">{{ $user->name }}</td>
                                                     <td class="px-4 py-3">{{ $user->email }}</td>
                                                     <td class="px-4 py-3">{{ $user->phone }}</td>
+                                                    <td class="px-4 py-3">{{ $user->address }}</td>
                                                     <td class="px-4 py-3">{{ str_replace('_', ' ', ucfirst($user->role)) }}</td>
                                                     <td class="px-4 py-3">
                                                         <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $user->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700' }}">
@@ -128,7 +130,7 @@
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="6" class="px-4 py-6 text-center text-sm text-gray-500">
+                                                    <td colspan="7" class="px-4 py-6 text-center text-sm text-gray-500">
                                                         {{ __('No staff users found.') }}
                                                     </td>
                                                 </tr>
@@ -151,6 +153,7 @@
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Name</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Email</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Phone</th>
+                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Address</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Status</th>
                                             </tr>
                                         </thead>
@@ -160,6 +163,7 @@
                                                     <td class="px-4 py-3">{{ $customer->name }}</td>
                                                     <td class="px-4 py-3">{{ $customer->email }}</td>
                                                     <td class="px-4 py-3">{{ $customer->phone }}</td>
+                                                    <td class="px-4 py-3">{{ $customer->address }}</td>
                                                     <td class="px-4 py-3">
                                                         <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $customer->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700' }}">
                                                             {{ $customer->is_active ? 'Active' : 'Inactive' }}
@@ -168,7 +172,7 @@
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="4" class="px-4 py-6 text-center text-sm text-gray-500">
+                                                    <td colspan="5" class="px-4 py-6 text-center text-sm text-gray-500">
                                                         {{ __('No customers found.') }}
                                                     </td>
                                                 </tr>

@@ -15,7 +15,9 @@ class NotificationController extends Controller
             ->latest()
             ->paginate(20);
 
-        $request->user()->unreadNotifications->markAsRead();
+        $request->user()->unreadNotifications()->update([
+            'read_at' => now(),
+        ]);
 
         return view('notifications.index', [
             'notifications' => $notifications,
@@ -24,7 +26,9 @@ class NotificationController extends Controller
 
     public function markAllRead(Request $request): RedirectResponse
     {
-        $request->user()->unreadNotifications->markAsRead();
+        $request->user()->unreadNotifications()->update([
+            'read_at' => now(),
+        ]);
 
         return back()->with('status', 'notifications-read');
     }

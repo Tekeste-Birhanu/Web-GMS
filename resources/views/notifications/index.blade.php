@@ -4,13 +4,17 @@
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Notifications</h2>
             <form method="POST" action="{{ route('notifications.read-all') }}">
                 @csrf
-                <x-secondary-button>Mark All Read</x-secondary-button>
+                <x-secondary-button type="submit">Mark All Read</x-secondary-button>
             </form>
         </div>
     </x-slot>
 
     <div class="py-8">
         <div class="max-w-5xl mx-auto sm:px-6 lg:px-8">
+            @if (session('status') === 'notifications-read')
+                <div class="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">All notifications marked as read.</div>
+            @endif
+
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 space-y-3">
                     @forelse ($notifications as $notification)

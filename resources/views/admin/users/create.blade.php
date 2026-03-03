@@ -31,6 +31,12 @@
                         </div>
 
                         <div>
+                            <x-input-label for="address" :value="__('Address')" />
+                            <x-text-input id="address" name="address" type="text" class="mt-1 block w-full" :value="old('address')" required />
+                            <x-input-error class="mt-2" :messages="$errors->get('address')" />
+                        </div>
+
+                        <div>
                             <x-input-label for="role" :value="__('Role')" />
                             <select id="role" name="role" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
                                 <option value="">Select role</option>

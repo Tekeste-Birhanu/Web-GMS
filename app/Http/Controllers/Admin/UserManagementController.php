@@ -32,6 +32,7 @@ class UserManagementController extends Controller
                         ->where('name', 'like', '%'.$staffSearch.'%')
                         ->orWhere('email', 'like', '%'.$staffSearch.'%')
                         ->orWhere('phone', 'like', '%'.$staffSearch.'%')
+                        ->orWhere('address', 'like', '%'.$staffSearch.'%')
                         ->orWhere('role', 'like', '%'.$staffSearch.'%');
                 });
             })
@@ -45,7 +46,8 @@ class UserManagementController extends Controller
                     $subQuery
                         ->where('name', 'like', '%'.$customerSearch.'%')
                         ->orWhere('email', 'like', '%'.$customerSearch.'%')
-                        ->orWhere('phone', 'like', '%'.$customerSearch.'%');
+                        ->orWhere('phone', 'like', '%'.$customerSearch.'%')
+                        ->orWhere('address', 'like', '%'.$customerSearch.'%');
                 });
             })
             ->orderByDesc('created_at')
@@ -86,6 +88,7 @@ class UserManagementController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)],
             'phone' => ['required', 'regex:/^\+251\d{9}$/', Rule::unique(User::class)],
+            'address' => ['required', 'string', 'max:255'],
             'role' => ['required', Rule::in(self::STAFF_ROLES)],
             'password' => ['required', 'string', 'confirmed', 'min:8'],
         ]);
@@ -94,6 +97,7 @@ class UserManagementController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'],
+            'address' => $validated['address'],
             'role' => $validated['role'],
             'is_active' => true,
             'password' => $validated['password'],
@@ -139,6 +143,7 @@ class UserManagementController extends Controller
                 'regex:/^\+251\d{9}$/',
                 Rule::unique(User::class)->ignore($user->id),
             ],
+            'address' => ['required', 'string', 'max:255'],
             'role' => ['required', Rule::in(self::STAFF_ROLES)],
         ]);
 

@@ -49,7 +49,7 @@ class EmailVerificationOtpTest extends TestCase
                 'otp' => $otp,
             ]);
 
-        $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+        $response->assertRedirect(route('service-requests.index', absolute: false).'?verified=1');
         $this->assertNotNull($user->fresh()->email_verified_at);
         $this->assertDatabaseMissing('email_verification_otps', ['user_id' => $user->id]);
     }
@@ -77,3 +77,4 @@ class EmailVerificationOtpTest extends TestCase
         $this->assertNull($user->fresh()->email_verified_at);
     }
 }
+

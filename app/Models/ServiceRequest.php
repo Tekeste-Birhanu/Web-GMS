@@ -14,10 +14,10 @@ class ServiceRequest extends Model
     protected $fillable = [
         'customer_id',
         'created_by',
+        'vehicle_id',
         'assigned_mechanic_id',
         'source',
         'status',
-        'priority',
         'vehicle_plate',
         'vehicle_model',
         'issue_description',
@@ -47,6 +47,11 @@ class ServiceRequest extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function vehicle(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class);
     }
 
     public function mechanic(): BelongsTo

@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestHistory;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Notifications\ServiceRequestUpdatedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -20,7 +23,7 @@ class ServiceRequestController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $query = ServiceRequest::query()
-            ->with(['customer', 'mechanic', 'creator'])
+            ->with(['customer', 'vehicle', 'mechanic', 'creator'])
             ->orderByDesc('created_at');
 
         if ($user->role === 'customer') {
@@ -52,18 +55,38 @@ class ServiceRequestController extends Controller
     public function create(Request $request): View
     {
         $user = $request->user();
+        $customerSearch = trim((string) $request->query('customer_search', ''));
 
         $customers = collect();
+        $vehicles = collect();
+
         if (in_array($user->role, ['admin', 'receptionist'], true)) {
             $customers = User::query()
                 ->where('role', 'customer')
                 ->where('is_active', true)
+                ->when($customerSearch !== '', function ($query) use ($customerSearch) {
+                    $query->where(function ($subQuery) use ($customerSearch) {
+                        $subQuery->where('name', 'like', '%'.$customerSearch.'%')
+                            ->orWhere('phone', 'like', '%'.$customerSearch.'%')
+                            ->orWhere('email', 'like', '%'.$customerSearch.'%');
+                    });
+                })
                 ->orderBy('name')
-                ->get(['id', 'name', 'phone', 'email']);
+                ->limit(50)
+                ->get(['id', 'name', 'phone', 'email', 'address']);
+        }
+
+        if ($user->role === 'customer') {
+            $vehicles = Vehicle::query()
+                ->where('user_id', $user->id)
+                ->orderBy('plate_number')
+                ->get(['id', 'plate_number', 'make', 'model', 'year']);
         }
 
         return view('service-requests.create', [
             'customers' => $customers,
+            'vehicles' => $vehicles,
+            'customerSearch' => $customerSearch,
         ]);
     }
 
@@ -72,14 +95,19 @@ class ServiceRequestController extends Controller
         $user = $request->user();
 
         $commonRules = [
-            'vehicle_plate' => ['required', 'string', 'max:30'],
-            'vehicle_model' => ['nullable', 'string', 'max:120'],
             'issue_description' => ['required', 'string', 'max:2000'],
-            'priority' => ['required', Rule::in(['low', 'medium', 'high'])],
         ];
 
         if ($user->role === 'customer') {
-            $validated = $request->validate($commonRules);
+            $validated = $request->validate([
+                ...$commonRules,
+                'vehicle_id' => [
+                    'required',
+                    Rule::exists('vehicles', 'id')->where(fn ($q) => $q->where('user_id', $user->id)),
+                ],
+            ]);
+
+            $vehicle = Vehicle::query()->findOrFail($validated['vehicle_id']);
 
             $serviceRequest = ServiceRequest::create([
                 ...$validated,
@@ -87,16 +115,48 @@ class ServiceRequestController extends Controller
                 'created_by' => $user->id,
                 'source' => 'online',
                 'status' => 'pending',
+                'vehicle_plate' => $vehicle->plate_number,
+                'vehicle_model' => trim($vehicle->make.' '.$vehicle->model.' '.($vehicle->year ?? '')),
             ]);
         } else {
-            $validated = $request->validate([
-                ...$commonRules,
-                'customer_id' => ['required', Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'customer'))],
-                'source' => ['required', Rule::in(['online', 'walk_in'])],
+            $request->merge([
+                'new_customer_phone' => $this->normalizePhone($request->input('new_customer_phone')),
             ]);
 
+            $validated = $request->validate([
+                ...$commonRules,
+                'customer_id' => ['nullable', Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'customer'))],
+                'new_customer_name' => ['required_without:customer_id', 'nullable', 'string', 'max:255'],
+                'new_customer_phone' => ['required_without:customer_id', 'nullable', 'regex:/^\+251\d{9}$/', Rule::unique('users', 'phone')],
+                'new_customer_address' => ['required_without:customer_id', 'nullable', 'string', 'max:255'],
+                'new_customer_email' => ['required_without:customer_id', 'nullable', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')],
+                'source' => ['required', Rule::in(['online', 'walk_in'])],
+                'vehicle_plate' => ['required', 'string', 'max:30'],
+                'vehicle_model' => ['nullable', 'string', 'max:120'],
+            ]);
+
+            $customerId = $validated['customer_id'] ?? null;
+
+            if ($customerId === null) {
+                $newCustomer = User::create([
+                    'name' => $validated['new_customer_name'],
+                    'phone' => $validated['new_customer_phone'],
+                    'address' => $validated['new_customer_address'],
+                    'email' => $validated['new_customer_email'],
+                    'role' => 'customer',
+                    'is_active' => true,
+                    'password' => Hash::make(Str::random(32)),
+                ]);
+
+                $customerId = $newCustomer->id;
+            }
+
             $serviceRequest = ServiceRequest::create([
-                ...$validated,
+                'customer_id' => $customerId,
+                'source' => $validated['source'],
+                'vehicle_plate' => $validated['vehicle_plate'],
+                'vehicle_model' => $validated['vehicle_model'] ?? null,
+                'issue_description' => $validated['issue_description'],
                 'created_by' => $user->id,
                 'status' => 'pending',
             ]);
@@ -125,6 +185,7 @@ class ServiceRequestController extends Controller
 
         $serviceRequest->load([
             'customer',
+            'vehicle',
             'creator',
             'mechanic',
             'histories.user',
@@ -143,6 +204,55 @@ class ServiceRequestController extends Controller
             'serviceRequest' => $serviceRequest,
             'mechanics' => $mechanics,
         ]);
+    }
+
+    public function cancel(Request $request, ServiceRequest $serviceRequest): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'customer') {
+            abort(403);
+        }
+
+        if ((int) $serviceRequest->customer_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        if ($serviceRequest->status !== 'pending') {
+            return back()->withErrors([
+                'cancel' => 'Only pending requests can be canceled.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'cancel_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $fromStatus = $serviceRequest->status;
+
+        $serviceRequest->update([
+            'status' => 'cancelled',
+            'closed_at' => now(),
+        ]);
+
+        $this->addHistory(
+            $serviceRequest->id,
+            $user->id,
+            'cancelled',
+            $fromStatus,
+            'cancelled',
+            $validated['cancel_note'] ?? 'Request canceled by customer'
+        );
+
+        $this->notifyRoleUsers(
+            ['admin', 'receptionist'],
+            'Request Cancelled',
+            'Customer cancelled request #'.$serviceRequest->id.'.',
+            $serviceRequest,
+            [$user->id]
+        );
+
+        return back()->with('status', 'request-cancelled');
     }
 
     public function assign(Request $request, ServiceRequest $serviceRequest): RedirectResponse
@@ -343,5 +453,25 @@ class ServiceRequestController extends Controller
 
         return false;
     }
+
+    private function normalizePhone(?string $phone): ?string
+    {
+        if ($phone === null || trim($phone) === '') {
+            return null;
+        }
+
+        $normalized = preg_replace('/[\s\-\(\)\.]/', '', trim($phone));
+
+        if (str_starts_with($normalized, '0')) {
+            return '+251'.substr($normalized, 1);
+        }
+
+        if (str_starts_with($normalized, '251')) {
+            return '+'.$normalized;
+        }
+
+        return $normalized;
+    }
 }
+
 

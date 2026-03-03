@@ -19,7 +19,7 @@ class VerifyEmailOtpController extends Controller
         $user = $request->user();
 
         if ($user->hasVerifiedEmail()) {
-            return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
+            return redirect()->intended($this->homeRoute($user->role).'?verified=1');
         }
 
         $record = EmailVerificationOtp::query()->where('user_id', $user->id)->first();
@@ -47,6 +47,13 @@ class VerifyEmailOtpController extends Controller
 
         $record->delete();
 
-        return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
+        return redirect()->intended($this->homeRoute($user->role).'?verified=1');
+    }
+
+    private function homeRoute(string $role): string
+    {
+        return $role === 'customer'
+            ? route('service-requests.index', absolute: false)
+            : route('dashboard', absolute: false);
     }
 }

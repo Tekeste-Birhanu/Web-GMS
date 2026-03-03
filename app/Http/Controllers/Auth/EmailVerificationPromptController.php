@@ -18,7 +18,7 @@ class EmailVerificationPromptController extends Controller
     public function __invoke(Request $request): RedirectResponse|View
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->intended(route('dashboard', absolute: false));
+            return redirect()->intended($this->homeRoute($request->user()->role));
         }
 
         $otp = EmailVerificationOtp::query()->where('user_id', $request->user()->id)->first();
@@ -49,5 +49,12 @@ class EmailVerificationPromptController extends Controller
         }
 
         return view('auth.verify-email');
+    }
+
+    private function homeRoute(string $role): string
+    {
+        return $role === 'customer'
+            ? route('service-requests.index', absolute: false)
+            : route('dashboard', absolute: false);
     }
 }

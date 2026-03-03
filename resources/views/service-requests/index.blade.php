@@ -12,6 +12,17 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
+                    @php
+                        $statusClasses = [
+                            'pending' => 'bg-amber-100 text-amber-800',
+                            'assigned' => 'bg-blue-100 text-blue-800',
+                            'in_progress' => 'bg-indigo-100 text-indigo-800',
+                            'completed' => 'bg-emerald-100 text-emerald-800',
+                            'closed' => 'bg-gray-200 text-gray-700',
+                            'cancelled' => 'bg-rose-100 text-rose-700',
+                        ];
+                    @endphp
+
                     <form method="GET" action="{{ route('service-requests.index') }}" class="mb-5 flex items-center gap-2">
                         <x-text-input type="text" name="search" :value="$search" class="w-full md:w-96" placeholder="Search by vehicle, issue, customer" />
                         <x-primary-button>Search</x-primary-button>
@@ -27,21 +38,30 @@
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">ID</th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Customer</th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Vehicle</th>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Priority</th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Status</th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Mechanic</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Created</th>
                                     <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 bg-white">
                                 @forelse ($serviceRequests as $request)
-                                    <tr>
+                                    <tr
+                                        class="cursor-pointer hover:bg-gray-50"
+                                        tabindex="0"
+                                        role="link"
+                                        aria-label="Open request #{{ $request->id }}"
+                                        onclick="window.location='{{ route('service-requests.show', $request) }}'"
+                                        onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location='{{ route('service-requests.show', $request) }}'; }"
+                                    >
                                         <td class="px-4 py-3">#{{ $request->id }}</td>
                                         <td class="px-4 py-3">{{ $request->customer?->name }}</td>
                                         <td class="px-4 py-3">{{ $request->vehicle_plate }} @if($request->vehicle_model)<span class="text-gray-500">({{ $request->vehicle_model }})</span>@endif</td>
-                                        <td class="px-4 py-3">{{ ucfirst($request->priority) }}</td>
-                                        <td class="px-4 py-3">{{ str_replace('_', ' ', ucfirst($request->status)) }}</td>
+                                        <td class="px-4 py-3">
+                                            <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClasses[$request->status] ?? 'bg-gray-100 text-gray-700' }}">{{ str_replace('_', ' ', ucfirst($request->status)) }}</span>
+                                        </td>
                                         <td class="px-4 py-3">{{ $request->mechanic?->name ?? '-' }}</td>
+                                        <td class="px-4 py-3 text-sm text-gray-600">{{ $request->created_at?->format('Y-m-d H:i') }}</td>
                                         <td class="px-4 py-3 text-right">
                                             <a class="text-sm font-semibold text-indigo-600 hover:text-indigo-800" href="{{ route('service-requests.show', $request) }}">View</a>
                                         </td>

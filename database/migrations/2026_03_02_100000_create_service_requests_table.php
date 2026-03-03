@@ -18,7 +18,6 @@ return new class extends Migration
             $table->foreignId('assigned_mechanic_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('source', 20)->default('online');
             $table->string('status', 30)->default('pending');
-            $table->string('priority', 20)->default('medium');
             $table->string('vehicle_plate', 30);
             $table->string('vehicle_model', 120)->nullable();
             $table->text('issue_description');
@@ -30,7 +29,7 @@ return new class extends Migration
             $table->timestamp('closed_at')->nullable();
             $table->timestamps();
 
-            $table->index(['status', 'priority']);
+            $table->index('status');
             $table->index(['customer_id', 'status']);
         });
     }
