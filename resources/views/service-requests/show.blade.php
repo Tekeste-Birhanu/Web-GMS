@@ -14,7 +14,7 @@
 
             @php
                 $user = auth()->user();
-                $canManageAssignments = in_array($user->role, ['admin', 'receptionist'], true);
+                $canManageAssignments = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
                 $canAssignNow = $canManageAssignments && in_array($serviceRequest->status, ['pending', 'assigned'], true);
                 $canCancelNow = $user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id && $serviceRequest->status === 'pending';
 
@@ -29,7 +29,7 @@
 
                 $statusOptions = [];
                 $isAssignedMechanic = $user->role === 'mechanic' && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
-                $isManager = in_array($user->role, ['admin', 'receptionist'], true);
+                $isManager = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
 
                 if ($isAssignedMechanic && $serviceRequest->status === 'assigned') {
                     $statusOptions['in_progress'] = 'In Progress';
@@ -42,6 +42,13 @@
                 if ($isManager && $serviceRequest->status === 'completed') {
                     $statusOptions['closed'] = 'Closed';
                 }
+
+                $isChiefMechanic = $user->role === 'chief_mechanic';
+                $assignHeading = $isChiefMechanic ? 'Re-Assign Mechanic' : 'Assign Mechanic';
+                $assignDescription = $isChiefMechanic
+                    ? 'Re-assign this request to the mechanic who should handle it.'
+                    : 'Assign this request to an active mechanic.';
+                $assignButtonText = $isChiefMechanic ? 'Re-Assign' : 'Assign';
             @endphp
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -121,8 +128,8 @@
                     @if ($canAssignNow)
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                             <div class="p-6">
-                                <h3 class="font-semibold text-gray-800">Assign Mechanic</h3>
-                                <p class="mt-1 text-xs text-gray-500">Assign this request to an active mechanic.</p>
+                                <h3 class="font-semibold text-gray-800">{{ $assignHeading }}</h3>
+                                <p class="mt-1 text-xs text-gray-500">{{ $assignDescription }}</p>
                                 <form method="POST" action="{{ route('service-requests.assign', $serviceRequest) }}" class="mt-4 space-y-3">
                                     @csrf
                                     @method('PATCH')
@@ -138,7 +145,7 @@
                                         <p class="text-xs text-amber-700">No active mechanics available. Ask admin to activate/add mechanic users.</p>
                                     @endif
 
-                                    <x-primary-button class="w-full justify-center" :disabled="$mechanics->isEmpty()">Assign</x-primary-button>
+                                    <x-primary-button class="w-full justify-center" :disabled="$mechanics->isEmpty()">{{ $assignButtonText }}</x-primary-button>
                                 </form>
                             </div>
                         </div>
@@ -203,3 +210,5 @@
         </div>
     </div>
 </x-app-layout>
+
+

@@ -60,7 +60,7 @@ class ServiceRequestController extends Controller
         $customers = collect();
         $vehicles = collect();
 
-        if (in_array($user->role, ['admin', 'receptionist'], true)) {
+        if (in_array($user->role, ['receptionist', 'chief_mechanic'], true)) {
             $customers = User::query()
                 ->where('role', 'customer')
                 ->where('is_active', true)
@@ -118,6 +118,14 @@ class ServiceRequestController extends Controller
                 'vehicle_plate' => $vehicle->plate_number,
                 'vehicle_model' => trim($vehicle->make.' '.$vehicle->model.' '.($vehicle->year ?? '')),
             ]);
+
+            $this->notifyRoleUsers(
+                ['receptionist', 'chief_mechanic'],
+                'New Service Request',
+                'A new online request #'.$serviceRequest->id.' has been submitted.',
+                $serviceRequest,
+                [$user->id]
+            );
         } else {
             $request->merge([
                 'new_customer_phone' => $this->normalizePhone($request->input('new_customer_phone')),
@@ -160,17 +168,27 @@ class ServiceRequestController extends Controller
                 'created_by' => $user->id,
                 'status' => 'pending',
             ]);
+
+            // Reception intake: new requests are forwarded to chief for assignment review.
+            $this->notifyRoleUsers(
+                ['chief_mechanic'],
+                'New Request Needs Review',
+                'Request #'.$serviceRequest->id.' is ready for assignment.',
+                $serviceRequest,
+                [$user->id]
+            );
+
+            $this->addHistory(
+                $serviceRequest->id,
+                $user->id,
+                'forwarded',
+                'pending',
+                'pending',
+                'Forwarded to chief mechanic for assignment'
+            );
         }
 
         $this->addHistory($serviceRequest->id, $user->id, 'created', null, 'pending', 'Service request created');
-
-        $this->notifyRoleUsers(
-            ['admin', 'receptionist'],
-            'New Service Request',
-            'A new service request has been created for '.$serviceRequest->vehicle_plate.'.',
-            $serviceRequest,
-            [$user->id]
-        );
 
         return redirect()->route('service-requests.show', $serviceRequest)->with('status', 'request-created');
     }
@@ -192,9 +210,9 @@ class ServiceRequestController extends Controller
         ]);
 
         $mechanics = collect();
-        if (in_array($user->role, ['admin', 'receptionist'], true)) {
+        if (in_array($user->role, ['receptionist', 'chief_mechanic'], true)) {
             $mechanics = User::query()
-                ->where('role', 'mechanic')
+                ->whereIn('role', ['mechanic', 'chief_mechanic'])
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name', 'phone']);
@@ -245,7 +263,7 @@ class ServiceRequestController extends Controller
         );
 
         $this->notifyRoleUsers(
-            ['admin', 'receptionist'],
+            ['receptionist', 'chief_mechanic'],
             'Request Cancelled',
             'Customer cancelled request #'.$serviceRequest->id.'.',
             $serviceRequest,
@@ -259,14 +277,14 @@ class ServiceRequestController extends Controller
     {
         $user = $request->user();
 
-        if (! in_array($user->role, ['admin', 'receptionist'], true)) {
+        if (! in_array($user->role, ['receptionist', 'chief_mechanic'], true)) {
             abort(403);
         }
 
         $validated = $request->validate([
             'assigned_mechanic_id' => [
                 'required',
-                Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'mechanic')->where('is_active', true)),
+                Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', ['mechanic', 'chief_mechanic'])->where('is_active', true)),
             ],
         ]);
 
@@ -295,6 +313,25 @@ class ServiceRequestController extends Controller
             'You have been assigned request #'.$serviceRequest->id.'.'
         ));
 
+        if ($user->role === 'receptionist') {
+            $this->notifyRoleUsers(
+                ['chief_mechanic'],
+                'Request Forwarded to Mechanic',
+                'Request #'.$serviceRequest->id.' was assigned to '.$mechanic->name.'.',
+                $serviceRequest,
+                [$user->id]
+            );
+
+            $this->addHistory(
+                $serviceRequest->id,
+                $user->id,
+                'forwarded',
+                $previousStatus,
+                'assigned',
+                'Forwarded to chief mechanic and assigned mechanic ('.$mechanic->name.')'
+            );
+        }
+
         Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
             $serviceRequest->id,
             'Request Assigned',
@@ -316,8 +353,8 @@ class ServiceRequestController extends Controller
         $targetStatus = $validated['status'];
         $currentStatus = $serviceRequest->status;
 
-        $isAssignedMechanic = $user->role === 'mechanic' && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
-        $isManager = in_array($user->role, ['admin', 'receptionist'], true);
+        $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true) && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
+        $isManager = in_array($user->role, ['receptionist', 'chief_mechanic'], true);
 
         $allowed = false;
 
@@ -422,7 +459,7 @@ class ServiceRequestController extends Controller
         ));
 
         $staffRecipients = User::query()
-            ->whereIn('role', ['admin', 'receptionist'])
+            ->whereIn('role', ['receptionist', 'chief_mechanic'])
             ->where('is_active', true)
             ->get();
 
@@ -439,7 +476,7 @@ class ServiceRequestController extends Controller
 
     private function canView(User $user, ServiceRequest $serviceRequest): bool
     {
-        if (in_array($user->role, ['admin', 'receptionist'], true)) {
+        if (in_array($user->role, ['receptionist', 'chief_mechanic'], true)) {
             return true;
         }
 
@@ -473,5 +510,9 @@ class ServiceRequestController extends Controller
         return $normalized;
     }
 }
+
+
+
+
 
 

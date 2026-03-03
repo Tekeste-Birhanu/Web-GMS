@@ -56,20 +56,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/service-requests', [ServiceRequestController::class, 'store'])->name('service-requests.store');
     });
 
-    Route::middleware('role:customer,admin,receptionist,mechanic')->group(function () {
+    Route::middleware('role:customer,admin,receptionist,chief_mechanic,mechanic')->group(function () {
         Route::get('/service-requests', [ServiceRequestController::class, 'index'])->name('service-requests.index');
         Route::get('/service-requests/{serviceRequest}', [ServiceRequestController::class, 'show'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.show');
     });
 
-    Route::middleware('role:admin,receptionist')->group(function () {
+    Route::middleware('role:admin,receptionist,chief_mechanic')->group(function () {
         Route::patch('/service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.assign');
     });
 
-    Route::middleware('role:admin,receptionist,mechanic')->group(function () {
+    Route::middleware('role:admin,receptionist,chief_mechanic,mechanic')->group(function () {
         Route::patch('/service-requests/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.update-status');
@@ -77,3 +77,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+

@@ -19,8 +19,8 @@ class ServiceRequestFlowTest extends TestCase
         Notification::fake();
 
         $customer = User::factory()->create(['role' => 'customer']);
-        $admin = User::factory()->create(['role' => 'admin']);
         $receptionist = User::factory()->create(['role' => 'receptionist']);
+        $chief = User::factory()->create(['role' => 'chief_mechanic']);
 
         $vehicle = Vehicle::query()->create([
             'user_id' => $customer->id,
@@ -51,8 +51,8 @@ class ServiceRequestFlowTest extends TestCase
             'vehicle_plate' => 'A12345',
         ]);
 
-        Notification::assertSentTo($admin, ServiceRequestUpdatedNotification::class);
         Notification::assertSentTo($receptionist, ServiceRequestUpdatedNotification::class);
+        Notification::assertSentTo($chief, ServiceRequestUpdatedNotification::class);
     }
 
     public function test_customer_cannot_create_request_with_other_customers_vehicle(): void
@@ -80,12 +80,12 @@ class ServiceRequestFlowTest extends TestCase
         $this->assertDatabaseCount('service_requests', 0);
     }
 
-    public function test_receptionist_can_create_walk_in_request_for_new_customer(): void
+    public function test_receptionist_can_create_walk_in_request_for_new_customer_and_forward_to_chief(): void
     {
         Notification::fake();
 
         $receptionist = User::factory()->create(['role' => 'receptionist']);
-        $admin = User::factory()->create(['role' => 'admin']);
+        $chief = User::factory()->create(['role' => 'chief_mechanic']);
 
         $response = $this
             ->actingAs($receptionist)
@@ -119,17 +119,108 @@ class ServiceRequestFlowTest extends TestCase
             'vehicle_plate' => 'W12345',
         ]);
 
-        Notification::assertSentTo($admin, ServiceRequestUpdatedNotification::class);
+        $this->assertDatabaseHas('service_request_histories', [
+            'service_request_id' => $serviceRequest->id,
+            'action' => 'forwarded',
+            'from_status' => 'pending',
+            'to_status' => 'pending',
+            'note' => 'Forwarded to chief mechanic for assignment',
+        ]);
+
+        Notification::assertSentTo($chief, ServiceRequestUpdatedNotification::class);
         Notification::assertNotSentTo($receptionist, ServiceRequestUpdatedNotification::class);
     }
 
-    public function test_customer_can_cancel_own_pending_request(): void
+    public function test_chief_mechanic_can_assign_mechanic_and_gets_progress_notifications(): void
+    {
+        Notification::fake();
+
+        $chief = User::factory()->create(['role' => 'chief_mechanic']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $mechanic = User::factory()->create(['role' => 'mechanic']);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $chief->id,
+            'source' => 'walk_in',
+            'status' => 'pending',
+            'vehicle_plate' => 'CH5533',
+            'vehicle_model' => 'Corolla',
+            'issue_description' => 'Brake issue',
+        ]);
+
+        $assignResponse = $this
+            ->actingAs($chief)
+            ->patch(route('service-requests.assign', $serviceRequest), [
+                'assigned_mechanic_id' => $mechanic->id,
+            ]);
+
+        $assignResponse->assertSessionHasNoErrors();
+
+        $this->actingAs($mechanic)->patch(route('service-requests.update-status', $serviceRequest), [
+            'status' => 'in_progress',
+            'note' => 'Diagnosis started',
+        ])->assertSessionHasNoErrors();
+
+        Notification::assertSentTo($customer, ServiceRequestUpdatedNotification::class);
+        Notification::assertSentTo($chief, ServiceRequestUpdatedNotification::class);
+    }
+
+    public function test_chief_mechanic_can_be_assigned_and_update_assigned_task(): void
+    {
+        Notification::fake();
+
+        $receptionist = User::factory()->create(['role' => 'receptionist']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $chief = User::factory()->create(['role' => 'chief_mechanic']);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $receptionist->id,
+            'source' => 'walk_in',
+            'status' => 'pending',
+            'vehicle_plate' => 'CH9000',
+            'vehicle_model' => 'Civic',
+            'issue_description' => 'Transmission check',
+        ]);
+
+        $this
+            ->actingAs($receptionist)
+            ->patch(route('service-requests.assign', $serviceRequest), [
+                'assigned_mechanic_id' => $chief->id,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('service_requests', [
+            'id' => $serviceRequest->id,
+            'assigned_mechanic_id' => $chief->id,
+            'status' => 'assigned',
+        ]);
+
+        $this
+            ->actingAs($chief)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'in_progress',
+                'note' => 'Chief started diagnosis',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this
+            ->actingAs($chief)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'completed',
+                'note' => 'Chief completed repair',
+            ])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_customer_can_cancel_own_pending_request_and_chief_is_notified(): void
     {
         Notification::fake();
 
         $customer = User::factory()->create(['role' => 'customer']);
-        $admin = User::factory()->create(['role' => 'admin']);
         $receptionist = User::factory()->create(['role' => 'receptionist']);
+        $chief = User::factory()->create(['role' => 'chief_mechanic']);
 
         $serviceRequest = ServiceRequest::query()->create([
             'customer_id' => $customer->id,
@@ -163,8 +254,8 @@ class ServiceRequestFlowTest extends TestCase
             'to_status' => 'cancelled',
         ]);
 
-        Notification::assertSentTo($admin, ServiceRequestUpdatedNotification::class);
         Notification::assertSentTo($receptionist, ServiceRequestUpdatedNotification::class);
+        Notification::assertSentTo($chief, ServiceRequestUpdatedNotification::class);
     }
 
     public function test_customer_cannot_cancel_non_pending_request(): void
@@ -195,13 +286,14 @@ class ServiceRequestFlowTest extends TestCase
         ]);
     }
 
-    public function test_receptionist_can_assign_mechanic_and_mechanic_can_update_status(): void
+    public function test_receptionist_can_assign_mechanic_and_forward_to_chief_and_mechanic(): void
     {
         Notification::fake();
 
         $receptionist = User::factory()->create(['role' => 'receptionist']);
         $customer = User::factory()->create(['role' => 'customer']);
         $mechanic = User::factory()->create(['role' => 'mechanic']);
+        $chief = User::factory()->create(['role' => 'chief_mechanic']);
 
         $serviceRequest = ServiceRequest::query()->create([
             'customer_id' => $customer->id,
@@ -227,7 +319,14 @@ class ServiceRequestFlowTest extends TestCase
         ]);
 
         Notification::assertSentTo($mechanic, ServiceRequestUpdatedNotification::class);
+        Notification::assertSentTo($chief, ServiceRequestUpdatedNotification::class);
         Notification::assertSentTo($customer, ServiceRequestUpdatedNotification::class);
+
+        $this->assertDatabaseHas('service_request_histories', [
+            'service_request_id' => $serviceRequest->id,
+            'action' => 'forwarded',
+            'to_status' => 'assigned',
+        ]);
 
         $this
             ->actingAs($mechanic)
