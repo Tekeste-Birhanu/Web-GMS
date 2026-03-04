@@ -16,7 +16,7 @@ class EmailVerificationNotificationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->intended(route('dashboard', absolute: false));
+            return redirect()->intended($this->homeRoute($request->user()->role));
         }
 
         $this->sendOtp($request->user()->id, $request->user());
@@ -38,5 +38,12 @@ class EmailVerificationNotificationController extends Controller
         );
 
         $user->notify(new EmailVerificationOtpNotification($otpCode));
+    }
+
+    private function homeRoute(string $role): string
+    {
+        return $role === 'customer'
+            ? route('service-requests.index', absolute: false)
+            : route('dashboard', absolute: false);
     }
 }

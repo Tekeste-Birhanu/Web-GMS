@@ -1,0 +1,131 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex items-center justify-between gap-4">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Reports</h2>
+            <div class="flex items-center gap-2 print:hidden">
+                <button onclick="window.print()" class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Print</button>
+            </div>
+        </div>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+            <div class="bg-white shadow-sm sm:rounded-lg p-6 print:hidden">
+                <form method="GET" action="{{ route('reports.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                    <div>
+                        <x-input-label for="period" :value="__('Period')" />
+                        <select id="period" name="period" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="daily" @selected($period === 'daily')>Daily</option>
+                            <option value="weekly" @selected($period === 'weekly')>Weekly</option>
+                            <option value="monthly" @selected($period === 'monthly')>Monthly</option>
+                            <option value="yearly" @selected($period === 'yearly')>Yearly</option>
+                        </select>
+                    </div>
+                    <div>
+                        <x-input-label for="date" :value="__('Anchor Date')" />
+                        <x-text-input id="date" name="date" type="date" class="mt-1 block w-full" :value="$anchorDate" />
+                    </div>
+                    <div class="md:col-span-2 flex gap-2">
+                        <x-primary-button>Apply</x-primary-button>
+                        <a href="{{ route('reports.index') }}" class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Reset</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="text-sm text-gray-600">
+                Showing <span class="font-semibold">{{ ucfirst($period) }}</span> report from
+                <span class="font-semibold">{{ $rangeStart->format('Y-m-d H:i') }}</span>
+                to
+                <span class="font-semibold">{{ $rangeEnd->format('Y-m-d H:i') }}</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                    <p class="text-xs uppercase text-gray-500">Requests Created</p>
+                    <p class="mt-1 text-2xl font-bold text-gray-900">{{ number_format($requestsCreated) }}</p>
+                </div>
+                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                    <p class="text-xs uppercase text-gray-500">Approved Jobs</p>
+                    <p class="mt-1 text-2xl font-bold text-emerald-700">{{ number_format($approvedJobs) }}</p>
+                </div>
+                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                    <p class="text-xs uppercase text-gray-500">Closed Jobs</p>
+                    <p class="mt-1 text-2xl font-bold text-indigo-700">{{ number_format($closedJobs) }}</p>
+                </div>
+                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                    <p class="text-xs uppercase text-gray-500">Invoices Issued</p>
+                    <p class="mt-1 text-2xl font-bold text-gray-900">{{ number_format($invoicesIssued) }}</p>
+                </div>
+                <div class="bg-white shadow-sm sm:rounded-lg p-4" x-data="{ showAmount: false }">
+                    <p class="text-xs uppercase text-gray-500">Payments Received</p>
+                    <div class="mt-1 flex items-center gap-2">
+    <p class="text-2xl font-bold text-gray-900" x-show="showAmount">ETB {{ number_format($paymentsReceivedAmount, 2) }}</p>
+    <p class="text-2xl font-bold text-gray-400" x-show="!showAmount">ETB ******</p>
+    <button
+        type="button"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-md text-indigo-600 hover:bg-indigo-50 hover:text-indigo-800"
+        @click="showAmount = !showAmount"
+        :title="showAmount ? 'Hide amount' : 'Show amount'"
+        :aria-label="showAmount ? 'Hide amount' : 'Show amount'"
+    >
+        <svg x-show="!showAmount" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <svg x-show="showAmount" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
+            <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.86"></path>
+            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+        </svg>
+    </button>
+</div>
+                    <p class="text-xs text-gray-500 mt-1">{{ number_format($paymentsReceivedCount) }} paid invoices</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                    <div class="p-6">
+                        <h3 class="font-semibold text-gray-800">Approved/Closed Jobs</h3>
+                        <div class="mt-4 space-y-3">
+                            @forelse ($approvedOrClosedRequests as $requestItem)
+                                <div class="rounded-md border border-gray-200 p-3 text-sm">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <a href="{{ route('service-requests.show', $requestItem) }}" class="font-semibold text-indigo-600 hover:text-indigo-800">Request #{{ $requestItem->id }}</a>
+                                        <span class="inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">{{ str_replace('_', ' ', ucfirst($requestItem->status)) }}</span>
+                                    </div>
+                                    <p class="mt-1 text-gray-700">{{ $requestItem->customer?->name }} | {{ $requestItem->vehicle_plate }}</p>
+                                    <p class="text-xs text-gray-500">Mechanic: {{ $requestItem->mechanic?->name ?? '-' }}</p>
+                                    <p class="text-xs text-gray-500">Updated: {{ optional($requestItem->updated_at)->format('Y-m-d H:i') }}</p>
+                                </div>
+                            @empty
+                                <p class="text-sm text-gray-500">No approved or closed jobs in this period.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                    <div class="p-6">
+                        <h3 class="font-semibold text-gray-800">Paid Invoices</h3>
+                        <div class="mt-4 space-y-3">
+                            @forelse ($paidInvoices as $invoice)
+                                <div class="rounded-md border border-gray-200 p-3 text-sm">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <a href="{{ route('receipts.show', $invoice) }}" class="font-semibold text-indigo-600 hover:text-indigo-800">{{ $invoice->receipt_number ?? 'Receipt' }}</a>
+                                        <span class="font-semibold text-gray-900">ETB {{ number_format((float) $invoice->total_amount, 2) }}</span>
+                                    </div>
+                                    <p class="mt-1 text-gray-700">Request #{{ $invoice->service_request_id }} | {{ $invoice->serviceRequest?->customer?->name }} | {{ $invoice->serviceRequest?->vehicle_plate }}</p>
+                                    <p class="text-xs text-gray-500">Paid: {{ optional($invoice->paid_at)->format('Y-m-d H:i') }} @if($invoice->paymentReceiver) by {{ $invoice->paymentReceiver->name }} @endif</p>
+                                </div>
+                            @empty
+                                <p class="text-sm text-gray-500">No paid invoices in this period.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</x-app-layout>

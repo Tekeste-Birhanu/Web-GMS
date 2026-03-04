@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -11,6 +12,10 @@ use Illuminate\View\View;
 
 class UserManagementController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     private const STAFF_ROLES = [
         'admin',
         'receptionist',
@@ -32,6 +37,7 @@ class UserManagementController extends Controller
                         ->where('name', 'like', '%'.$staffSearch.'%')
                         ->orWhere('email', 'like', '%'.$staffSearch.'%')
                         ->orWhere('phone', 'like', '%'.$staffSearch.'%')
+                        ->orWhere('address', 'like', '%'.$staffSearch.'%')
                         ->orWhere('role', 'like', '%'.$staffSearch.'%');
                 });
             })
@@ -45,7 +51,8 @@ class UserManagementController extends Controller
                     $subQuery
                         ->where('name', 'like', '%'.$customerSearch.'%')
                         ->orWhere('email', 'like', '%'.$customerSearch.'%')
-                        ->orWhere('phone', 'like', '%'.$customerSearch.'%');
+                        ->orWhere('phone', 'like', '%'.$customerSearch.'%')
+                        ->orWhere('address', 'like', '%'.$customerSearch.'%');
                 });
             })
             ->orderByDesc('created_at')
@@ -86,17 +93,25 @@ class UserManagementController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)],
             'phone' => ['required', 'regex:/^\+251\d{9}$/', Rule::unique(User::class)],
+            'address' => ['required', 'string', 'max:255'],
             'role' => ['required', Rule::in(self::STAFF_ROLES)],
             'password' => ['required', 'string', 'confirmed', 'min:8'],
         ]);
 
-        User::create([
+        $createdUser = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'],
+            'address' => $validated['address'],
             'role' => $validated['role'],
             'is_active' => true,
             'password' => $validated['password'],
+        ]);
+
+        $this->auditLogger->log($request, 'user.created', $createdUser, [
+            'role' => $createdUser->role,
+            'email' => $createdUser->email,
+            'phone' => $createdUser->phone,
         ]);
 
         return redirect()->route('admin.users.index')->with('status', 'user-created');
@@ -139,23 +154,47 @@ class UserManagementController extends Controller
                 'regex:/^\+251\d{9}$/',
                 Rule::unique(User::class)->ignore($user->id),
             ],
+            'address' => ['required', 'string', 'max:255'],
             'role' => ['required', Rule::in(self::STAFF_ROLES)],
         ]);
 
+        $oldData = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'address' => $user->address,
+            'role' => $user->role,
+        ];
+
         $user->update($validated);
+
+        $this->auditLogger->log($request, 'user.updated', $user, [
+            'before' => $oldData,
+            'after' => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'address' => $user->address,
+                'role' => $user->role,
+            ],
+        ]);
 
         return redirect()->route('admin.users.index')->with('status', 'user-updated');
     }
 
-    public function toggleStatus(User $user): RedirectResponse
+    public function toggleStatus(Request $request, User $user): RedirectResponse
     {
-        if (request()->user()->is($user)) {
+        if ($request->user()->is($user)) {
             return redirect()->route('admin.users.index')
                 ->withErrors(['user' => 'You cannot deactivate your own account.']);
         }
 
         $user->update([
             'is_active' => ! $user->is_active,
+        ]);
+
+        $this->auditLogger->log($request, 'user.status_toggled', $user, [
+            'is_active' => $user->is_active,
         ]);
 
         return redirect()->route('admin.users.index')->with('status', 'user-status-updated');

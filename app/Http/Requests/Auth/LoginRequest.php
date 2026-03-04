@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\AuditLogger;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -65,6 +66,12 @@ class LoginRequest extends FormRequest
 
         if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
+
+            app(AuditLogger::class)->log($this, 'auth.login_failed', null, [
+                'identifier' => $identifier,
+                'identifier_type' => filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone',
+                'reason' => 'invalid_credentials_or_inactive',
+            ]);
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),

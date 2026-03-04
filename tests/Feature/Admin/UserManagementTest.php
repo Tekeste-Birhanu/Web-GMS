@@ -48,6 +48,7 @@ class UserManagementTest extends TestCase
                 'name' => 'Front Desk',
                 'email' => 'frontdesk@example.com',
                 'phone' => '0911234567',
+                'address' => 'Addis Ababa, Mexico',
                 'role' => 'receptionist',
                 'password' => 'password123',
                 'password_confirmation' => 'password123',
@@ -58,6 +59,7 @@ class UserManagementTest extends TestCase
         $this->assertDatabaseHas('users', [
             'email' => 'frontdesk@example.com',
             'phone' => '+251911234567',
+            'address' => 'Addis Ababa, Mexico',
             'role' => 'receptionist',
             'is_active' => 1,
         ]);
@@ -80,6 +82,7 @@ class UserManagementTest extends TestCase
                 'name' => 'Updated Mechanic',
                 'email' => $staff->email,
                 'phone' => '0919000000',
+                'address' => 'Adama, Kebele 04',
                 'role' => 'chief_mechanic',
             ]);
 
@@ -89,6 +92,7 @@ class UserManagementTest extends TestCase
             'id' => $staff->id,
             'name' => 'Updated Mechanic',
             'phone' => '+251919000000',
+            'address' => 'Adama, Kebele 04',
             'role' => 'chief_mechanic',
         ]);
     }
@@ -115,6 +119,7 @@ class UserManagementTest extends TestCase
                 'name' => 'Attempted Update',
                 'email' => $customer->email,
                 'phone' => $customer->phone,
+                'address' => $customer->address,
                 'role' => 'customer',
             ]);
 

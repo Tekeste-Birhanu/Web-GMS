@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -20,6 +21,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $fillable = [
         'name',
         'phone',
+        'address',
         'role',
         'is_active',
         'email',
@@ -48,5 +50,19 @@ class User extends Authenticatable implements MustVerifyEmail
             'is_active' => 'boolean',
             'password' => 'hashed',
         ];
+    }
+
+    public function vehicles(): HasMany
+    {
+        return $this->hasMany(Vehicle::class);
+    }
+    public function requestedPartRequests(): HasMany
+    {
+        return $this->hasMany(PartRequest::class, 'requested_by');
+    }
+
+    public function handledPartRequests(): HasMany
+    {
+        return $this->hasMany(PartRequest::class, 'handled_by');
     }
 }

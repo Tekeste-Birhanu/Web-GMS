@@ -9,25 +9,31 @@
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
-                    <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-5">
+                    <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-5" autocomplete="off">
                         @csrf
 
                         <div>
                             <x-input-label for="name" :value="__('Name')" />
-                            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name')" required />
+                            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name')" autocomplete="off" required />
                             <x-input-error class="mt-2" :messages="$errors->get('name')" />
                         </div>
 
                         <div>
                             <x-input-label for="email" :value="__('Email')" />
-                            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email')" required />
+                            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email')" autocomplete="off" required />
                             <x-input-error class="mt-2" :messages="$errors->get('email')" />
                         </div>
 
                         <div>
                             <x-input-label for="phone" :value="__('Phone (+251...)')" />
-                            <x-text-input id="phone" name="phone" type="tel" class="mt-1 block w-full" :value="old('phone')" required />
+                            <x-text-input id="phone" name="phone" type="tel" class="mt-1 block w-full" :value="old('phone')" autocomplete="off" required />
                             <x-input-error class="mt-2" :messages="$errors->get('phone')" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="address" :value="__('Address')" />
+                            <x-text-input id="address" name="address" type="text" class="mt-1 block w-full" :value="old('address')" autocomplete="off" required />
+                            <x-input-error class="mt-2" :messages="$errors->get('address')" />
                         </div>
 
                         <div>
@@ -47,7 +53,7 @@
                             <div>
                                 <x-input-label for="password" :value="__('Password')" />
                                 <div class="relative mt-1">
-                                    <x-text-input id="password" name="password" type="password" x-bind:type="showPasswords ? 'text' : 'password'" :password-toggle="false" class="block w-full pr-10" required />
+                                    <x-text-input id="password" name="password" type="password" x-bind:type="showPasswords ? 'text' : 'password'" :password-toggle="false" class="block w-full pr-10" autocomplete="new-password" required />
                                     <button
                                         type="button"
                                         @click="showPasswords = !showPasswords"
@@ -68,7 +74,7 @@
 
                             <div class="mt-5">
                                 <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-                                <x-text-input id="password_confirmation" name="password_confirmation" type="password" x-bind:type="showPasswords ? 'text' : 'password'" :password-toggle="false" class="mt-1 block w-full" required />
+                                <x-text-input id="password_confirmation" name="password_confirmation" type="password" x-bind:type="showPasswords ? 'text' : 'password'" :password-toggle="false" class="mt-1 block w-full" autocomplete="new-password" required />
                             </div>
                         </div>
 
@@ -82,3 +88,4 @@
         </div>
     </div>
 </x-app-layout>
+
