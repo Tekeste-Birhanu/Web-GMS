@@ -12,6 +12,10 @@
                 <div class="rounded-md bg-green-50 p-3 text-sm text-green-700">{{ str_replace('-', ' ', session('status')) }}</div>
             @endif
 
+            @if ($errors->has('part_request'))
+                <div class="rounded-md bg-red-50 p-3 text-sm text-red-700">{{ $errors->first('part_request') }}</div>
+            @endif
+
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
                 <form method="GET" action="{{ route('inventory.index') }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <div class="w-full sm:max-w-md">
@@ -25,6 +29,77 @@
                         @endif
                     </div>
                 </form>
+            </div>
+
+            <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
+                <div class="border-b border-gray-200 px-6 py-4">
+                    <h3 class="font-semibold text-gray-800">Pending Part Requests</h3>
+                    <p class="mt-1 text-xs text-gray-500">Issue parts to mechanics or deny with a reason.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Request</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Part</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Requested Qty</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Stock</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">By</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Note</th>
+                                <th class="px-4 py-3"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 bg-white">
+                            @forelse ($pendingPartRequests as $partRequest)
+                                <tr class="hover:bg-gray-50 align-top">
+                                    <td class="px-4 py-3 text-sm text-gray-700">
+                                        <span class="font-semibold text-gray-900">#{{ $partRequest->service_request_id }}</span>
+                                        <p class="text-xs text-gray-500 mt-1">{{ $partRequest->serviceRequest?->customer?->name }} - {{ $partRequest->serviceRequest?->vehicle_plate }}</p>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-gray-700">
+                                        <p class="font-semibold text-gray-900">{{ $partRequest->part?->name }}</p>
+                                        <p class="text-xs text-gray-500">{{ $partRequest->part?->sku }}</p>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-gray-700">{{ $partRequest->quantity_requested }} {{ $partRequest->part?->unit }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-700">{{ $partRequest->part?->quantity_on_hand }} {{ $partRequest->part?->unit }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-700">{{ $partRequest->requester?->name }} <span class="text-xs text-gray-500">({{ str_replace('_', ' ', $partRequest->requester?->role ?? '') }})</span></td>
+                                    <td class="px-4 py-3 text-sm text-gray-700 whitespace-pre-wrap">{{ $partRequest->note ?? '-' }}</td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <div class="space-y-3 min-w-64">
+                                            <form method="POST" action="{{ route('inventory.part-requests.issue', $partRequest) }}" class="space-y-2 rounded-md border border-gray-200 p-2">
+                                                @csrf
+                                                @method('PATCH')
+                                                <div class="grid grid-cols-2 gap-2">
+                                                    <div>
+                                                        <label class="block text-xs text-gray-500 mb-1">Issue Qty</label>
+                                                        <input type="number" min="1" name="quantity_issued" value="{{ $partRequest->quantity_requested }}" class="block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" required>
+                                                    </div>
+                                                    <div>
+                                                        <label class="block text-xs text-gray-500 mb-1">Optional note</label>
+                                                        <input type="text" name="decision_note" class="block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder="Issued from stock">
+                                                    </div>
+                                                </div>
+                                                <button type="submit" class="inline-flex w-full justify-center rounded-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700">Issue Part</button>
+                                            </form>
+
+                                            <form method="POST" action="{{ route('inventory.part-requests.deny', $partRequest) }}" class="space-y-2 rounded-md border border-red-200 p-2">
+                                                @csrf
+                                                @method('PATCH')
+                                                <label class="block text-xs text-gray-500">Reason (required)</label>
+                                                <input type="text" name="decision_note" class="block w-full rounded-md border-gray-300 text-sm focus:border-red-500 focus:ring-red-500" placeholder="Out of stock / wrong part" required>
+                                                <button type="submit" class="inline-flex w-full justify-center rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700">Deny Request</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="px-4 py-8 text-center text-sm text-gray-500">No pending part requests.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">

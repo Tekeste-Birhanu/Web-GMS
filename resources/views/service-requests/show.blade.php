@@ -14,32 +14,64 @@
 
             @php
                 $user = auth()->user();
+                $invoice = $serviceRequest->invoice;
+                $partsSubtotal = $invoice ? (float) $invoice->parts_subtotal : (float) $serviceRequest->parts_subtotal;
+                $laborAmount = $invoice ? (float) $invoice->labor_amount : 0;
+                $otherCharges = $invoice ? (float) $invoice->other_charges : 0;
+                $totalAmount = $invoice ? (float) $invoice->total_amount : ($partsSubtotal + $laborAmount + $otherCharges);
+
                 $canManageAssignments = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
                 $canAssignNow = $canManageAssignments && in_array($serviceRequest->status, ['pending', 'assigned'], true);
                 $canCancelNow = $user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id && $serviceRequest->status === 'pending';
+
+                $canIssueInvoice = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true)
+                    && in_array($serviceRequest->status, ['approved', 'closed'], true)
+                    && (! $invoice || $invoice->status !== 'paid');
+
+                $canMarkInvoicePaid = in_array($user->role, ['admin', 'receptionist'], true)
+                    && $invoice
+                    && $invoice->status === 'issued';
 
                 $statusClasses = [
                     'pending' => 'bg-amber-100 text-amber-800',
                     'assigned' => 'bg-blue-100 text-blue-800',
                     'in_progress' => 'bg-indigo-100 text-indigo-800',
-                    'completed' => 'bg-emerald-100 text-emerald-800',
+                    'pending_approval' => 'bg-yellow-100 text-yellow-800',
+                    'changes_required' => 'bg-rose-100 text-rose-700',
+                    'approved' => 'bg-emerald-100 text-emerald-800',
                     'closed' => 'bg-gray-200 text-gray-700',
                     'cancelled' => 'bg-rose-100 text-rose-700',
+                ];
+
+                $invoiceStatusClasses = [
+                    'draft' => 'bg-gray-100 text-gray-700',
+                    'issued' => 'bg-amber-100 text-amber-800',
+                    'paid' => 'bg-emerald-100 text-emerald-800',
                 ];
 
                 $statusOptions = [];
                 $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true) && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
                 $isManager = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
+                $isApprovalReviewer = in_array($user->role, ['admin', 'receptionist'], true);
 
                 if ($isAssignedMechanic && $serviceRequest->status === 'assigned') {
                     $statusOptions['in_progress'] = 'In Progress';
                 }
 
                 if ($isAssignedMechanic && $serviceRequest->status === 'in_progress') {
-                    $statusOptions['completed'] = 'Completed';
+                    $statusOptions['pending_approval'] = 'Submit for Approval';
                 }
 
-                if ($isManager && $serviceRequest->status === 'completed') {
+                if ($isAssignedMechanic && $serviceRequest->status === 'changes_required') {
+                    $statusOptions['in_progress'] = 'Resume Repair';
+                }
+
+                if ($isApprovalReviewer && $serviceRequest->status === 'pending_approval') {
+                    $statusOptions['approved'] = 'Approve';
+                    $statusOptions['changes_required'] = 'Request Changes';
+                }
+
+                if ($isManager && $serviceRequest->status === 'approved') {
                     $statusOptions['closed'] = 'Closed';
                 }
 
@@ -49,6 +81,11 @@
                     ? 'Re-assign this request to the mechanic who should handle it.'
                     : 'Assign this request to an active mechanic.';
                 $assignButtonText = $isChiefMechanic ? 'Re-Assign' : 'Assign';
+
+                $statusActionHeading = $isApprovalReviewer && $serviceRequest->status === 'pending_approval' ? 'Approval Decision' : 'Update Status';
+                $statusActionHelper = $isApprovalReviewer && $serviceRequest->status === 'pending_approval'
+                    ? 'Approve the completed job or request changes (note required for changes).'
+                    : 'Only valid next status values are shown. Note is required for Request Changes.';
             @endphp
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -97,10 +134,115 @@
                                 <p class="mt-1 text-gray-800 whitespace-pre-wrap">{{ $serviceRequest->completion_notes }}</p>
                             </div>
                         @endif
+
+                        @if ($serviceRequest->parts->isNotEmpty())
+                            <div>
+                                <p class="text-xs uppercase text-gray-500">Parts Used</p>
+                                <div class="mt-2 space-y-2">
+                                    @foreach ($serviceRequest->parts->sortBy('name') as $usedPart)
+                                        @php
+                                            $lineUnitCost = (float) ($usedPart->pivot->unit_cost_snapshot ?? $usedPart->unit_cost ?? 0);
+                                            $lineTotal = $lineUnitCost * (int) $usedPart->pivot->quantity_used;
+                                        @endphp
+                                        <div class="rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700 flex items-center justify-between gap-3">
+                                            <div>
+                                                <span class="font-semibold">{{ $usedPart->name }}</span>
+                                                <span class="text-gray-500">({{ $usedPart->sku }})</span>
+                                                <span class="ml-2">x{{ $usedPart->pivot->quantity_used }} {{ $usedPart->unit }}</span>
+                                            </div>
+                                            <span class="font-semibold">ETB {{ number_format($lineTotal, 2) }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
+                        <div class="rounded-md border border-gray-200 p-3">
+                            <p class="text-xs uppercase text-gray-500">Parts Subtotal</p>
+                            <p class="mt-1 text-lg font-semibold text-gray-900">ETB {{ number_format($partsSubtotal, 2) }}</p>
+                        </div>
                     </div>
                 </div>
 
                 <div class="space-y-6">
+                    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                        <div class="p-6 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-semibold text-gray-800">Invoice</h3>
+                                <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $invoiceStatusClasses[$invoice?->status ?? 'draft'] ?? 'bg-gray-100 text-gray-700' }}">{{ ucfirst($invoice?->status ?? 'draft') }}</span>
+                            </div>
+
+                            <div class="space-y-1 text-sm text-gray-700">
+                                <div class="flex items-center justify-between"><span>Parts subtotal</span><span>ETB {{ number_format($partsSubtotal, 2) }}</span></div>
+                                <div class="flex items-center justify-between"><span>Labor</span><span>ETB {{ number_format($laborAmount, 2) }}</span></div>
+                                <div class="flex items-center justify-between"><span>Other charges</span><span>ETB {{ number_format($otherCharges, 2) }}</span></div>
+                                <div class="mt-2 border-t border-gray-200 pt-2 flex items-center justify-between font-semibold text-gray-900"><span>Total</span><span>ETB {{ number_format($totalAmount, 2) }}</span></div>
+                            </div>
+
+                            @if ($invoice)
+                                <div class="text-xs text-gray-500 space-y-1">
+                                    @if ($invoice->issued_at)
+                                        <p>Issued: {{ $invoice->issued_at->format('Y-m-d H:i') }} @if($invoice->issuer) by {{ $invoice->issuer->name }} @endif</p>
+                                    @endif
+                                    @if ($invoice->paid_at)
+                                        <p>Paid: {{ $invoice->paid_at->format('Y-m-d H:i') }} @if($invoice->paymentReceiver) by {{ $invoice->paymentReceiver->name }} @endif</p>
+                                        <p>Method: {{ str_replace('_', ' ', ucfirst($invoice->payment_method ?? '')) }} @if($invoice->payment_reference) ({{ $invoice->payment_reference }}) @endif</p>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if ($errors->has('invoice'))
+                                <div class="rounded-md bg-red-50 p-2 text-sm text-red-700">{{ $errors->first('invoice') }}</div>
+                            @endif
+
+                            @if ($canIssueInvoice)
+                                <form method="POST" action="{{ route('service-requests.invoice.issue', $serviceRequest) }}" class="space-y-3">
+                                    @csrf
+                                    <div>
+                                        <label class="block text-xs text-gray-500 mb-1">Labor Amount (ETB)</label>
+                                        <input type="number" min="0" step="0.01" name="labor_amount" value="{{ old('labor_amount', $invoice?->labor_amount ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                        <x-input-error class="mt-1" :messages="$errors->get('labor_amount')" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-gray-500 mb-1">Other Charges (ETB)</label>
+                                        <input type="number" min="0" step="0.01" name="other_charges" value="{{ old('other_charges', $invoice?->other_charges ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                                        <x-input-error class="mt-1" :messages="$errors->get('other_charges')" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-gray-500 mb-1">Invoice Note (Optional)</label>
+                                        <textarea name="notes" rows="2" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">{{ old('notes', $invoice?->notes) }}</textarea>
+                                        <x-input-error class="mt-1" :messages="$errors->get('notes')" />
+                                    </div>
+                                    <x-primary-button class="w-full justify-center">{{ $invoice ? 'Update Invoice' : 'Issue Invoice' }}</x-primary-button>
+                                </form>
+                            @endif
+
+                            @if ($canMarkInvoicePaid)
+                                <form method="POST" action="{{ route('service-requests.invoice.pay', $serviceRequest) }}" class="space-y-3 border-t border-gray-200 pt-3">
+                                    @csrf
+                                    @method('PATCH')
+                                    <div>
+                                        <label class="block text-xs text-gray-500 mb-1">Payment Method</label>
+                                        <select name="payment_method" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                            <option value="">Select method</option>
+                                            <option value="cash" @selected(old('payment_method') === 'cash')>Cash</option>
+                                            <option value="bank_transfer" @selected(old('payment_method') === 'bank_transfer')>Bank Transfer</option>
+                                            <option value="mobile_money" @selected(old('payment_method') === 'mobile_money')>Mobile Money</option>
+                                            <option value="other" @selected(old('payment_method') === 'other')>Other</option>
+                                        </select>
+                                        <x-input-error class="mt-1" :messages="$errors->get('payment_method')" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-gray-500 mb-1">Reference (Optional)</label>
+                                        <input type="text" name="payment_reference" value="{{ old('payment_reference') }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="Receipt no / note">
+                                        <x-input-error class="mt-1" :messages="$errors->get('payment_reference')" />
+                                    </div>
+                                    <x-primary-button class="w-full justify-center">Mark as Paid (Manual)</x-primary-button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+
                     @if ($canCancelNow)
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                             <div class="p-6">
@@ -154,8 +296,8 @@
                     @if ($statusOptions !== [])
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                             <div class="p-6">
-                                <h3 class="font-semibold text-gray-800">Update Status</h3>
-                                <p class="mt-1 text-xs text-gray-500">Only valid next status values are shown.</p>
+                                <h3 class="font-semibold text-gray-800">{{ $statusActionHeading }}</h3>
+                                <p class="mt-1 text-xs text-gray-500">{{ $statusActionHelper }}</p>
                                 <form method="POST" action="{{ route('service-requests.update-status', $serviceRequest) }}" class="mt-4 space-y-3">
                                     @csrf
                                     @method('PATCH')
@@ -169,13 +311,78 @@
 
                                     <textarea name="note" rows="3" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="Optional note">{{ old('note') }}</textarea>
                                     <x-input-error class="mt-2" :messages="$errors->get('note')" />
+
+                                    @if ($isAssignedMechanic && $serviceRequest->status === 'in_progress')
+                                        <div class="space-y-3 rounded-md border border-gray-200 p-3" x-data="{ rows: {{ old('part_usages') ? json_encode(array_values(old('part_usages'))) : '[{"part_id":"","quantity":""}]' }} }">
+                                            <div class="flex items-center justify-between">
+                                                <p class="text-xs font-semibold uppercase text-gray-500">Parts Usage (Optional)</p>
+                                                <button
+                                                    type="button"
+                                                    class="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                                                    @click="rows.push({ part_id: '', quantity: '' })"
+                                                >
+                                                    + Add part
+                                                </button>
+                                            </div>
+
+                                            @if ($partsForUsage->isEmpty())
+                                                <p class="text-xs text-amber-700">No active parts available in inventory.</p>
+                                            @else
+                                                <template x-for="(row, i) in rows" :key="i">
+                                                    <div class="grid grid-cols-12 items-end gap-2 text-sm">
+                                                        <div class="col-span-7">
+                                                            <label class="mb-1 block text-xs text-gray-500">Part</label>
+                                                            <select
+                                                                class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                                                :name="`part_usages[${i}][part_id]`"
+                                                                x-model="row.part_id"
+                                                            >
+                                                                <option value="">Select part</option>
+                                                                @foreach ($partsForUsage as $part)
+                                                                    <option value="{{ $part->id }}">{{ $part->name }} ({{ $part->sku }}) - Stock: {{ $part->quantity_on_hand }} {{ $part->unit }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                        </div>
+
+                                                        <div class="col-span-3">
+                                                            <label class="mb-1 block text-xs text-gray-500">Qty</label>
+                                                            <input
+                                                                type="number"
+                                                                min="1"
+                                                                step="1"
+                                                                class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                                                :name="`part_usages[${i}][quantity]`"
+                                                                x-model="row.quantity"
+                                                                placeholder="Qty"
+                                                            >
+                                                        </div>
+
+                                                        <div class="col-span-2">
+                                                            <button
+                                                                type="button"
+                                                                class="inline-flex h-12 w-full items-center justify-center rounded-md border border-red-300 px-3 text-sm font-bold leading-none text-red-600 hover:bg-red-50 focus:border-red-500 focus:ring-red-500"
+                                                                @click="rows.splice(i, 1); if (!rows.length) rows.push({ part_id: '', quantity: '' })"
+                                                                title="Remove part row" aria-label="Remove part row"
+                                                            >
+                                                                X
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </template>
+
+                                                <p class="text-xs text-gray-500">Add only parts you actually used.</p>
+                                                <x-input-error class="mt-2" :messages="$errors->get('part_usages')" />
+                                            @endif
+                                        </div>
+                                    @endif
+
                                     <x-primary-button class="w-full justify-center">Update</x-primary-button>
                                 </form>
                             </div>
                         </div>
                     @endif
 
-                    @if (! $canAssignNow && ! $canCancelNow && $statusOptions === [])
+                    @if (! $canAssignNow && ! $canCancelNow && $statusOptions === [] && ! $canIssueInvoice && ! $canMarkInvoicePaid)
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                             <div class="p-6">
                                 <h3 class="font-semibold text-gray-800">No Available Action</h3>
@@ -210,6 +417,5 @@
         </div>
     </div>
 </x-app-layout>
-
 
 

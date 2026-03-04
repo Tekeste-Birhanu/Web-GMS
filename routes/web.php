@@ -1,9 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\ApprovalController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
@@ -12,17 +17,8 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/dashboard', function () {
-    if (auth()->user()->role === 'customer') {
-        return redirect()->route('service-requests.index');
-    }
+Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
-    if (auth()->user()->role === 'inventory_manager') {
-        return redirect()->route('inventory.index');
-    }
-
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -37,6 +33,9 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
     Route::patch('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
     Route::patch('/users/{user}/status', [UserManagementController::class, 'toggleStatus'])->name('users.toggle-status');
+
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+    Route::get('/audit-logs/export', [AuditLogController::class, 'exportCsv'])->name('audit-logs.export');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -56,6 +55,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('service-requests.cancel');
     });
 
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    });
+
     Route::middleware('role:customer,admin,receptionist')->group(function () {
         Route::get('/service-requests/create', [ServiceRequestController::class, 'create'])->name('service-requests.create');
         Route::post('/service-requests', [ServiceRequestController::class, 'store'])->name('service-requests.store');
@@ -66,21 +69,41 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/service-requests/{serviceRequest}', [ServiceRequestController::class, 'show'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.show');
+
+        Route::get('/receipts/{invoice}', [InvoiceController::class, 'showReceipt'])
+            ->whereNumber('invoice')
+            ->name('receipts.show');
+    });
+
+    Route::middleware('role:mechanic,chief_mechanic')->group(function () {
+        Route::post('/service-requests/{serviceRequest}/part-requests', [ServiceRequestController::class, 'requestPart'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.part-requests.store');
+    });
+
+    Route::middleware('role:receptionist')->group(function () {
+        Route::get('/approvals', [ApprovalController::class, 'index'])->name('approvals.index');
     });
 
     Route::middleware('role:admin,receptionist,chief_mechanic')->group(function () {
         Route::patch('/service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.assign');
+
+        Route::post('/service-requests/{serviceRequest}/invoice', [InvoiceController::class, 'issue'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.invoice.issue');
     });
 
-    Route::middleware('role:admin,receptionist,chief_mechanic,inventory_manager')->prefix('inventory')->name('inventory.')->group(function () {
+    Route::middleware('role:inventory_manager')->prefix('inventory')->name('inventory.')->group(function () {
         Route::get('/', [InventoryController::class, 'index'])->name('index');
         Route::get('/create', [InventoryController::class, 'create'])->name('create');
         Route::post('/', [InventoryController::class, 'store'])->name('store');
         Route::get('/{part}/edit', [InventoryController::class, 'edit'])->name('edit');
         Route::patch('/{part}', [InventoryController::class, 'update'])->name('update');
         Route::patch('/{part}/status', [InventoryController::class, 'toggleStatus'])->name('toggle-status');
+        Route::patch('/part-requests/{partRequest}/issue', [InventoryController::class, 'issuePartRequest'])->name('part-requests.issue');
+        Route::patch('/part-requests/{partRequest}/deny', [InventoryController::class, 'denyPartRequest'])->name('part-requests.deny');
     });
 
     Route::middleware('role:admin,receptionist,chief_mechanic,mechanic')->group(function () {
@@ -88,7 +111,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereNumber('serviceRequest')
             ->name('service-requests.update-status');
     });
+
+    Route::middleware('role:admin,receptionist')->group(function () {
+        Route::patch('/service-requests/{serviceRequest}/invoice/pay', [InvoiceController::class, 'markPaid'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.invoice.pay');
+    });
 });
 
 require __DIR__.'/auth.php';
+
 
