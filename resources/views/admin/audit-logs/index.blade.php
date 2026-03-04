@@ -36,7 +36,7 @@
                             <select id="action" name="action" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
                                 <option value="">All actions</option>
                                 @foreach ($actions as $action)
-                                    <option value="{{ $action }}" @selected($selectedAction === $action)>{{ $action }}</option>
+                                    <option value="{{ $action }}" @selected($selectedAction === $action)>{{ $actionLabels[$action] ?? $action }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -57,7 +57,7 @@
             @else
                 <div class="text-sm text-gray-600">
                     <span class="font-semibold">Printed filters:</span>
-                    Action: <span class="font-semibold">{{ $selectedAction !== '' ? $selectedAction : 'All' }}</span>,
+                    Action: <span class="font-semibold">{{ $selectedAction !== '' ? ($actionLabels[$selectedAction] ?? $selectedAction) : 'All' }}</span>,
                     Date: <span class="font-semibold">{{ $dateFrom !== '' ? $dateFrom : 'Any' }}</span> to <span class="font-semibold">{{ $dateTo !== '' ? $dateTo : 'Any' }}</span>
                 </div>
             @endif
@@ -84,7 +84,7 @@
                                         <p class="text-xs text-gray-500">{{ $log->actor?->email ?? '-' }}</p>
                                         <p class="text-xs text-gray-500">{{ $log->ip_address ?? '-' }}</p>
                                     </td>
-                                    <td class="px-4 py-3 text-sm"><span class="inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">{{ $log->action }}</span></td>
+                                    <td class="px-4 py-3 text-sm"><span class="inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">{{ $actionLabels[$log->action] ?? $log->action }}</span></td>
                                     <td class="px-4 py-3 text-xs text-gray-600">
                                         <p>{{ class_basename((string) $log->auditable_type) ?: '-' }}</p>
                                         <p>#{{ $log->auditable_id ?? '-' }}</p>
