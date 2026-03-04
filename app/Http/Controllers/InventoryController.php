@@ -3,10 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Part;
+use App\Models\PartRequest;
+use App\Models\ServiceRequestHistory;
+use App\Notifications\ServiceRequestUpdatedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class InventoryController extends Controller
@@ -39,9 +45,22 @@ class InventoryController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $pendingPartRequests = PartRequest::query()
+            ->with([
+                'serviceRequest:id,customer_id,vehicle_plate,vehicle_model',
+                'serviceRequest.customer:id,name',
+                'part:id,name,sku,unit,quantity_on_hand',
+                'requester:id,name,role',
+            ])
+            ->where('status', 'pending')
+            ->latest()
+            ->limit(20)
+            ->get();
+
         return view('inventory.index', [
             'parts' => $parts,
             'search' => $search,
+            'pendingPartRequests' => $pendingPartRequests,
         ]);
     }
 
@@ -88,6 +107,125 @@ class InventoryController extends Controller
         ]);
 
         return back()->with('status', $part->is_active ? 'part-activated' : 'part-deactivated');
+    }
+
+    public function issuePartRequest(Request $request, PartRequest $partRequest): RedirectResponse
+    {
+        if ($partRequest->status !== 'pending') {
+            throw ValidationException::withMessages([
+                'part_request' => 'Only pending requests can be issued.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'quantity_issued' => ['required', 'integer', 'min:1'],
+            'decision_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        DB::transaction(function () use ($validated, $partRequest, $request): void {
+            /** @var PartRequest $lockedRequest */
+            $lockedRequest = PartRequest::query()->lockForUpdate()->findOrFail($partRequest->id);
+
+            if ($lockedRequest->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'part_request' => 'This request was already processed.',
+                ]);
+            }
+
+            $part = Part::query()->lockForUpdate()->findOrFail($lockedRequest->part_id);
+            $quantityIssued = (int) $validated['quantity_issued'];
+
+            if (! $part->is_active) {
+                throw ValidationException::withMessages([
+                    'part_request' => 'The selected part is inactive and cannot be issued.',
+                ]);
+            }
+
+            if ($part->quantity_on_hand < $quantityIssued) {
+                throw ValidationException::withMessages([
+                    'part_request' => $part->name.' has only '.$part->quantity_on_hand.' '.$part->unit.' in stock.',
+                ]);
+            }
+
+            $part->decrement('quantity_on_hand', $quantityIssued);
+
+            $lockedRequest->update([
+                'status' => 'issued',
+                'quantity_issued' => $quantityIssued,
+                'handled_by' => $request->user()->id,
+                'handled_at' => now(),
+                'decision_note' => $validated['decision_note'] ?? null,
+            ]);
+
+            ServiceRequestHistory::create([
+                'service_request_id' => $lockedRequest->service_request_id,
+                'user_id' => $request->user()->id,
+                'action' => 'part-issued',
+                'from_status' => null,
+                'to_status' => null,
+                'note' => 'Issued '.$quantityIssued.' '.$part->unit.' of '.$part->name.($validated['decision_note'] ? "\n".$validated['decision_note'] : ''),
+            ]);
+
+            $lockedRequest->loadMissing(['serviceRequest', 'requester', 'serviceRequest.mechanic']);
+
+            $recipients = collect([$lockedRequest->requester]);
+            if ($lockedRequest->serviceRequest?->mechanic && $lockedRequest->serviceRequest->mechanic->id !== $lockedRequest->requested_by) {
+                $recipients->push($lockedRequest->serviceRequest->mechanic);
+            }
+
+            Notification::send($recipients->filter()->unique('id'), new ServiceRequestUpdatedNotification(
+                $lockedRequest->service_request_id,
+                'Part Issued from Inventory',
+                'Inventory issued '.$quantityIssued.' '.$part->unit.' of '.$part->name.' for request #'.$lockedRequest->service_request_id.'.'
+            ));
+        });
+
+        return back()->with('status', 'part-issued');
+    }
+
+    public function denyPartRequest(Request $request, PartRequest $partRequest): RedirectResponse
+    {
+        if ($partRequest->status !== 'pending') {
+            throw ValidationException::withMessages([
+                'part_request' => 'Only pending requests can be denied.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'decision_note' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $partRequest->update([
+            'status' => 'denied',
+            'quantity_issued' => 0,
+            'handled_by' => $request->user()->id,
+            'handled_at' => now(),
+            'decision_note' => $validated['decision_note'],
+        ]);
+
+        $partRequest->loadMissing(['part', 'serviceRequest', 'requester', 'serviceRequest.mechanic']);
+
+        ServiceRequestHistory::create([
+            'service_request_id' => $partRequest->service_request_id,
+            'user_id' => $request->user()->id,
+            'action' => 'part-denied',
+            'from_status' => null,
+            'to_status' => null,
+            'note' => 'Denied part request for '.$partRequest->part?->name."\n".$validated['decision_note'],
+        ]);
+
+        $recipients = collect([$partRequest->requester]);
+        if ($partRequest->serviceRequest?->mechanic && $partRequest->serviceRequest->mechanic->id !== $partRequest->requested_by) {
+            $recipients->push($partRequest->serviceRequest->mechanic);
+        }
+
+        Notification::send($recipients->filter()->unique('id'), new ServiceRequestUpdatedNotification(
+            $partRequest->service_request_id,
+            'Part Request Denied',
+            'Inventory denied a part request for request #'.$partRequest->service_request_id.'. See note for details.'
+        ));
+
+        return back()->with('status', 'part-denied');
     }
 
     private function validatePart(Request $request): array

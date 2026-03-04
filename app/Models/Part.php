@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Part extends Model
 {
@@ -33,5 +34,9 @@ class Part extends Model
         return $this->belongsToMany(ServiceRequest::class)
             ->withPivot(['quantity_used', 'unit_cost_snapshot', 'used_at'])
             ->withTimestamps();
+    }
+    public function partRequests(): HasMany
+    {
+        return $this->hasMany(PartRequest::class);
     }
 }

@@ -208,8 +208,8 @@ class ServiceRequestFlowTest extends TestCase
         $this
             ->actingAs($chief)
             ->patch(route('service-requests.update-status', $serviceRequest), [
-                'status' => 'completed',
-                'note' => 'Chief completed repair',
+                'status' => 'pending_approval',
+                'note' => 'Chief submitted completion for approval',
             ])
             ->assertSessionHasNoErrors();
     }
@@ -339,22 +339,22 @@ class ServiceRequestFlowTest extends TestCase
         $this
             ->actingAs($mechanic)
             ->patch(route('service-requests.update-status', $serviceRequest), [
-                'status' => 'completed',
-                'note' => 'Repair completed',
+                'status' => 'pending_approval',
+                'note' => 'Repair submitted for approval',
             ])
             ->assertSessionHasNoErrors();
 
         $this
             ->actingAs($receptionist)
             ->patch(route('service-requests.update-status', $serviceRequest), [
-                'status' => 'closed',
+                'status' => 'approved',
                 'note' => 'Customer notified for manual payment',
             ])
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('service_requests', [
             'id' => $serviceRequest->id,
-            'status' => 'closed',
+            'status' => 'approved',
         ]);
 
         Notification::assertSentTo($customer, ServiceRequestUpdatedNotification::class);
@@ -381,3 +381,4 @@ class ServiceRequestFlowTest extends TestCase
             ->assertForbidden();
     }
 }
+

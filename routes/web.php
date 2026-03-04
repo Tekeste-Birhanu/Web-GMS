@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\NotificationController;
@@ -69,25 +70,50 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('service-requests.show');
     });
 
+    Route::middleware('role:mechanic,chief_mechanic')->group(function () {
+        Route::post('/service-requests/{serviceRequest}/part-requests', [ServiceRequestController::class, 'requestPart'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.part-requests.store');
+    });
+
+    Route::middleware('role:receptionist')->group(function () {
+        Route::get('/approvals', [ApprovalController::class, 'index'])->name('approvals.index');
+    });
+
+
+    Route::middleware('role:customer,admin,receptionist,chief_mechanic,mechanic')->group(function () {
+        Route::get('/receipts/{invoice}', [InvoiceController::class, 'showReceipt'])
+            ->whereNumber('invoice')
+            ->name('receipts.show');
+    });
     Route::middleware('role:admin,receptionist,chief_mechanic')->group(function () {
         Route::patch('/service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.assign');
     });
 
-    Route::middleware('role:admin,receptionist,chief_mechanic,inventory_manager')->prefix('inventory')->name('inventory.')->group(function () {
+    Route::middleware('role:inventory_manager')->prefix('inventory')->name('inventory.')->group(function () {
         Route::get('/', [InventoryController::class, 'index'])->name('index');
         Route::get('/create', [InventoryController::class, 'create'])->name('create');
         Route::post('/', [InventoryController::class, 'store'])->name('store');
         Route::get('/{part}/edit', [InventoryController::class, 'edit'])->name('edit');
         Route::patch('/{part}', [InventoryController::class, 'update'])->name('update');
         Route::patch('/{part}/status', [InventoryController::class, 'toggleStatus'])->name('toggle-status');
+        Route::patch('/part-requests/{partRequest}/issue', [InventoryController::class, 'issuePartRequest'])->name('part-requests.issue');
+        Route::patch('/part-requests/{partRequest}/deny', [InventoryController::class, 'denyPartRequest'])->name('part-requests.deny');
     });
 
     Route::middleware('role:admin,receptionist,chief_mechanic,mechanic')->group(function () {
         Route::patch('/service-requests/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.update-status');
+    });
+
+
+    Route::middleware('role:customer,admin,receptionist,chief_mechanic,mechanic')->group(function () {
+        Route::get('/receipts/{invoice}', [InvoiceController::class, 'showReceipt'])
+            ->whereNumber('invoice')
+            ->name('receipts.show');
     });
     Route::middleware('role:admin,receptionist,chief_mechanic')->group(function () {
         Route::post('/service-requests/{serviceRequest}/invoice', [InvoiceController::class, 'issue'])
@@ -103,5 +129,3 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
-
-

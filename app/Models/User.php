@@ -56,4 +56,13 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Vehicle::class);
     }
+    public function requestedPartRequests(): HasMany
+    {
+        return $this->hasMany(PartRequest::class, 'requested_by');
+    }
+
+    public function handledPartRequests(): HasMany
+    {
+        return $this->hasMany(PartRequest::class, 'handled_by');
+    }
 }

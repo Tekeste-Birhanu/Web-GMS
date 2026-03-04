@@ -25,7 +25,7 @@
                 $canCancelNow = $user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id && $serviceRequest->status === 'pending';
 
                 $canIssueInvoice = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true)
-                    && in_array($serviceRequest->status, ['completed', 'closed'], true)
+                    && in_array($serviceRequest->status, ['approved', 'closed'], true)
                     && (! $invoice || $invoice->status !== 'paid');
 
                 $canMarkInvoicePaid = in_array($user->role, ['admin', 'receptionist'], true)
@@ -36,7 +36,9 @@
                     'pending' => 'bg-amber-100 text-amber-800',
                     'assigned' => 'bg-blue-100 text-blue-800',
                     'in_progress' => 'bg-indigo-100 text-indigo-800',
-                    'completed' => 'bg-emerald-100 text-emerald-800',
+                    'pending_approval' => 'bg-yellow-100 text-yellow-800',
+                    'changes_required' => 'bg-rose-100 text-rose-700',
+                    'approved' => 'bg-emerald-100 text-emerald-800',
                     'closed' => 'bg-gray-200 text-gray-700',
                     'cancelled' => 'bg-rose-100 text-rose-700',
                 ];
@@ -50,16 +52,26 @@
                 $statusOptions = [];
                 $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true) && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
                 $isManager = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
+                $isApprovalReviewer = in_array($user->role, ['admin', 'receptionist'], true);
 
                 if ($isAssignedMechanic && $serviceRequest->status === 'assigned') {
                     $statusOptions['in_progress'] = 'In Progress';
                 }
 
                 if ($isAssignedMechanic && $serviceRequest->status === 'in_progress') {
-                    $statusOptions['completed'] = 'Completed';
+                    $statusOptions['pending_approval'] = 'Submit for Approval';
                 }
 
-                if ($isManager && $serviceRequest->status === 'completed') {
+                if ($isAssignedMechanic && $serviceRequest->status === 'changes_required') {
+                    $statusOptions['in_progress'] = 'Resume Repair';
+                }
+
+                if ($isApprovalReviewer && $serviceRequest->status === 'pending_approval') {
+                    $statusOptions['approved'] = 'Approve';
+                    $statusOptions['changes_required'] = 'Request Changes';
+                }
+
+                if ($isManager && $serviceRequest->status === 'approved') {
                     $statusOptions['closed'] = 'Closed';
                 }
 
@@ -69,6 +81,11 @@
                     ? 'Re-assign this request to the mechanic who should handle it.'
                     : 'Assign this request to an active mechanic.';
                 $assignButtonText = $isChiefMechanic ? 'Re-Assign' : 'Assign';
+
+                $statusActionHeading = $isApprovalReviewer && $serviceRequest->status === 'pending_approval' ? 'Approval Decision' : 'Update Status';
+                $statusActionHelper = $isApprovalReviewer && $serviceRequest->status === 'pending_approval'
+                    ? 'Approve the completed job or request changes (note required for changes).'
+                    : 'Only valid next status values are shown. Note is required for Request Changes.';
             @endphp
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -279,8 +296,8 @@
                     @if ($statusOptions !== [])
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                             <div class="p-6">
-                                <h3 class="font-semibold text-gray-800">Update Status</h3>
-                                <p class="mt-1 text-xs text-gray-500">Only valid next status values are shown.</p>
+                                <h3 class="font-semibold text-gray-800">{{ $statusActionHeading }}</h3>
+                                <p class="mt-1 text-xs text-gray-500">{{ $statusActionHelper }}</p>
                                 <form method="POST" action="{{ route('service-requests.update-status', $serviceRequest) }}" class="mt-4 space-y-3">
                                     @csrf
                                     @method('PATCH')
@@ -400,3 +417,5 @@
         </div>
     </div>
 </x-app-layout>
+
+

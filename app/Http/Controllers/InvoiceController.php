@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class InvoiceController extends Controller
 {
@@ -20,9 +21,9 @@ class InvoiceController extends Controller
             abort(403);
         }
 
-        if (! in_array($serviceRequest->status, ['completed', 'closed'], true)) {
+        if (! in_array($serviceRequest->status, ['approved', 'closed'], true)) {
             return back()->withErrors([
-                'invoice' => 'Invoice can only be issued after the request is completed.',
+                'invoice' => 'Invoice can only be issued after the request is approved.',
             ]);
         }
 
@@ -99,6 +100,8 @@ class InvoiceController extends Controller
             'paid_at' => now(),
             'payment_method' => $validated['payment_method'],
             'payment_reference' => $validated['payment_reference'] ?? null,
+            'receipt_number' => $invoice->receipt_number ?? $this->generateReceiptNumber(),
+            'receipt_issued_at' => now(),
         ]);
 
         Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
@@ -108,5 +111,54 @@ class InvoiceController extends Controller
         ));
 
         return back()->with('status', 'invoice-paid');
+    }
+
+    public function showReceipt(Request $request, Invoice $invoice): View
+    {
+        $invoice->load([
+            'serviceRequest.customer',
+            'serviceRequest.vehicle',
+            'serviceRequest.parts',
+            'issuer',
+            'paymentReceiver',
+        ]);
+
+        $serviceRequest = $invoice->serviceRequest;
+        $user = $request->user();
+
+        $canView = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true)
+            || ($user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id)
+            || ($user->role === 'mechanic' && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id);
+
+        if (! $canView) {
+            abort(403);
+        }
+
+        if ($invoice->status !== 'paid') {
+            abort(404);
+        }
+
+        return view('receipts.show', [
+            'invoice' => $invoice,
+            'serviceRequest' => $serviceRequest,
+        ]);
+    }
+
+    private function generateReceiptNumber(): string
+    {
+        $datePart = now()->format('Ymd');
+        $prefix = 'RCPT-'.$datePart.'-';
+
+        $lastReceipt = Invoice::query()
+            ->where('receipt_number', 'like', $prefix.'%')
+            ->orderByDesc('receipt_number')
+            ->value('receipt_number');
+
+        $next = 1;
+        if (is_string($lastReceipt) && preg_match('/-(\d{4})$/', $lastReceipt, $matches) === 1) {
+            $next = ((int) $matches[1]) + 1;
+        }
+
+        return $prefix.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 }

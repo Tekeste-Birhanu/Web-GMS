@@ -73,6 +73,10 @@ class ServiceRequest extends Model
             ->withTimestamps();
     }
 
+    public function partRequests(): HasMany
+    {
+        return $this->hasMany(PartRequest::class)->latest();
+    }
     public function invoice(): HasOne
     {
         return $this->hasOne(Invoice::class);

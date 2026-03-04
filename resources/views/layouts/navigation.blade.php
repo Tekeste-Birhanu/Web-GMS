@@ -23,14 +23,24 @@
                             {{ __('Service Requests') }}
                         </x-nav-link>
                     @endif
+                    @if (Auth::user()->role === 'receptionist')
+                        <x-nav-link :href="route('approvals.index')" :active="request()->routeIs('approvals.*')">
+                            {{ __('Approvals') }}
+                        </x-nav-link>
+                    @endif
                     @if (Auth::user()->role === 'customer')
                         <x-nav-link :href="route('vehicles.index')" :active="request()->routeIs('vehicles.*')">
                             {{ __('Vehicles') }}
                         </x-nav-link>
                     @endif
-                    @if (in_array(Auth::user()->role, ['admin', 'receptionist', 'chief_mechanic', 'inventory_manager'], true))
+                    @if (Auth::user()->role === 'inventory_manager')
                         <x-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*')">
                             {{ __('Inventory') }}
+                        </x-nav-link>
+                    @endif
+                    @if (Auth::user()->role === 'admin')
+                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
+                            {{ __('User Management') }}
                         </x-nav-link>
                     @endif
                     <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
@@ -39,11 +49,6 @@
                             <span class="ms-1 rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationsCount }}</span>
                         @endif
                     </x-nav-link>
-                    @if (Auth::user()->role === 'admin')
-                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
-                            {{ __('Users') }}
-                        </x-nav-link>
-                    @endif
                 </div>
             </div>
 
@@ -102,24 +107,29 @@
                     {{ __('Service Requests') }}
                 </x-responsive-nav-link>
             @endif
+            @if (Auth::user()->role === 'receptionist')
+                <x-responsive-nav-link :href="route('approvals.index')" :active="request()->routeIs('approvals.*')">
+                    {{ __('Approvals') }}
+                </x-responsive-nav-link>
+            @endif
             @if (Auth::user()->role === 'customer')
                 <x-responsive-nav-link :href="route('vehicles.index')" :active="request()->routeIs('vehicles.*')">
                     {{ __('Vehicles') }}
                 </x-responsive-nav-link>
             @endif
-            @if (in_array(Auth::user()->role, ['admin', 'receptionist', 'chief_mechanic', 'inventory_manager'], true))
+            @if (Auth::user()->role === 'inventory_manager')
                 <x-responsive-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*')">
                     {{ __('Inventory') }}
+                </x-responsive-nav-link>
+            @endif
+            @if (Auth::user()->role === 'admin')
+                <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
+                    {{ __('User Management') }}
                 </x-responsive-nav-link>
             @endif
             <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
                 {{ __('Notifications') }} @if ($unreadNotificationsCount > 0) ({{ $unreadNotificationsCount }}) @endif
             </x-responsive-nav-link>
-            @if (Auth::user()->role === 'admin')
-                <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
-                    {{ __('Users') }}
-                </x-responsive-nav-link>
-            @endif
         </div>
 
         <div class="pt-4 pb-1 border-t border-gray-200">

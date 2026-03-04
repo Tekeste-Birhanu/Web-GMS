@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Part;
+use App\Models\PartRequest;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestHistory;
 use App\Models\User;
@@ -172,7 +173,6 @@ class ServiceRequestController extends Controller
                 'status' => 'pending',
             ]);
 
-            // Reception intake: new requests are forwarded to chief for assignment review.
             $this->notifyRoleUsers(
                 ['chief_mechanic'],
                 'New Request Needs Review',
@@ -211,12 +211,15 @@ class ServiceRequestController extends Controller
             'mechanic',
             'histories.user',
             'parts',
+            'partRequests.part',
+            'partRequests.requester',
+            'partRequests.handler',
             'invoice.issuer',
             'invoice.paymentReceiver',
         ]);
 
         $mechanics = collect();
-        if (in_array($user->role, ['receptionist', 'chief_mechanic'], true)) {
+        if (in_array($user->role, ['receptionist', 'chief_mechanic', 'admin'], true)) {
             $mechanics = User::query()
                 ->whereIn('role', ['mechanic', 'chief_mechanic'])
                 ->where('is_active', true)
@@ -225,21 +228,80 @@ class ServiceRequestController extends Controller
         }
 
         $partsForUsage = collect();
+        $partsForRequest = collect();
         $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
             && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
 
-        if ($isAssignedMechanic && $serviceRequest->status === 'in_progress') {
-            $partsForUsage = Part::query()
+        if ($isAssignedMechanic && in_array($serviceRequest->status, ['in_progress', 'changes_required'], true)) {
+            $partsForRequest = Part::query()
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name', 'sku', 'unit', 'quantity_on_hand']);
+        }
+
+        if ($isAssignedMechanic && $serviceRequest->status === 'in_progress') {
+            $partsForUsage = $partsForRequest;
         }
 
         return view('service-requests.show', [
             'serviceRequest' => $serviceRequest,
             'mechanics' => $mechanics,
             'partsForUsage' => $partsForUsage,
+            'partsForRequest' => $partsForRequest,
         ]);
+    }
+
+    public function requestPart(Request $request, ServiceRequest $serviceRequest): RedirectResponse
+    {
+        $user = $request->user();
+
+        $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
+            && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
+
+        if (! $isAssignedMechanic) {
+            abort(403);
+        }
+
+        if (! in_array($serviceRequest->status, ['in_progress', 'changes_required'], true)) {
+            throw ValidationException::withMessages([
+                'part_request' => 'Parts can only be requested while work is in progress.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'part_id' => ['required', Rule::exists('parts', 'id')->where(fn ($q) => $q->where('is_active', true))],
+            'quantity_requested' => ['required', 'integer', 'min:1'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $part = Part::query()->findOrFail((int) $validated['part_id']);
+
+        PartRequest::create([
+            'service_request_id' => $serviceRequest->id,
+            'part_id' => $part->id,
+            'requested_by' => $user->id,
+            'quantity_requested' => (int) $validated['quantity_requested'],
+            'status' => 'pending',
+            'note' => $validated['note'] ?? null,
+            'requested_at' => now(),
+        ]);
+
+        $note = 'Requested '.$validated['quantity_requested'].' '.$part->unit.' of '.$part->name;
+        if (! empty($validated['note'])) {
+            $note .= "\n".$validated['note'];
+        }
+
+        $this->addHistory(
+            $serviceRequest->id,
+            $user->id,
+            'part-requested',
+            $serviceRequest->status,
+            $serviceRequest->status,
+            $note
+        );
+
+
+        return back()->with('status', 'part-requested');
     }
 
     public function cancel(Request $request, ServiceRequest $serviceRequest): RedirectResponse
@@ -295,7 +357,7 @@ class ServiceRequestController extends Controller
     {
         $user = $request->user();
 
-        if (! in_array($user->role, ['receptionist', 'chief_mechanic'], true)) {
+        if (! in_array($user->role, ['receptionist', 'chief_mechanic', 'admin'], true)) {
             abort(403);
         }
 
@@ -364,7 +426,7 @@ class ServiceRequestController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'status' => ['required', Rule::in(['in_progress', 'completed', 'closed'])],
+            'status' => ['required', Rule::in(['in_progress', 'pending_approval', 'approved', 'changes_required', 'closed'])],
             'note' => ['nullable', 'string', 'max:2000'],
             'part_usages' => ['nullable', 'array'],
             'part_usages.*.part_id' => ['nullable', 'integer'],
@@ -374,20 +436,32 @@ class ServiceRequestController extends Controller
         $targetStatus = $validated['status'];
         $currentStatus = $serviceRequest->status;
 
-        $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true) && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
-        $isManager = in_array($user->role, ['receptionist', 'chief_mechanic'], true);
+        if ($targetStatus === 'changes_required' && (! isset($validated['note']) || trim((string) $validated['note']) === '')) {
+            throw ValidationException::withMessages([
+                'note' => 'A note is required when requesting changes.',
+            ]);
+        }
+
+        $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
+            && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
+        $isManager = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
+        $isApprovalReviewer = $user->role === 'receptionist';
 
         $allowed = false;
 
-        if ($isAssignedMechanic && $targetStatus === 'in_progress' && $currentStatus === 'assigned') {
+        if ($isAssignedMechanic && $targetStatus === 'in_progress' && in_array($currentStatus, ['assigned', 'changes_required'], true)) {
             $allowed = true;
         }
 
-        if ($isAssignedMechanic && $targetStatus === 'completed' && $currentStatus === 'in_progress') {
+        if ($isAssignedMechanic && $targetStatus === 'pending_approval' && $currentStatus === 'in_progress') {
             $allowed = true;
         }
 
-        if ($isManager && $targetStatus === 'closed' && $currentStatus === 'completed') {
+        if ($isApprovalReviewer && in_array($targetStatus, ['approved', 'changes_required'], true) && $currentStatus === 'pending_approval') {
+            $allowed = true;
+        }
+
+        if ($isManager && $targetStatus === 'closed' && $currentStatus === 'approved') {
             $allowed = true;
         }
 
@@ -404,7 +478,7 @@ class ServiceRequestController extends Controller
             }
         }
 
-        if ($targetStatus === 'completed') {
+        if ($targetStatus === 'pending_approval') {
             $updatePayload['completed_at'] = now();
             if (! empty($validated['note'])) {
                 $updatePayload['completion_notes'] = $validated['note'];
@@ -446,7 +520,7 @@ class ServiceRequestController extends Controller
         $historyNote = $validated['note'] ?? null;
 
         DB::transaction(function () use ($targetStatus, $partsToUse, $serviceRequest, $updatePayload, $user, $currentStatus, &$historyNote): void {
-            if ($targetStatus === 'completed') {
+            if ($targetStatus === 'pending_approval') {
                 $partIds = $partsToUse->keys()->values()->all();
                 $syncData = [];
                 $partSummary = [];
@@ -558,6 +632,36 @@ class ServiceRequestController extends Controller
     {
         $serviceRequest->loadMissing(['customer', 'mechanic']);
 
+        if ($toStatus === 'changes_required') {
+            $chiefs = User::query()
+                ->where('role', 'chief_mechanic')
+                ->where('is_active', true)
+                ->get();
+
+            $recipients = $chiefs;
+            if ($serviceRequest->mechanic) {
+                $recipients->push($serviceRequest->mechanic);
+            }
+
+            Notification::send($recipients->unique('id'), new ServiceRequestUpdatedNotification(
+                $serviceRequest->id,
+                'Changes Required',
+                'Request #'.$serviceRequest->id.' needs changes before approval. Check receptionist note.'
+            ));
+
+            return;
+        }
+
+        if ($toStatus === 'approved') {
+            Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+                $serviceRequest->id,
+                'Job Approved and Ready',
+                'Your service request #'.$serviceRequest->id.' is approved and ready for payment.'
+            ));
+
+            return;
+        }
+
         $title = 'Request Status Updated';
         $message = 'Request #'.$serviceRequest->id.' moved from '.str_replace('_', ' ', $fromStatus).' to '.str_replace('_', ' ', $toStatus).'.';
 
@@ -585,7 +689,7 @@ class ServiceRequestController extends Controller
 
     private function canView(User $user, ServiceRequest $serviceRequest): bool
     {
-        if (in_array($user->role, ['receptionist', 'chief_mechanic'], true)) {
+        if (in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true)) {
             return true;
         }
 
@@ -619,9 +723,3 @@ class ServiceRequestController extends Controller
         return $normalized;
     }
 }
-
-
-
-
-
-

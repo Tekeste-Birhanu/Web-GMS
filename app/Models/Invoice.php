@@ -35,6 +35,7 @@ class Invoice extends Model
             'total_amount' => 'decimal:2',
             'issued_at' => 'datetime',
             'paid_at' => 'datetime',
+            'receipt_issued_at' => 'datetime',
         ];
     }
 
