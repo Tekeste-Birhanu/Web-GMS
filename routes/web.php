@@ -6,6 +6,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('service-requests.cancel');
     });
 
+
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    });
     Route::middleware('role:customer,admin,receptionist')->group(function () {
         Route::get('/service-requests/create', [ServiceRequestController::class, 'create'])->name('service-requests.create');
         Route::post('/service-requests', [ServiceRequestController::class, 'store'])->name('service-requests.store');
