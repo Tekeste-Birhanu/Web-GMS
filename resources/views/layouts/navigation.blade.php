@@ -19,6 +19,12 @@
                         </x-nav-link>
                     @endif
 
+                    @if (Auth::user()->role === 'admin')
+                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
+                            {{ __('User Management') }}
+                        </x-nav-link>
+                    @endif
+
                     @if (in_array(Auth::user()->role, ['customer', 'admin', 'receptionist', 'chief_mechanic', 'mechanic'], true))
                         <x-nav-link :href="route('service-requests.index')" :active="request()->routeIs('service-requests.*')">
                             {{ __('Service Requests') }}
@@ -49,18 +55,18 @@
                         </x-nav-link>
                     @endif
 
-                    @if (Auth::user()->role === 'admin')
-                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
-                            {{ __('User Management') }}
-                        </x-nav-link>
-                    @endif
-
                     <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
                         {{ __('Notifications') }}
                         @if ($unreadNotificationsCount > 0)
                             <span class="ms-1 rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationsCount }}</span>
                         @endif
                     </x-nav-link>
+
+                    @if (Auth::user()->role === 'admin')
+                        <x-nav-link :href="route('admin.audit-logs.index')" :active="request()->routeIs('admin.audit-logs.*')">
+                            {{ __('Audit Logs') }}
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -115,6 +121,12 @@
                 </x-responsive-nav-link>
             @endif
 
+            @if (Auth::user()->role === 'admin')
+                <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
+                    {{ __('User Management') }}
+                </x-responsive-nav-link>
+            @endif
+
             @if (in_array(Auth::user()->role, ['customer', 'admin', 'receptionist', 'chief_mechanic', 'mechanic'], true))
                 <x-responsive-nav-link :href="route('service-requests.index')" :active="request()->routeIs('service-requests.*')">
                     {{ __('Service Requests') }}
@@ -145,15 +157,15 @@
                 </x-responsive-nav-link>
             @endif
 
-            @if (Auth::user()->role === 'admin')
-                <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
-                    {{ __('User Management') }}
-                </x-responsive-nav-link>
-            @endif
-
             <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
                 {{ __('Notifications') }} @if ($unreadNotificationsCount > 0) ({{ $unreadNotificationsCount }}) @endif
             </x-responsive-nav-link>
+
+            @if (Auth::user()->role === 'admin')
+                <x-responsive-nav-link :href="route('admin.audit-logs.index')" :active="request()->routeIs('admin.audit-logs.*')">
+                    {{ __('Audit Logs') }}
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <div class="pt-4 pb-1 border-t border-gray-200">

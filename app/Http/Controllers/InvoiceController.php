@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Invoice;
 use App\Models\ServiceRequest;
 use App\Notifications\ServiceRequestUpdatedNotification;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -13,6 +14,10 @@ use Illuminate\View\View;
 
 class InvoiceController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     public function issue(Request $request, ServiceRequest $serviceRequest): RedirectResponse
     {
         $user = $request->user();
@@ -70,6 +75,14 @@ class InvoiceController extends Controller
             'Invoice for request #'.$serviceRequest->id.' is ready. Total: ETB '.number_format($invoice->total_amount, 2)
         ));
 
+        $this->auditLogger->log($request, 'invoice.issued', $invoice, [
+            'service_request_id' => $serviceRequest->id,
+            'parts_subtotal' => $invoice->parts_subtotal,
+            'labor_amount' => $invoice->labor_amount,
+            'other_charges' => $invoice->other_charges,
+            'total_amount' => $invoice->total_amount,
+        ]);
+
         return back()->with('status', 'invoice-issued');
     }
 
@@ -109,6 +122,14 @@ class InvoiceController extends Controller
             'Payment Received',
             'Payment for request #'.$serviceRequest->id.' has been received manually by receptionist.'
         ));
+
+        $this->auditLogger->log($request, 'invoice.paid', $invoice, [
+            'service_request_id' => $serviceRequest->id,
+            'payment_method' => $invoice->payment_method,
+            'payment_reference' => $invoice->payment_reference,
+            'receipt_number' => $invoice->receipt_number,
+            'total_amount' => $invoice->total_amount,
+        ]);
 
         return back()->with('status', 'invoice-paid');
     }

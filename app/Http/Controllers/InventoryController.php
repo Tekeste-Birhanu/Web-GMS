@@ -6,6 +6,7 @@ use App\Models\Part;
 use App\Models\PartRequest;
 use App\Models\ServiceRequestHistory;
 use App\Notifications\ServiceRequestUpdatedNotification;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,10 @@ use Illuminate\View\View;
 
 class InventoryController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     private const CATEGORIES = [
         'Engine',
         'Brake',
@@ -75,9 +80,16 @@ class InventoryController extends Controller
     {
         $validated = $this->validatePart($request);
 
-        Part::create([
+        $part = Part::create([
             ...$validated,
             'sku' => $this->generateSku($validated['category']),
+        ]);
+
+        $this->auditLogger->log($request, 'part.created', $part, [
+            'name' => $part->name,
+            'sku' => $part->sku,
+            'category' => $part->category,
+            'quantity_on_hand' => $part->quantity_on_hand,
         ]);
 
         return redirect()->route('inventory.index')->with('status', 'part-created');
@@ -95,15 +107,42 @@ class InventoryController extends Controller
     {
         $validated = $this->validatePart($request);
 
+        $before = [
+            'name' => $part->name,
+            'category' => $part->category,
+            'unit' => $part->unit,
+            'quantity_on_hand' => $part->quantity_on_hand,
+            'reorder_level' => $part->reorder_level,
+            'unit_cost' => $part->unit_cost,
+            'is_active' => $part->is_active,
+        ];
+
         $part->update($validated);
+
+        $this->auditLogger->log($request, 'part.updated', $part, [
+            'before' => $before,
+            'after' => [
+                'name' => $part->name,
+                'category' => $part->category,
+                'unit' => $part->unit,
+                'quantity_on_hand' => $part->quantity_on_hand,
+                'reorder_level' => $part->reorder_level,
+                'unit_cost' => $part->unit_cost,
+                'is_active' => $part->is_active,
+            ],
+        ]);
 
         return redirect()->route('inventory.index')->with('status', 'part-updated');
     }
 
-    public function toggleStatus(Part $part): RedirectResponse
+    public function toggleStatus(Request $request, Part $part): RedirectResponse
     {
         $part->update([
             'is_active' => ! $part->is_active,
+        ]);
+
+        $this->auditLogger->log($request, 'part.status_toggled', $part, [
+            'is_active' => $part->is_active,
         ]);
 
         return back()->with('status', $part->is_active ? 'part-activated' : 'part-deactivated');
@@ -180,6 +219,15 @@ class InventoryController extends Controller
             ));
         });
 
+        $partRequest->refresh();
+
+        $this->auditLogger->log($request, 'part_request.issued', $partRequest, [
+            'service_request_id' => $partRequest->service_request_id,
+            'part_id' => $partRequest->part_id,
+            'requested_quantity' => $partRequest->quantity_requested,
+            'issued_quantity' => $partRequest->quantity_issued,
+        ]);
+
         return back()->with('status', 'part-issued');
     }
 
@@ -224,6 +272,13 @@ class InventoryController extends Controller
             'Part Request Denied',
             'Inventory denied a part request for request #'.$partRequest->service_request_id.'. See note for details.'
         ));
+
+        $this->auditLogger->log($request, 'part_request.denied', $partRequest, [
+            'service_request_id' => $partRequest->service_request_id,
+            'part_id' => $partRequest->part_id,
+            'requested_quantity' => $partRequest->quantity_requested,
+            'decision_note' => $validated['decision_note'],
+        ]);
 
         return back()->with('status', 'part-denied');
     }

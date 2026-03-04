@@ -9,6 +9,7 @@ use App\Models\ServiceRequestHistory;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Notifications\ServiceRequestUpdatedNotification;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,10 @@ use Illuminate\View\View;
 
 class ServiceRequestController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -193,6 +198,13 @@ class ServiceRequestController extends Controller
 
         $this->addHistory($serviceRequest->id, $user->id, 'created', null, 'pending', 'Service request created');
 
+        $this->auditLogger->log($request, 'service_request.created', $serviceRequest, [
+            'status' => $serviceRequest->status,
+            'source' => $serviceRequest->source,
+            'customer_id' => $serviceRequest->customer_id,
+            'created_by' => $serviceRequest->created_by,
+        ]);
+
         return redirect()->route('service-requests.show', $serviceRequest)->with('status', 'request-created');
     }
 
@@ -301,6 +313,12 @@ class ServiceRequestController extends Controller
         );
 
 
+        $this->auditLogger->log($request, 'service_request.part_requested', $serviceRequest, [
+            'part_id' => $part->id,
+            'quantity_requested' => (int) $validated['quantity_requested'],
+            'note' => $validated['note'] ?? null,
+        ]);
+
         return back()->with('status', 'part-requested');
     }
 
@@ -349,6 +367,12 @@ class ServiceRequestController extends Controller
             $serviceRequest,
             [$user->id]
         );
+
+        $this->auditLogger->log($request, 'service_request.cancelled', $serviceRequest, [
+            'from_status' => $fromStatus,
+            'to_status' => 'cancelled',
+            'note' => $validated['cancel_note'] ?? null,
+        ]);
 
         return back()->with('status', 'request-cancelled');
     }
@@ -417,6 +441,13 @@ class ServiceRequestController extends Controller
             'Request Assigned',
             'Your request #'.$serviceRequest->id.' has been assigned to a mechanic.'
         ));
+
+        $this->auditLogger->log($request, 'service_request.assigned', $serviceRequest, [
+            'from_status' => $previousStatus,
+            'to_status' => 'assigned',
+            'assigned_mechanic_id' => $mechanic->id,
+            'assigned_mechanic_name' => $mechanic->name,
+        ]);
 
         return back()->with('status', 'request-assigned');
     }
@@ -589,6 +620,13 @@ class ServiceRequestController extends Controller
         });
 
         $this->notifyStatusChange($serviceRequest, $currentStatus, $targetStatus);
+
+        $this->auditLogger->log($request, 'service_request.status_updated', $serviceRequest, [
+            'from_status' => $currentStatus,
+            'to_status' => $targetStatus,
+            'note' => $validated['note'] ?? null,
+            'parts_used_count' => $partsToUse->count(),
+        ]);
 
         return back()->with('status', 'status-updated');
     }
