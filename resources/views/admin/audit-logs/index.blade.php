@@ -3,13 +3,21 @@
         <div class="flex items-center justify-between gap-3">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Audit Logs</h2>
             @if (! $isPrint)
-                <a
-                    href="{{ route('admin.audit-logs.index', array_merge(request()->query(), ['print' => 1])) }}"
-                    target="_blank"
-                    class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-                >
-                    Print
-                </a>
+                <div class="flex items-center gap-2">
+                    <a
+                        href="{{ route('admin.audit-logs.export', request()->query()) }}"
+                        class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                    >
+                        Export CSV
+                    </a>
+                    <a
+                        href="{{ route('admin.audit-logs.index', array_merge(request()->query(), ['print' => 1])) }}"
+                        target="_blank"
+                        class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                    >
+                        Print
+                    </a>
+                </div>
             @endif
         </div>
     </x-slot>
