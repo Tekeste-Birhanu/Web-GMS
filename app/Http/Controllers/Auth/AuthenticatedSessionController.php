@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\EmailVerificationOtp;
 use App\Notifications\EmailVerificationOtpNotification;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,6 +15,10 @@ use Throwable;
 
 class AuthenticatedSessionController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     /**
      * Display the login view.
      */
@@ -31,13 +36,21 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        if (! $request->user()->hasVerifiedEmail()) {
-            $this->sendOtp($request->user()->id, $request->user());
+        $user = $request->user();
+
+        $this->auditLogger->log($request, 'auth.login_success', $user, [
+            'role' => $user?->role,
+            'email' => $user?->email,
+            'phone' => $user?->phone,
+        ]);
+
+        if (! $user->hasVerifiedEmail()) {
+            $this->sendOtp($user->id, $user);
 
             return redirect(route('verification.notice'));
         }
 
-        return redirect()->intended($this->homeRoute($request->user()->role));
+        return redirect()->intended($this->homeRoute($user->role));
     }
 
     /**
@@ -45,6 +58,15 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user) {
+            $this->auditLogger->log($request, 'auth.logout', $user, [
+                'role' => $user->role,
+                'email' => $user->email,
+            ]);
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
