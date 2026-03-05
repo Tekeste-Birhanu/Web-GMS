@@ -29,6 +29,7 @@
                     @php
                         $initialView = $customerSearch !== '' && $staffSearch === '' ? 'customers' : 'staff';
                     @endphp
+
                     <div x-data="{ view: '{{ $initialView }}' }">
                         <div class="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                             <div class="flex items-center gap-2">
@@ -57,7 +58,7 @@
                                     name="staff_search"
                                     :value="$staffSearch"
                                     class="w-full md:w-80"
-                                    placeholder="Search staff (name, email, phone, address, role)"
+                                    placeholder="Search staff (name, email, phone, role)"
                                 />
                                 <x-primary-button>Search</x-primary-button>
                                 @if ($staffSearch !== '')
@@ -74,7 +75,7 @@
                                     name="customer_search"
                                     :value="$customerSearch"
                                     class="w-full md:w-80"
-                                    placeholder="Search customers (name, email, phone, address)"
+                                    placeholder="Search customers (name, email, phone)"
                                 />
                                 <x-primary-button>Search</x-primary-button>
                                 @if ($customerSearch !== '')
@@ -95,42 +96,49 @@
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Name</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Email</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Phone</th>
-                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Address</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Role</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Status</th>
                                                 <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody class="divide-y divide-gray-100 bg-white">
-                                            @forelse ($staffUsers as $user)
-                                                <tr>
-                                                    <td class="px-4 py-3">{{ $user->name }}</td>
-                                                    <td class="px-4 py-3">{{ $user->email }}</td>
-                                                    <td class="px-4 py-3">{{ $user->phone }}</td>
-                                                    <td class="px-4 py-3">{{ $user->address }}</td>
-                                                    <td class="px-4 py-3">{{ str_replace('_', ' ', ucfirst($user->role)) }}</td>
+                                            @forelse ($staffUsers as $rowUser)
+                                                <tr class="cursor-pointer hover:bg-gray-50" onclick="window.location='{{ route('admin.users.show', $rowUser) }}'">
                                                     <td class="px-4 py-3">
-                                                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $user->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700' }}">
-                                                            {{ $user->is_active ? 'Active' : 'Inactive' }}
+                                                        <div class="flex items-center gap-2">
+                                                            @if ($rowUser->profile_photo_path)
+                                                                <img src="{{ asset('storage/'.$rowUser->profile_photo_path) }}" alt="{{ $rowUser->name }}" class="h-8 w-8 rounded-full object-cover border border-gray-200">
+                                                            @else
+                                                                <div class="h-8 w-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">{{ strtoupper(substr($rowUser->name, 0, 1)) }}</div>
+                                                            @endif
+                                                            <span>{{ $rowUser->name }}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td class="px-4 py-3">{{ $rowUser->email }}</td>
+                                                    <td class="px-4 py-3">{{ $rowUser->phone }}</td>
+                                                    <td class="px-4 py-3">{{ str_replace('_', ' ', ucfirst($rowUser->role)) }}</td>
+                                                    <td class="px-4 py-3">
+                                                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $rowUser->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700' }}">
+                                                            {{ $rowUser->is_active ? 'Active' : 'Inactive' }}
                                                         </span>
                                                     </td>
-                                                    <td class="px-4 py-3 text-right">
-                                                        <a href="{{ route('admin.users.edit', $user) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">
+                                                    <td class="px-4 py-3 text-right" onclick="event.stopPropagation();">
+                                                        <a href="{{ route('admin.users.edit', $rowUser) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">
                                                             Edit
                                                         </a>
 
-                                                        <form method="POST" action="{{ route('admin.users.toggle-status', $user) }}" class="inline-block ms-3">
+                                                        <form method="POST" action="{{ route('admin.users.toggle-status', $rowUser) }}" class="inline-block ms-3" onclick="event.stopPropagation();">
                                                             @csrf
                                                             @method('PATCH')
-                                                            <button type="submit" class="text-sm font-semibold {{ $user->is_active ? 'text-amber-600 hover:text-amber-700' : 'text-green-600 hover:text-green-700' }}">
-                                                                {{ $user->is_active ? 'Deactivate' : 'Activate' }}
+                                                            <button type="submit" class="text-sm font-semibold {{ $rowUser->is_active ? 'text-amber-600 hover:text-amber-700' : 'text-green-600 hover:text-green-700' }}">
+                                                                {{ $rowUser->is_active ? 'Deactivate' : 'Activate' }}
                                                             </button>
                                                         </form>
                                                     </td>
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="7" class="px-4 py-6 text-center text-sm text-gray-500">
+                                                    <td colspan="6" class="px-4 py-6 text-center text-sm text-gray-500">
                                                         {{ __('No staff users found.') }}
                                                     </td>
                                                 </tr>
@@ -153,17 +161,24 @@
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Name</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Email</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Phone</th>
-                                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Address</th>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Status</th>
                                             </tr>
                                         </thead>
                                         <tbody class="divide-y divide-gray-100 bg-white">
                                             @forelse ($customers as $customer)
-                                                <tr>
-                                                    <td class="px-4 py-3">{{ $customer->name }}</td>
+                                                <tr class="cursor-pointer hover:bg-gray-50" onclick="window.location='{{ route('admin.users.show', $customer) }}'">
+                                                    <td class="px-4 py-3">
+                                                        <div class="flex items-center gap-2">
+                                                            @if ($customer->profile_photo_path)
+                                                                <img src="{{ asset('storage/'.$customer->profile_photo_path) }}" alt="{{ $customer->name }}" class="h-8 w-8 rounded-full object-cover border border-gray-200">
+                                                            @else
+                                                                <div class="h-8 w-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">{{ strtoupper(substr($customer->name, 0, 1)) }}</div>
+                                                            @endif
+                                                            <span>{{ $customer->name }}</span>
+                                                        </div>
+                                                    </td>
                                                     <td class="px-4 py-3">{{ $customer->email }}</td>
                                                     <td class="px-4 py-3">{{ $customer->phone }}</td>
-                                                    <td class="px-4 py-3">{{ $customer->address }}</td>
                                                     <td class="px-4 py-3">
                                                         <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $customer->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700' }}">
                                                             {{ $customer->is_active ? 'Active' : 'Inactive' }}
@@ -172,7 +187,7 @@
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="5" class="px-4 py-6 text-center text-sm text-gray-500">
+                                                    <td colspan="4" class="px-4 py-6 text-center text-sm text-gray-500">
                                                         {{ __('No customers found.') }}
                                                     </td>
                                                 </tr>

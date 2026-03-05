@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -76,6 +77,13 @@ class UserManagementController extends Controller
         ]);
     }
 
+    public function show(User $user): View
+    {
+        return view('admin.users.show', [
+            'user' => $user,
+        ]);
+    }
+
     public function create(): View
     {
         return view('admin.users.create', [
@@ -96,6 +104,7 @@ class UserManagementController extends Controller
             'address' => ['required', 'string', 'max:255'],
             'role' => ['required', Rule::in(self::STAFF_ROLES)],
             'password' => ['required', 'string', 'confirmed', 'min:8'],
+            'profile_photo' => ['required', 'image', 'mimetypes:image/jpeg,image/jpg,image/png,image/webp', 'max:5120'],
         ]);
 
         $createdUser = User::create([
@@ -106,6 +115,7 @@ class UserManagementController extends Controller
             'role' => $validated['role'],
             'is_active' => true,
             'password' => $validated['password'],
+            'profile_photo_path' => $request->file('profile_photo')->store('profile-photos', 'public'),
         ]);
 
         $this->auditLogger->log($request, 'user.created', $createdUser, [
@@ -156,6 +166,7 @@ class UserManagementController extends Controller
             ],
             'address' => ['required', 'string', 'max:255'],
             'role' => ['required', Rule::in(self::STAFF_ROLES)],
+            'profile_photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/jpg,image/png,image/webp', 'max:5120'],
         ]);
 
         $oldData = [
@@ -164,7 +175,18 @@ class UserManagementController extends Controller
             'phone' => $user->phone,
             'address' => $user->address,
             'role' => $user->role,
+            'profile_photo_path' => $user->profile_photo_path,
         ];
+
+        if ($request->hasFile('profile_photo')) {
+            if ($user->profile_photo_path) {
+                Storage::disk('public')->delete($user->profile_photo_path);
+            }
+
+            $validated['profile_photo_path'] = $request->file('profile_photo')->store('profile-photos', 'public');
+        }
+
+        unset($validated['profile_photo']);
 
         $user->update($validated);
 
@@ -176,6 +198,7 @@ class UserManagementController extends Controller
                 'phone' => $user->phone,
                 'address' => $user->address,
                 'role' => $user->role,
+                'profile_photo_path' => $user->profile_photo_path,
             ],
         ]);
 

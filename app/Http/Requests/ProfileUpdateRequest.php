@@ -12,24 +12,20 @@ class ProfileUpdateRequest extends FormRequest
     {
         $phone = $this->input('phone');
 
-        if ($phone === null || $phone === '') {
-            return;
+        if ($phone !== null && $phone !== '') {
+            $normalized = preg_replace('/[\s\-\(\)\.]/', '', trim((string) $phone));
+
+            if (str_starts_with($normalized, '0')) {
+                $normalized = '+251'.substr($normalized, 1);
+            } elseif (str_starts_with($normalized, '251')) {
+                $normalized = '+'.$normalized;
+            }
+
+            $this->merge(['phone' => $normalized]);
         }
-
-        $normalized = preg_replace('/[\s\-\(\)\.]/', '', trim((string) $phone));
-
-        if (str_starts_with($normalized, '0')) {
-            $normalized = '+251'.substr($normalized, 1);
-        } elseif (str_starts_with($normalized, '251')) {
-            $normalized = '+'.$normalized;
-        }
-
-        $this->merge(['phone' => $normalized]);
     }
 
     /**
-     * Get the validation rules that apply to the request.
-     *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
     public function rules(): array

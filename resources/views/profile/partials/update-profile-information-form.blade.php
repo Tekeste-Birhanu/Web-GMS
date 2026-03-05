@@ -5,7 +5,7 @@
         </h2>
 
         <p class="mt-1 text-sm text-gray-600">
-            {{ __("Update your account's profile information, phone number, address, and email address.") }}
+            {{ __("Update your account's profile information, phone number, address, and email.") }}
         </p>
     </header>
 
@@ -16,6 +16,20 @@
     <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
         @csrf
         @method('patch')
+
+        <div>
+            <x-input-label :value="__('Profile Photo')" />
+            <div class="mt-2 flex items-center gap-4">
+                @if ($user->profile_photo_path)
+                    <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-16 w-16 rounded-full object-cover border border-gray-200">
+                @else
+                    <div class="h-16 w-16 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">
+                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                    </div>
+                @endif
+                <div class="text-xs text-gray-500">Photo is managed by admin.</div>
+            </div>
+        </div>
 
         <div>
             <x-input-label for="name" :value="__('Name')" />

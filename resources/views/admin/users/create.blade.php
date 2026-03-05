@@ -9,7 +9,7 @@
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
-                    <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-5" autocomplete="off">
+                    <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-5" autocomplete="off" enctype="multipart/form-data">
                         @csrf
 
                         <div>
@@ -34,6 +34,13 @@
                             <x-input-label for="address" :value="__('Address')" />
                             <x-text-input id="address" name="address" type="text" class="mt-1 block w-full" :value="old('address')" autocomplete="off" required />
                             <x-input-error class="mt-2" :messages="$errors->get('address')" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="profile_photo" :value="__('Profile Photo')" />
+                            <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" required />
+                            <p class="mt-1 text-xs text-gray-500">JPG, PNG, WEBP up to 5MB</p>
+                            <x-input-error class="mt-2" :messages="$errors->get('profile_photo')" />
                         </div>
 
                         <div>

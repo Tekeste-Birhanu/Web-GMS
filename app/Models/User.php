@@ -22,6 +22,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'name',
         'phone',
         'address',
+        'profile_photo_path',
         'role',
         'is_active',
         'email',
@@ -71,3 +72,4 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
 }
+

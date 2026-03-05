@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use Throwable;
 
@@ -40,8 +40,15 @@ class RegisteredUserController extends Controller
             'phone' => ['required', 'regex:/^\+251\d{9}$/', 'unique:'.User::class],
             'address' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => ['required', 'confirmed', Password::defaults()],
+            'profile_photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/jpg,image/png,image/webp', 'max:5120'],
         ]);
+
+        $profilePhotoPath = null;
+
+        if ($request->hasFile('profile_photo')) {
+            $profilePhotoPath = $request->file('profile_photo')->store('profile-photos', 'public');
+        }
 
         $user = User::create([
             'name' => $request->name,
@@ -51,6 +58,7 @@ class RegisteredUserController extends Controller
             'is_active' => true,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'profile_photo_path' => $profilePhotoPath,
         ]);
 
         Auth::login($user);
@@ -101,3 +109,4 @@ class RegisteredUserController extends Controller
         }
     }
 }
+

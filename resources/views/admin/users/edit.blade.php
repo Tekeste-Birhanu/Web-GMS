@@ -9,9 +9,31 @@
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
-                    <form method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-5">
+                    <form method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-5" enctype="multipart/form-data">
                         @csrf
                         @method('PATCH')
+
+                        <div>
+                            <x-input-label :value="__('Current Photo')" />
+                            <div class="mt-2 flex items-center gap-4">
+                                @if ($user->profile_photo_path)
+                                    <div class="h-28 w-28 rounded-md border border-gray-200 bg-gray-50 p-1">
+                                        <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-full w-full rounded object-contain">
+                                    </div>
+                                @else
+                                    <div class="h-28 w-28 rounded-md bg-gray-100 border border-gray-200 flex items-center justify-center text-xl font-semibold text-gray-500">
+                                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                                    </div>
+                                @endif
+                                <div class="text-xs text-gray-500">JPG, PNG, WEBP up to 5MB</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <x-input-label for="profile_photo" :value="__('Replace Photo')" />
+                            <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" />
+                            <x-input-error class="mt-2" :messages="$errors->get('profile_photo')" />
+                        </div>
 
                         <div>
                             <x-input-label for="name" :value="__('Name')" />

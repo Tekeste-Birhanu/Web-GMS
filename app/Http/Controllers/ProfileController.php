@@ -6,8 +6,10 @@ use App\Http\Requests\ProfileUpdateRequest;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -16,9 +18,6 @@ class ProfileController extends Controller
         private readonly AuditLogger $auditLogger,
     ) {}
 
-    /**
-     * Display the user's profile form.
-     */
     public function edit(Request $request): View
     {
         return view('profile.edit', [
@@ -26,9 +25,6 @@ class ProfileController extends Controller
         ]);
     }
 
-    /**
-     * Update the user's profile information.
-     */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
@@ -37,9 +33,12 @@ class ProfileController extends Controller
             'email' => $user->email,
             'phone' => $user->phone,
             'address' => $user->address,
+            'profile_photo_path' => $user->profile_photo_path,
         ];
 
-        $user->fill($request->validated());
+        $validated = $request->validated();
+
+        $user->fill(Arr::except($validated, ['profile_photo', 'remove_profile_photo']));
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -54,15 +53,13 @@ class ProfileController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'address' => $user->address,
+                'profile_photo_path' => $user->profile_photo_path,
             ],
         ]);
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
 
-    /**
-     * Delete the user's account.
-     */
     public function destroy(Request $request): RedirectResponse
     {
         $request->validateWithBag('userDeletion', [
@@ -77,6 +74,10 @@ class ProfileController extends Controller
         ]);
 
         Auth::logout();
+
+        if ($user->profile_photo_path) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+        }
 
         $user->delete();
 
