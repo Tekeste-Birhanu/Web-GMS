@@ -38,6 +38,7 @@ class InventoryController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search', ''));
+        $stockFilter = (string) $request->query('low_stock', '') === '1';
 
         $parts = Part::query()
             ->when($search !== '', function ($query) use ($search) {
@@ -46,6 +47,9 @@ class InventoryController extends Controller
                         ->orWhere('sku', 'like', '%'.$search.'%')
                         ->orWhere('category', 'like', '%'.$search.'%');
                 });
+            })
+            ->when($stockFilter, function ($query) {
+                $query->where('is_active', true)->whereColumn('quantity_on_hand', '<=', 'reorder_level');
             })
             ->orderBy('name')
             ->paginate(15)
@@ -409,3 +413,5 @@ class InventoryController extends Controller
         ]);
     }
 }
+
+

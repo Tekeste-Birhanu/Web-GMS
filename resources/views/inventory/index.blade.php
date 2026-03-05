@@ -50,7 +50,13 @@
                     </div>
                     <div class="flex gap-2">
                         <x-primary-button>Search</x-primary-button>
-                        @if ($search !== '')
+                        <a
+                            href="{{ $stockFilter ? route('inventory.index', array_filter(['search' => $search])) : route('inventory.index', array_filter(['search' => $search, 'low_stock' => 1])) }}"
+                            class="inline-flex items-center rounded-md border px-4 py-2 text-sm font-semibold {{ $stockFilter ? 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100' : 'border-gray-300 text-gray-700 hover:bg-gray-50' }}"
+                        >
+                            {{ $stockFilter ? 'Showing Low Stock' : 'Low Stock Only' }}
+                        </a>
+                        @if ($search !== '' || $stockFilter)
                             <a href="{{ route('inventory.index') }}" class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Clear</a>
                         @endif
                     </div>
@@ -199,4 +205,5 @@
         </div>
     </div>
 </x-app-layout>
+
 
