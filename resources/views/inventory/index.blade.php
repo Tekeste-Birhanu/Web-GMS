@@ -16,6 +16,32 @@
                 <div class="rounded-md bg-red-50 p-3 text-sm text-red-700">{{ $errors->first('part_request') }}</div>
             @endif
 
+            @if ($errors->any() && ! $errors->has('part_request'))
+                <div class="rounded-md bg-red-50 p-3 text-sm text-red-700">
+                    <p class="font-semibold">Please fix the highlighted fields.</p>
+                    <ul class="mt-2 list-disc pl-5 space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                    <p class="text-xs uppercase tracking-wider text-gray-500">Active Parts</p>
+                    <p class="mt-1 text-2xl font-bold text-gray-900">{{ number_format($parts->total()) }}</p>
+                </div>
+                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                    <p class="text-xs uppercase tracking-wider text-amber-600">Low Stock</p>
+                    <p class="mt-1 text-2xl font-bold text-amber-700">{{ number_format($lowStockCount) }}</p>
+                </div>
+                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                    <p class="text-xs uppercase tracking-wider text-rose-600">Out of Stock</p>
+                    <p class="mt-1 text-2xl font-bold text-rose-700">{{ number_format($outOfStockCount) }}</p>
+                </div>
+            </div>
+
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
                 <form method="GET" action="{{ route('inventory.index') }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <div class="w-full sm:max-w-md">
@@ -120,12 +146,23 @@
                         </thead>
                         <tbody class="divide-y divide-gray-200 bg-white">
                             @forelse ($parts as $part)
+                                @php
+                                    $isOut = (int) $part->quantity_on_hand === 0;
+                                    $isLow = ! $isOut && (int) $part->quantity_on_hand <= (int) $part->reorder_level;
+                                @endphp
                                 <tr class="hover:bg-gray-50">
                                     <td class="px-4 py-3 text-sm font-semibold text-gray-900">{{ $part->name }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-700">{{ $part->category }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-700">{{ $part->sku }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-700">{{ $part->unit }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-700">{{ number_format($part->quantity_on_hand) }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-700">
+                                        {{ number_format($part->quantity_on_hand) }}
+                                        @if ($isOut)
+                                            <span class="ml-2 inline-flex rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">Out</span>
+                                        @elseif ($isLow)
+                                            <span class="ml-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">Low</span>
+                                        @endif
+                                    </td>
                                     <td class="px-4 py-3 text-sm text-gray-700">{{ number_format($part->reorder_level) }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-700">{{ number_format((float) $part->unit_cost, 2) }}</td>
                                     <td class="px-4 py-3 text-sm">
@@ -137,6 +174,7 @@
                                     </td>
                                     <td class="px-4 py-3 text-sm">
                                         <div class="flex items-center justify-end gap-3">
+                                            <a href="{{ route('inventory.ledger', $part) }}" class="font-semibold text-slate-600 hover:text-slate-800">Ledger</a>
                                             <a href="{{ route('inventory.edit', $part) }}" class="font-semibold text-indigo-600 hover:text-indigo-800">Edit</a>
                                             <form method="POST" action="{{ route('inventory.toggle-status', $part) }}">
                                                 @csrf
@@ -161,3 +199,4 @@
         </div>
     </div>
 </x-app-layout>
+

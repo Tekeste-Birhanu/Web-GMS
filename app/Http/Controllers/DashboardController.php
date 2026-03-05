@@ -6,13 +6,14 @@ use App\Models\Invoice;
 use App\Models\Part;
 use App\Models\PartRequest;
 use App\Models\ServiceRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): View|RedirectResponse
     {
         $user = $request->user();
 

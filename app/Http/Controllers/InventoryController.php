@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Part;
 use App\Models\PartRequest;
+use App\Models\PartStockMovement;
 use App\Models\ServiceRequestHistory;
 use App\Notifications\ServiceRequestUpdatedNotification;
 use App\Support\AuditLogger;
@@ -62,10 +63,38 @@ class InventoryController extends Controller
             ->limit(20)
             ->get();
 
+        $lowStockCount = Part::query()
+            ->where('is_active', true)
+            ->whereColumn('quantity_on_hand', '<=', 'reorder_level')
+            ->count();
+
+        $outOfStockCount = Part::query()
+            ->where('is_active', true)
+            ->where('quantity_on_hand', 0)
+            ->count();
+
         return view('inventory.index', [
             'parts' => $parts,
             'search' => $search,
             'pendingPartRequests' => $pendingPartRequests,
+            'lowStockCount' => $lowStockCount,
+            'outOfStockCount' => $outOfStockCount,
+        ]);
+    }
+
+    public function ledger(Part $part): View
+    {
+        $part->load('stockMovements.user', 'stockMovements.serviceRequest');
+
+        $movements = PartStockMovement::query()
+            ->with(['user:id,name', 'serviceRequest:id'])
+            ->where('part_id', $part->id)
+            ->latest()
+            ->paginate(20);
+
+        return view('inventory.ledger', [
+            'part' => $part,
+            'movements' => $movements,
         ]);
     }
 
@@ -84,6 +113,17 @@ class InventoryController extends Controller
             ...$validated,
             'sku' => $this->generateSku($validated['category']),
         ]);
+
+        if ((int) $part->quantity_on_hand > 0) {
+            $this->recordStockMovement(
+                part: $part,
+                quantityBefore: 0,
+                quantityAfter: (int) $part->quantity_on_hand,
+                movementType: 'initial_stock',
+                request: $request,
+                reason: 'Initial stock set during part creation'
+            );
+        }
 
         $this->auditLogger->log($request, 'part.created', $part, [
             'name' => $part->name,
@@ -117,7 +157,22 @@ class InventoryController extends Controller
             'is_active' => $part->is_active,
         ];
 
+        $quantityBefore = (int) $part->quantity_on_hand;
+
         $part->update($validated);
+
+        $quantityAfter = (int) $part->quantity_on_hand;
+
+        if ($quantityBefore !== $quantityAfter) {
+            $this->recordStockMovement(
+                part: $part,
+                quantityBefore: $quantityBefore,
+                quantityAfter: $quantityAfter,
+                movementType: $quantityAfter > $quantityBefore ? 'restocked' : 'manual_adjustment',
+                request: $request,
+                reason: 'Stock adjusted from part edit form'
+            );
+        }
 
         $this->auditLogger->log($request, 'part.updated', $part, [
             'before' => $before,
@@ -186,7 +241,9 @@ class InventoryController extends Controller
                 ]);
             }
 
+            $quantityBefore = (int) $part->quantity_on_hand;
             $part->decrement('quantity_on_hand', $quantityIssued);
+            $part->refresh();
 
             $lockedRequest->update([
                 'status' => 'issued',
@@ -195,6 +252,20 @@ class InventoryController extends Controller
                 'handled_at' => now(),
                 'decision_note' => $validated['decision_note'] ?? null,
             ]);
+
+            $this->recordStockMovement(
+                part: $part,
+                quantityBefore: $quantityBefore,
+                quantityAfter: (int) $part->quantity_on_hand,
+                movementType: 'issued_to_job',
+                request: $request,
+                serviceRequestId: (int) $lockedRequest->service_request_id,
+                partRequestId: (int) $lockedRequest->id,
+                reason: 'Issued from inventory to mechanic request',
+                meta: [
+                    'quantity_issued' => $quantityIssued,
+                ],
+            );
 
             ServiceRequestHistory::create([
                 'service_request_id' => $lockedRequest->service_request_id,
@@ -311,5 +382,30 @@ class InventoryController extends Controller
         }
 
         return sprintf('%s-%05d', $prefix, $nextNumber);
+    }
+
+    private function recordStockMovement(
+        Part $part,
+        int $quantityBefore,
+        int $quantityAfter,
+        string $movementType,
+        Request $request,
+        ?int $serviceRequestId = null,
+        ?int $partRequestId = null,
+        ?string $reason = null,
+        array $meta = [],
+    ): void {
+        PartStockMovement::create([
+            'part_id' => $part->id,
+            'service_request_id' => $serviceRequestId,
+            'part_request_id' => $partRequestId,
+            'user_id' => $request->user()?->id,
+            'movement_type' => $movementType,
+            'quantity_change' => $quantityAfter - $quantityBefore,
+            'quantity_before' => $quantityBefore,
+            'quantity_after' => $quantityAfter,
+            'reason' => $reason,
+            'meta' => $meta !== [] ? $meta : null,
+        ]);
     }
 }

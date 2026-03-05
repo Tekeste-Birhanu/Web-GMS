@@ -35,8 +35,14 @@ class Part extends Model
             ->withPivot(['quantity_used', 'unit_cost_snapshot', 'used_at'])
             ->withTimestamps();
     }
+
     public function partRequests(): HasMany
     {
         return $this->hasMany(PartRequest::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(PartStockMovement::class)->latest();
     }
 }

@@ -104,7 +104,7 @@
                             </div>
                             <div>
                                 <p class="text-xs uppercase text-gray-500">Status</p>
-                                <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClasses[$serviceRequest->status] ?? 'bg-gray-100 text-gray-700' }}">{{ str_replace('_', ' ', ucfirst($serviceRequest->status)) }}</span>
+                                <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClasses[$serviceRequest->status] ?? 'bg-gray-100 text-gray-700' }}">{{ \Illuminate\Support\Str::headline($serviceRequest->status) }}</span>
                             </div>
                             <div>
                                 <p class="text-xs uppercase text-gray-500">Mechanic</p>
@@ -112,7 +112,7 @@
                             </div>
                             <div>
                                 <p class="text-xs uppercase text-gray-500">Source</p>
-                                <p class="font-semibold">{{ str_replace('_', ' ', ucfirst($serviceRequest->source)) }}</p>
+                                <p class="font-semibold">{{ \Illuminate\Support\Str::headline($serviceRequest->source) }}</p>
                             </div>
                         </div>
 
@@ -417,5 +417,6 @@
         </div>
     </div>
 </x-app-layout>
+
 
 

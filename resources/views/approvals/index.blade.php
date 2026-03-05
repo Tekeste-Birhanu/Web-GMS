@@ -19,7 +19,14 @@
             @endif
 
             @if ($errors->any())
-                <div class="rounded-md bg-red-50 p-3 text-sm text-red-700">{{ $errors->first() }}</div>
+                <div class="rounded-md bg-red-50 p-3 text-sm text-red-700">
+                    <p class="font-semibold">Please fix the highlighted fields.</p>
+                    <ul class="mt-2 list-disc pl-5 space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
             @endif
 
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
@@ -65,7 +72,7 @@
                                                 @csrf
                                                 @method('PATCH')
                                                 <input type="hidden" name="status" value="changes_required">
-                                                <textarea name="note" rows="2" class="block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder="Reason for requested changes" required>{{ old('status') === 'changes_required' ? old('note') : '' }}</textarea>
+                                                <textarea name="note" rows="2" class="block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder="Reason for requested changes" required>{{ old('note') }}</textarea>
                                                 <button type="submit" class="inline-flex w-full justify-center rounded-md bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700">Request Changes</button>
                                             </form>
                                         </div>
@@ -86,3 +93,4 @@
         </div>
     </div>
 </x-app-layout>
+
