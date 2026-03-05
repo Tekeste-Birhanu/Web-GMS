@@ -71,7 +71,7 @@
                                         <td class="px-4 py-3">{{ $request->customer?->name }}</td>
                                         <td class="px-4 py-3">{{ $request->vehicle_plate }} @if($request->vehicle_model)<span class="text-gray-500">({{ $request->vehicle_model }})</span>@endif</td>
                                         <td class="px-4 py-3">
-                                            <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClasses[$request->status] ?? 'bg-gray-100 text-gray-700' }}">{{ $statusLabels[$request->status] ?? \\Illuminate\\Support\\Str::headline($request->status) }}</span>
+                                            <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClasses[$request->status] ?? 'bg-gray-100 text-gray-700' }}">{{ $statusLabels[$request->status] ?? \Illuminate\Support\Str::headline($request->status) }}</span>
                                         </td>
                                         <td class="px-4 py-3">{{ $request->mechanic?->name ?? '-' }}</td>
                                         <td class="px-4 py-3 text-sm text-gray-600">{{ $request->created_at?->format('Y-m-d H:i') }}</td>
@@ -94,4 +94,5 @@
         </div>
     </div>
 </x-app-layout>
+
 
