@@ -65,4 +65,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(PartRequest::class, 'handled_by');
     }
+    public function serviceRequestFeedback(): HasMany
+    {
+        return $this->hasMany(ServiceRequestFeedback::class, 'customer_id');
+    }
+
 }

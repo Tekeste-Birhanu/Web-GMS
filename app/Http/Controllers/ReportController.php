@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Invoice;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestFeedback;
 use App\Models\ServiceRequestHistory;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -58,6 +59,14 @@ class ReportController extends Controller
             ->whereBetween('paid_at', [$start, $end])
             ->count();
 
+        $feedbackCount = ServiceRequestFeedback::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->count();
+
+        $averageRating = (float) ServiceRequestFeedback::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->avg('rating');
+
         $approvedOrClosedRequests = ServiceRequest::query()
             ->with(['customer:id,name', 'mechanic:id,name'])
             ->whereIn('status', ['approved', 'closed'])
@@ -78,6 +87,13 @@ class ReportController extends Controller
             ->limit(20)
             ->get();
 
+        $recentFeedback = ServiceRequestFeedback::query()
+            ->with(['serviceRequest:id,vehicle_plate', 'customer:id,name'])
+            ->whereBetween('created_at', [$start, $end])
+            ->orderByDesc('created_at')
+            ->limit(20)
+            ->get();
+
         return view('reports.index', [
             'period' => $period,
             'anchorDate' => $anchor->toDateString(),
@@ -89,8 +105,11 @@ class ReportController extends Controller
             'invoicesIssued' => $invoicesIssued,
             'paymentsReceivedAmount' => $paymentsReceivedAmount,
             'paymentsReceivedCount' => $paymentsReceivedCount,
+            'feedbackCount' => $feedbackCount,
+            'averageRating' => $averageRating,
             'approvedOrClosedRequests' => $approvedOrClosedRequests,
             'paidInvoices' => $paidInvoices,
+            'recentFeedback' => $recentFeedback,
         ]);
     }
 

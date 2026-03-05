@@ -32,6 +32,10 @@
                     && $invoice
                     && $invoice->status === 'issued';
 
+                $feedback = $serviceRequest->feedback;
+                $isCustomerOwner = $user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id;
+                $canSubmitFeedback = $isCustomerOwner && $serviceRequest->status === 'closed';
+
                 $statusClasses = [
                     'pending' => 'bg-amber-100 text-amber-800',
                     'assigned' => 'bg-blue-100 text-blue-800',
@@ -52,7 +56,8 @@
                 $statusOptions = [];
                 $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true) && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
                 $isManager = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
-                $isApprovalReviewer = in_array($user->role, ['admin', 'receptionist'], true);
+                // Receptionist is the final approval reviewer.
+                $isApprovalReviewer = $user->role === 'receptionist';
 
                 if ($isAssignedMechanic && $serviceRequest->status === 'assigned') {
                     $statusOptions['in_progress'] = 'In Progress';
@@ -243,6 +248,49 @@
                         </div>
                     </div>
 
+                    @if ($canSubmitFeedback || $feedback)
+                        <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                            <div class="p-6 space-y-3">
+                                <h3 class="font-semibold text-gray-800">Customer Feedback</h3>
+
+                                @if ($feedback)
+                                    <div class="rounded-md border border-gray-200 p-3 text-sm text-gray-700">
+                                        <p><span class="font-semibold">Rating:</span> {{ $feedback->rating }}/5</p>
+                                        @if ($feedback->comment)
+                                            <p class="mt-2 whitespace-pre-wrap">{{ $feedback->comment }}</p>
+                                        @endif
+                                        <p class="mt-2 text-xs text-gray-500">Submitted {{ optional($feedback->submitted_at)->format('Y-m-d H:i') ?? optional($feedback->created_at)->format('Y-m-d H:i') }}</p>
+                                    </div>
+                                @endif
+
+                                @if ($canSubmitFeedback)
+                                    <form method="POST" action="{{ route('service-requests.feedback.submit', $serviceRequest) }}" class="space-y-3">
+                                        @csrf
+                                        <div>
+                                            <label class="block text-xs text-gray-500 mb-1">Rating</label>
+                                            <select name="rating" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                                <option value="">Select rating</option>
+                                                @for ($i = 5; $i >= 1; $i--)
+                                                    <option value="{{ $i }}" @selected((string) old('rating', (string) ($feedback?->rating ?? '')) === (string) $i)>{{ $i }} / 5</option>
+                                                @endfor
+                                            </select>
+                                            <x-input-error class="mt-1" :messages="$errors->get('rating')" />
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-xs text-gray-500 mb-1">Comment (Optional)</label>
+                                            <textarea name="comment" rows="3" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="Share your service experience">{{ old('comment', $feedback?->comment) }}</textarea>
+                                            <x-input-error class="mt-1" :messages="$errors->get('comment')" />
+                                        </div>
+
+                                        <x-primary-button class="w-full justify-center">{{ $feedback ? 'Update Feedback' : 'Submit Feedback' }}</x-primary-button>
+                                    </form>
+                                @elseif ($isCustomerOwner)
+                                    <p class="text-xs text-gray-500">Feedback can be submitted once the request is closed.</p>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
                     @if ($canCancelNow)
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                             <div class="p-6">
@@ -422,7 +470,6 @@
         </div>
     </div>
 </x-app-layout>
-
 
 
 

@@ -114,6 +114,7 @@ class AuditLogController extends Controller
             'service_request.status_updated' => 'Request Status Updated',
             'service_request.cancelled' => 'Request Cancelled',
             'service_request.part_requested' => 'Part Requested',
+            'service_request.feedback_submitted' => 'Feedback Submitted',
             'part.created' => 'Part Created',
             'part.updated' => 'Part Updated',
             'part.status_toggled' => 'Part Status Changed',
@@ -186,3 +187,4 @@ class AuditLogController extends Controller
             });
     }
 }
+

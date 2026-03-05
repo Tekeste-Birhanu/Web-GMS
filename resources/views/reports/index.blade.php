@@ -66,7 +66,7 @@
                 <span class="font-semibold">{{ $rangeEnd->format('Y-m-d H:i') }}</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
                 <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
                     <p class="text-xs uppercase text-gray-500">Requests Created</p>
                     <p class="mt-1 text-2xl font-bold text-gray-900">{{ number_format($requestsCreated) }}</p>
@@ -109,6 +109,11 @@
                     </div>
                     <p class="text-xs text-gray-500 mt-1">{{ number_format($paymentsReceivedCount) }} paid invoices</p>
                 </div>
+                <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
+                    <p class="text-xs uppercase text-gray-500">Customer Feedback</p>
+                    <p class="mt-1 text-2xl font-bold text-amber-700">{{ number_format($feedbackCount) }}</p>
+                    <p class="text-xs text-gray-500 mt-1">Avg rating: {{ $feedbackCount > 0 ? number_format($averageRating, 1) : '0.0' }}/5</p>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -150,6 +155,29 @@
                                 <p class="text-sm text-gray-500">No paid invoices in this period.</p>
                             @endforelse
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg report-block">
+                <div class="p-6">
+                    <h3 class="font-semibold text-gray-800">Recent Customer Feedback</h3>
+                    <div class="mt-4 space-y-3">
+                        @forelse ($recentFeedback as $feedbackItem)
+                            <div class="rounded-md border border-gray-200 p-3 text-sm">
+                                <div class="flex items-center justify-between gap-2">
+                                    <a href="{{ route('service-requests.show', $feedbackItem->serviceRequest) }}" class="font-semibold text-indigo-600 hover:text-indigo-800 print:text-gray-900 print:no-underline">Request #{{ $feedbackItem->service_request_id }}</a>
+                                    <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ $feedbackItem->rating }}/5</span>
+                                </div>
+                                <p class="mt-1 text-gray-700">{{ $feedbackItem->customer?->name ?? '-' }} | {{ $feedbackItem->serviceRequest?->vehicle_plate ?? '-' }}</p>
+                                @if ($feedbackItem->comment)
+                                    <p class="mt-1 text-gray-600 whitespace-pre-wrap">{{ $feedbackItem->comment }}</p>
+                                @endif
+                                <p class="text-xs text-gray-500 mt-1">{{ optional($feedbackItem->created_at)->format('Y-m-d H:i') }}</p>
+                            </div>
+                        @empty
+                            <p class="text-sm text-gray-500">No customer feedback in this period.</p>
+                        @endforelse
                     </div>
                 </div>
             </div>

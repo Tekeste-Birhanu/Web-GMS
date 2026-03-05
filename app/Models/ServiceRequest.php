@@ -82,6 +82,11 @@ class ServiceRequest extends Model
         return $this->hasOne(Invoice::class);
     }
 
+    public function feedback(): HasOne
+    {
+        return $this->hasOne(ServiceRequestFeedback::class);
+    }
+
     public function getPartsSubtotalAttribute(): float
     {
         return (float) $this->parts->sum(function (Part $part) {
@@ -91,3 +96,4 @@ class ServiceRequest extends Model
         });
     }
 }
+

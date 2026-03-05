@@ -53,6 +53,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/service-requests/{serviceRequest}/cancel', [ServiceRequestController::class, 'cancel'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.cancel');
+
+        Route::post('/service-requests/{serviceRequest}/feedback', [ServiceRequestController::class, 'submitFeedback'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.feedback.submit');
     });
 
     Route::middleware('role:admin')->group(function () {
@@ -121,4 +125,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
 

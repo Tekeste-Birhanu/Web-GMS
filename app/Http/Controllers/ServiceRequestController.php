@@ -7,6 +7,7 @@ use App\Models\PartRequest;
 use App\Models\PartStockMovement;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestHistory;
+use App\Models\ServiceRequestFeedback;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Notifications\ServiceRequestUpdatedNotification;
@@ -229,6 +230,7 @@ class ServiceRequestController extends Controller
             'partRequests.handler',
             'invoice.issuer',
             'invoice.paymentReceiver',
+            'feedback.customer',
         ]);
 
         $mechanics = collect();
@@ -645,7 +647,52 @@ class ServiceRequestController extends Controller
 
         return back()->with('status', 'status-updated');
     }
+    public function submitFeedback(Request $request, ServiceRequest $serviceRequest): RedirectResponse
+    {
+        $user = $request->user();
 
+        if ($user->role !== 'customer' || (int) $serviceRequest->customer_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        if ($serviceRequest->status !== 'closed') {
+            throw ValidationException::withMessages([
+                'feedback' => 'Feedback can be submitted only after the request is closed.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $feedback = ServiceRequestFeedback::query()->updateOrCreate(
+            ['service_request_id' => $serviceRequest->id],
+            [
+                'customer_id' => $user->id,
+                'rating' => (int) $validated['rating'],
+                'comment' => $validated['comment'] ?? null,
+                'submitted_at' => now(),
+            ]
+        );
+
+        $this->addHistory(
+            $serviceRequest->id,
+            $user->id,
+            'feedback-submitted',
+            $serviceRequest->status,
+            $serviceRequest->status,
+            'Customer feedback: '.$feedback->rating.'/5'.(! empty($feedback->comment) ? "\n".$feedback->comment : '')
+        );
+
+        $this->auditLogger->log($request, 'service_request.feedback_submitted', $serviceRequest, [
+            'feedback_id' => $feedback->id,
+            'rating' => $feedback->rating,
+            'has_comment' => ! empty($feedback->comment),
+        ]);
+
+        return back()->with('status', 'feedback-submitted');
+    }
     private function addHistory(
         int $requestId,
         ?int $userId,
@@ -776,4 +823,8 @@ class ServiceRequestController extends Controller
         return $normalized;
     }
 }
+
+
+
+
 

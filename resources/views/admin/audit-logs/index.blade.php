@@ -32,10 +32,44 @@
                 overflow: visible !important;
             }
 
+            .audit-table {
+                width: 100% !important;
+                table-layout: fixed !important;
+            }
+
+            .audit-table th,
+            .audit-table td {
+                padding: 0.2rem 0.35rem !important;
+                font-size: 0.625rem !important;
+                line-height: 1.25 !important;
+                vertical-align: top !important;
+            }
+
+            .audit-table th:nth-child(1),
+            .audit-table td:nth-child(1) { width: 14% !important; }
+
+            .audit-table th:nth-child(2),
+            .audit-table td:nth-child(2) { width: 19% !important; }
+
+            .audit-table th:nth-child(3),
+            .audit-table td:nth-child(3) { width: 14% !important; }
+
+            .audit-table th:nth-child(4),
+            .audit-table td:nth-child(4) { width: 9% !important; }
+
+            .audit-table th:nth-child(5),
+            .audit-table td:nth-child(5) { width: 14% !important; word-break: break-word !important; }
+
+            .audit-table th:nth-child(6),
+            .audit-table td:nth-child(6) { width: 30% !important; }
+
             .audit-pre {
                 max-height: none !important;
                 overflow: visible !important;
                 white-space: pre-wrap !important;
+                word-break: break-word !important;
+                font-size: 0.5625rem !important;
+                line-height: 1.2 !important;
             }
         }
     </style>
@@ -90,7 +124,7 @@
 
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="overflow-x-auto audit-table-wrap">
-                    <table class="min-w-full divide-y divide-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200 audit-table">
                         <thead class="bg-gray-50">
                             <tr>
                                 <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Time</th>
@@ -148,3 +182,4 @@
         </script>
     @endif
 </x-app-layout>
+
