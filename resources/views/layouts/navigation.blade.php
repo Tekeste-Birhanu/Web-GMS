@@ -1,194 +1,175 @@
 @php
-    $unreadNotificationsCount = auth()->check() ? auth()->user()->unreadNotifications()->count() : 0;
+    $user = auth()->user();
+    $unreadNotificationsCount = $user?->unreadNotifications()->count() ?? 0;
+
+    $homeRoute = in_array($user->role, ['customer'], true)
+        ? route('service-requests.index')
+        : ($user->role === 'inventory_manager' ? route('inventory.index') : route('dashboard'));
+
+    $links = [];
+
+    if ($user->role !== 'customer') {
+        $links[] = [
+            'label' => 'Dashboard',
+            'href' => route('dashboard'),
+            'patterns' => ['dashboard'],
+        ];
+    }
+
+    if ($user->role === 'admin') {
+        $links[] = [
+            'label' => 'User Management',
+            'href' => route('admin.users.index'),
+            'patterns' => ['admin.users.*'],
+        ];
+    }
+
+    if (in_array($user->role, ['customer', 'admin', 'receptionist', 'chief_mechanic', 'mechanic'], true)) {
+        $links[] = [
+            'label' => 'Service Requests',
+            'href' => route('service-requests.index'),
+            'patterns' => ['service-requests.*'],
+        ];
+    }
+
+    if ($user->role === 'admin') {
+        $links[] = [
+            'label' => 'Reports',
+            'href' => route('reports.index'),
+            'patterns' => ['reports.*'],
+        ];
+    }
+
+    if ($user->role === 'receptionist') {
+        $links[] = [
+            'label' => 'Approvals',
+            'href' => route('approvals.index'),
+            'patterns' => ['approvals.*'],
+        ];
+    }
+
+    if ($user->role === 'customer') {
+        $links[] = [
+            'label' => 'Vehicles',
+            'href' => route('vehicles.index'),
+            'patterns' => ['vehicles.*'],
+        ];
+    }
+
+    if ($user->role === 'inventory_manager') {
+        $links[] = [
+            'label' => 'Inventory',
+            'href' => route('inventory.index'),
+            'patterns' => ['inventory.*'],
+        ];
+    }
+
+    $links[] = [
+        'label' => 'Notifications',
+        'href' => route('notifications.index'),
+        'patterns' => ['notifications.*'],
+        'badge' => $unreadNotificationsCount > 0 ? (string) $unreadNotificationsCount : null,
+    ];
+
+    if ($user->role === 'admin') {
+        $links[] = [
+            'label' => 'Audit Logs',
+            'href' => route('admin.audit-logs.index'),
+            'patterns' => ['admin.audit-logs.*'],
+        ];
+    }
+
+    $isActive = static fn(array $patterns): bool => collect($patterns)->contains(static fn(string $pattern): bool => request()->routeIs($pattern));
 @endphp
 
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-            <div class="flex">
-                <div class="shrink-0 flex items-center">
-                    <a href="{{ in_array(Auth::user()->role, ['customer'], true) ? route('service-requests.index') : (Auth::user()->role === 'inventory_manager' ? route('inventory.index') : route('dashboard')) }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
-                    </a>
-                </div>
+<nav x-data="{ open: false }" class="print:hidden">
+    <div class="lg:hidden border-b border-gray-200 bg-white">
+        <div class="flex h-16 items-center justify-between px-4 sm:px-6">
+            <a href="{{ $homeRoute }}" class="flex items-center gap-2">
+                <x-application-logo class="h-9 w-auto fill-current text-gray-800" />
+                <span class="text-sm font-semibold text-gray-800">Web-GMS</span>
+            </a>
 
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    @if (Auth::user()->role !== 'customer')
-                        <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                            {{ __('Dashboard') }}
-                        </x-nav-link>
-                    @endif
+            <button @click="open = true" class="inline-flex items-center justify-center rounded-md border border-gray-300 p-2 text-gray-700 hover:bg-gray-50" aria-label="Open menu">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+        </div>
+    </div>
 
-                    @if (Auth::user()->role === 'admin')
-                        <x-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
-                            {{ __('User Management') }}
-                        </x-nav-link>
-                    @endif
-
-                    @if (in_array(Auth::user()->role, ['customer', 'admin', 'receptionist', 'chief_mechanic', 'mechanic'], true))
-                        <x-nav-link :href="route('service-requests.index')" :active="request()->routeIs('service-requests.*')">
-                            {{ __('Service Requests') }}
-                        </x-nav-link>
-                    @endif
-
-                    @if (Auth::user()->role === 'admin')
-                        <x-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
-                            {{ __('Reports') }}
-                        </x-nav-link>
-                    @endif
-
-                    @if (Auth::user()->role === 'receptionist')
-                        <x-nav-link :href="route('approvals.index')" :active="request()->routeIs('approvals.*')">
-                            {{ __('Approvals') }}
-                        </x-nav-link>
-                    @endif
-
-                    @if (Auth::user()->role === 'customer')
-                        <x-nav-link :href="route('vehicles.index')" :active="request()->routeIs('vehicles.*')">
-                            {{ __('Vehicles') }}
-                        </x-nav-link>
-                    @endif
-
-                    @if (Auth::user()->role === 'inventory_manager')
-                        <x-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*')">
-                            {{ __('Inventory') }}
-                        </x-nav-link>
-                    @endif
-
-                    <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
-                        {{ __('Notifications') }}
-                        @if ($unreadNotificationsCount > 0)
-                            <span class="ms-1 rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">{{ $unreadNotificationsCount }}</span>
-                        @endif
-                    </x-nav-link>
-
-                    @if (Auth::user()->role === 'admin')
-                        <x-nav-link :href="route('admin.audit-logs.index')" :active="request()->routeIs('admin.audit-logs.*')">
-                            {{ __('Audit Logs') }}
-                        </x-nav-link>
-                    @endif
-                </div>
-            </div>
-
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
-
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </button>
-                    </x-slot>
-
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('Profile') }}
-                        </x-dropdown-link>
-
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-
-                            <x-dropdown-link :href="route('logout')"
-                                    onclick="event.preventDefault();
-                                                this.closest('form').submit();">
-                                {{ __('Log Out') }}
-                            </x-dropdown-link>
-                        </form>
-                    </x-slot>
-                </x-dropdown>
-            </div>
-
-            <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 focus:text-gray-500 transition duration-150 ease-in-out">
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+    <div class="fixed inset-0 z-40 lg:hidden" x-show="open" x-cloak>
+        <div class="absolute inset-0 bg-black/40" @click="open = false"></div>
+        <aside class="absolute left-0 top-0 h-full w-72 bg-white shadow-xl">
+            <div class="flex h-16 items-center justify-between border-b border-gray-200 px-4">
+                <a href="{{ $homeRoute }}" class="flex items-center gap-2">
+                    <x-application-logo class="h-9 w-auto fill-current text-gray-800" />
+                    <span class="text-sm font-semibold text-gray-800">Web-GMS</span>
+                </a>
+                <button @click="open = false" class="rounded-md border border-gray-300 p-2 text-gray-700" aria-label="Close menu">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
-        </div>
+
+            <div class="h-[calc(100%-4rem)] overflow-y-auto px-3 py-4">
+                <div class="space-y-1">
+                    @foreach ($links as $link)
+                        @php $active = $isActive($link['patterns']); @endphp
+                        <a href="{{ $link['href'] }}" class="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium {{ $active ? 'bg-indigo-50 text-indigo-700' : 'text-gray-700 hover:bg-gray-100' }}">
+                            <span>{{ $link['label'] }}</span>
+                            @if (! empty($link['badge']))
+                                <span class="rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">{{ $link['badge'] }}</span>
+                            @endif
+                        </a>
+                    @endforeach
+                </div>
+
+                <div class="mt-6 border-t border-gray-200 pt-4">
+                    <p class="text-sm font-semibold text-gray-800">{{ $user->name }}</p>
+                    <p class="text-xs text-gray-500">{{ $user->email }}</p>
+                    <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+                    <form method="POST" action="{{ route('logout') }}" class="mt-1">
+                        @csrf
+                        <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">Log Out</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
     </div>
 
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        <div class="pt-2 pb-3 space-y-1">
-            @if (Auth::user()->role !== 'customer')
-                <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                    {{ __('Dashboard') }}
-                </x-responsive-nav-link>
-            @endif
-
-            @if (Auth::user()->role === 'admin')
-                <x-responsive-nav-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')">
-                    {{ __('User Management') }}
-                </x-responsive-nav-link>
-            @endif
-
-            @if (in_array(Auth::user()->role, ['customer', 'admin', 'receptionist', 'chief_mechanic', 'mechanic'], true))
-                <x-responsive-nav-link :href="route('service-requests.index')" :active="request()->routeIs('service-requests.*')">
-                    {{ __('Service Requests') }}
-                </x-responsive-nav-link>
-            @endif
-
-            @if (Auth::user()->role === 'admin')
-                <x-responsive-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
-                    {{ __('Reports') }}
-                </x-responsive-nav-link>
-            @endif
-
-            @if (Auth::user()->role === 'receptionist')
-                <x-responsive-nav-link :href="route('approvals.index')" :active="request()->routeIs('approvals.*')">
-                    {{ __('Approvals') }}
-                </x-responsive-nav-link>
-            @endif
-
-            @if (Auth::user()->role === 'customer')
-                <x-responsive-nav-link :href="route('vehicles.index')" :active="request()->routeIs('vehicles.*')">
-                    {{ __('Vehicles') }}
-                </x-responsive-nav-link>
-            @endif
-
-            @if (Auth::user()->role === 'inventory_manager')
-                <x-responsive-nav-link :href="route('inventory.index')" :active="request()->routeIs('inventory.*')">
-                    {{ __('Inventory') }}
-                </x-responsive-nav-link>
-            @endif
-
-            <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
-                {{ __('Notifications') }} @if ($unreadNotificationsCount > 0) ({{ $unreadNotificationsCount }}) @endif
-            </x-responsive-nav-link>
-
-            @if (Auth::user()->role === 'admin')
-                <x-responsive-nav-link :href="route('admin.audit-logs.index')" :active="request()->routeIs('admin.audit-logs.*')">
-                    {{ __('Audit Logs') }}
-                </x-responsive-nav-link>
-            @endif
+    <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-gray-200 bg-white lg:flex lg:flex-col">
+        <div class="flex h-16 items-center gap-2 border-b border-gray-200 px-4">
+            <a href="{{ $homeRoute }}" class="flex items-center gap-2">
+                <x-application-logo class="h-9 w-auto fill-current text-gray-800" />
+                <span class="text-sm font-semibold text-gray-800">Web-GMS</span>
+            </a>
         </div>
 
-        <div class="pt-4 pb-1 border-t border-gray-200">
-            <div class="px-4">
-                <div class="font-medium text-base text-gray-800">{{ Auth::user()->name }}</div>
-                <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
-            </div>
-
-            <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    {{ __('Profile') }}
-                </x-responsive-nav-link>
-
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-
-                    <x-responsive-nav-link :href="route('logout')"
-                            onclick="event.preventDefault();
-                                        this.closest('form').submit();">
-                        {{ __('Log Out') }}
-                    </x-responsive-nav-link>
-                </form>
+        <div class="flex-1 overflow-y-auto px-3 py-4">
+            <div class="space-y-1">
+                @foreach ($links as $link)
+                    @php $active = $isActive($link['patterns']); @endphp
+                    <a href="{{ $link['href'] }}" class="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium {{ $active ? 'bg-indigo-50 text-indigo-700' : 'text-gray-700 hover:bg-gray-100' }}">
+                        <span>{{ $link['label'] }}</span>
+                        @if (! empty($link['badge']))
+                            <span class="rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">{{ $link['badge'] }}</span>
+                        @endif
+                    </a>
+                @endforeach
             </div>
         </div>
-    </div>
+
+        <div class="border-t border-gray-200 p-4">
+            <p class="text-sm font-semibold text-gray-800">{{ $user->name }}</p>
+            <p class="text-xs text-gray-500">{{ $user->email }}</p>
+
+            <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+            <form method="POST" action="{{ route('logout') }}" class="mt-1">
+                @csrf
+                <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">Log Out</button>
+            </form>
+        </div>
+    </aside>
 </nav>

@@ -104,7 +104,7 @@
                             </div>
                             <div>
                                 <p class="text-xs uppercase text-gray-500">Status</p>
-                                <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClasses[$serviceRequest->status] ?? 'bg-gray-100 text-gray-700' }}">{{ str_replace('_', ' ', ucfirst($serviceRequest->status)) }}</span>
+                                <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClasses[$serviceRequest->status] ?? 'bg-gray-100 text-gray-700' }}">{{ \Illuminate\Support\Str::headline($serviceRequest->status) }}</span>
                             </div>
                             <div>
                                 <p class="text-xs uppercase text-gray-500">Mechanic</p>
@@ -112,7 +112,7 @@
                             </div>
                             <div>
                                 <p class="text-xs uppercase text-gray-500">Source</p>
-                                <p class="font-semibold">{{ str_replace('_', ' ', ucfirst($serviceRequest->source)) }}</p>
+                                <p class="font-semibold">{{ \Illuminate\Support\Str::headline($serviceRequest->source) }}</p>
                             </div>
                         </div>
 
@@ -313,7 +313,7 @@
                                     <x-input-error class="mt-2" :messages="$errors->get('note')" />
 
                                     @if ($isAssignedMechanic && $serviceRequest->status === 'in_progress')
-                                        <div class="space-y-3 rounded-md border border-gray-200 p-3" x-data="{ rows: {{ old('part_usages') ? json_encode(array_values(old('part_usages'))) : '[{"part_id":"","quantity":""}]' }} }">
+                                        <div class="space-y-3 rounded-md border border-gray-200 p-3" x-data="{`r`n                                            rows: {{ old('part_usages') ? json_encode(array_values(old('part_usages'))) : '[{"part_id":"","quantity":""}]' }},`r`n                                            stockByPart: @js($partsForUsage->pluck('quantity_on_hand', 'id')),`r`n                                            partUnitByPart: @js($partsForUsage->pluck('unit', 'id')),`r`n                                            selectedStock(partId) {`r`n                                                const key = String(partId || '');`r`n                                                return Number(this.stockByPart[key] ?? 0);`r`n                                            },`r`n                                            selectedUnit(partId) {`r`n                                                const key = String(partId || '');`r`n                                                return String(this.partUnitByPart[key] ?? 'pcs');`r`n                                            },`r`n                                            isQtyExceeding(row) {`r`n                                                if (!row.part_id || !row.quantity) return false;`r`n                                                return Number(row.quantity) > this.selectedStock(row.part_id);`r`n                                            }`r`n                                        }">
                                             <div class="flex items-center justify-between">
                                                 <p class="text-xs font-semibold uppercase text-gray-500">Parts Usage (Optional)</p>
                                                 <button
@@ -353,8 +353,13 @@
                                                                 class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
                                                                 :name="`part_usages[${i}][quantity]`"
                                                                 x-model="row.quantity"
+                                                                :max="row.part_id ? selectedStock(row.part_id) : null"
+                                                                :aria-invalid="isQtyExceeding(row)"
                                                                 placeholder="Qty"
                                                             >
+                                                            <p x-show="isQtyExceeding(row)" class="mt-1 text-xs text-rose-700">
+                                                                Quantity exceeds available stock (<span x-text="selectedStock(row.part_id)"></span> <span x-text="selectedUnit(row.part_id)"></span>).
+                                                            </p>
                                                         </div>
 
                                                         <div class="col-span-2">
@@ -417,5 +422,8 @@
         </div>
     </div>
 </x-app-layout>
+
+
+
 
 

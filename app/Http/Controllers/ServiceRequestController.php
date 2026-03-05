@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Part;
 use App\Models\PartRequest;
+use App\Models\PartStockMovement;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestHistory;
 use App\Models\User;
@@ -585,7 +586,21 @@ class ServiceRequestController extends Controller
                             ]);
                         }
 
+                        $quantityBefore = (int) $part->quantity_on_hand;
                         $part->decrement('quantity_on_hand', $quantityUsed);
+                        $part->refresh();
+
+                        PartStockMovement::create([
+                            'part_id' => $part->id,
+                            'service_request_id' => $serviceRequest->id,
+                            'user_id' => $user->id,
+                            'movement_type' => 'used_in_job',
+                            'quantity_change' => -$quantityUsed,
+                            'quantity_before' => $quantityBefore,
+                            'quantity_after' => (int) $part->quantity_on_hand,
+                            'reason' => 'Part usage submitted by mechanic',
+                            'meta' => ['submitted_status' => 'pending_approval'],
+                        ]);
 
                         $syncData[$partId] = [
                             'quantity_used' => $quantityUsed,
@@ -761,3 +776,4 @@ class ServiceRequestController extends Controller
         return $normalized;
     }
 }
+

@@ -99,6 +99,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [InventoryController::class, 'index'])->name('index');
         Route::get('/create', [InventoryController::class, 'create'])->name('create');
         Route::post('/', [InventoryController::class, 'store'])->name('store');
+        Route::get('/{part}/ledger', [InventoryController::class, 'ledger'])->name('ledger');
         Route::get('/{part}/edit', [InventoryController::class, 'edit'])->name('edit');
         Route::patch('/{part}', [InventoryController::class, 'update'])->name('update');
         Route::patch('/{part}/status', [InventoryController::class, 'toggleStatus'])->name('toggle-status');
@@ -120,5 +121,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
-
 

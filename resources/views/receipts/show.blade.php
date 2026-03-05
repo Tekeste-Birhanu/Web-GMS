@@ -2,16 +2,34 @@
     <x-slot name="header">
         <div class="flex items-center justify-between">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Receipt {{ $invoice->receipt_number }}</h2>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 print:hidden">
                 <a href="{{ route('service-requests.show', $serviceRequest) }}" class="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">Back to request</a>
                 <button onclick="window.print()" class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Print Receipt</button>
             </div>
         </div>
     </x-slot>
 
+    <style>
+        @media print {
+            .receipt-shell {
+                max-width: 100% !important;
+                padding: 0 !important;
+            }
+
+            .receipt-card {
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+
+            .receipt-card * {
+                color: #111827 !important;
+            }
+        }
+    </style>
+
     <div class="py-8 print:py-0">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg print:shadow-none print:rounded-none">
+        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 receipt-shell">
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg print:shadow-none print:rounded-none receipt-card">
                 <div class="p-8 space-y-6">
                     <div class="flex items-start justify-between border-b border-gray-200 pb-4">
                         <div>

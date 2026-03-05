@@ -22,8 +22,34 @@
         </div>
     </x-slot>
 
+    <style>
+        @media print {
+            .audit-print-title {
+                display: block !important;
+            }
+
+            .audit-table-wrap {
+                overflow: visible !important;
+            }
+
+            .audit-pre {
+                max-height: none !important;
+                overflow: visible !important;
+                white-space: pre-wrap !important;
+            }
+        }
+    </style>
+
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
+            <div class="hidden audit-print-title">
+                <h1 class="text-2xl font-bold text-gray-900">Audit Logs</h1>
+                <p class="text-sm text-gray-600 mt-1">
+                    Action: {{ $selectedAction !== '' ? ($actionLabels[$selectedAction] ?? $selectedAction) : 'All' }},
+                    Date: {{ $dateFrom !== '' ? $dateFrom : 'Any' }} to {{ $dateTo !== '' ? $dateTo : 'Any' }}
+                </p>
+            </div>
+
             @if (! $isPrint)
                 <div class="bg-white shadow-sm sm:rounded-lg p-6 print:hidden">
                     <form method="GET" action="{{ route('admin.audit-logs.index') }}" class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
@@ -63,7 +89,7 @@
             @endif
 
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto audit-table-wrap">
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
@@ -95,7 +121,7 @@
                                     </td>
                                     <td class="px-4 py-3 text-xs text-gray-700">
                                         @if (! empty($log->metadata))
-                                            <pre class="whitespace-pre-wrap break-words text-xs text-gray-600">{{ json_encode($log->metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                                            <pre class="whitespace-pre-wrap break-words text-xs text-gray-600 audit-pre">{{ json_encode($log->metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
                                         @else
                                             -
                                         @endif
