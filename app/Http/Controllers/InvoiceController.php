@@ -22,7 +22,7 @@ class InvoiceController extends Controller
     {
         $user = $request->user();
 
-        if (! in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true)) {
+        if ($user->role !== 'receptionist') {
             abort(403);
         }
 
@@ -90,7 +90,7 @@ class InvoiceController extends Controller
     {
         $user = $request->user();
 
-        if (! in_array($user->role, ['admin', 'receptionist'], true)) {
+        if ($user->role !== 'receptionist') {
             abort(403);
         }
 
@@ -183,6 +183,7 @@ class InvoiceController extends Controller
         return $prefix.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 }
+
 
 
 

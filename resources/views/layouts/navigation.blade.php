@@ -24,7 +24,7 @@
         ];
     }
 
-    if (in_array($user->role, ['customer', 'admin', 'receptionist', 'chief_mechanic', 'mechanic'], true)) {
+    if (in_array($user->role, ['customer', 'receptionist', 'chief_mechanic', 'mechanic'], true)) {
         $links[] = [
             'label' => 'Service Requests',
             'href' => route('service-requests.index'),

@@ -4,9 +4,14 @@
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Users') }}
             </h2>
-            <a href="{{ route('admin.users.create') }}" class="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
-                {{ __('Add Staff') }}
-            </a>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('service-requests.index') }}" class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                    {{ __('Service Requests') }}
+                </a>
+                <a href="{{ route('admin.users.create') }}" class="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
+                    {{ __('Add Staff') }}
+                </a>
+            </div>
         </div>
     </x-slot>
 
