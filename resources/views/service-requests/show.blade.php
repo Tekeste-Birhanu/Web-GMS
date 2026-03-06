@@ -24,11 +24,11 @@
                 $canAssignNow = $canManageAssignments && in_array($serviceRequest->status, ['pending', 'vehicle_received', 'assigned'], true) && ! ($serviceRequest->source === 'online' && $serviceRequest->status === 'pending');
                 $canCancelNow = $user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id && in_array($serviceRequest->status, ['pending', 'awaiting_dropoff'], true);
 
-                $canIssueInvoice = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true)
+                $canIssueInvoice = $user->role === 'receptionist'
                     && $serviceRequest->status === 'approved'
                     && (! $invoice || $invoice->status !== 'paid');
 
-                $canMarkInvoicePaid = in_array($user->role, ['admin', 'receptionist'], true)
+                $canMarkInvoicePaid = $user->role === 'receptionist'
                     && $invoice
                     && $invoice->status === 'issued';
 
@@ -339,7 +339,7 @@
                                     <select name="assigned_mechanic_id" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
                                         <option value="">Select mechanic</option>
                                         @foreach ($mechanics as $mechanic)
-                                            <option value="{{ $mechanic->id }}" @selected(old('assigned_mechanic_id', $serviceRequest->assigned_mechanic_id) == $mechanic->id)>{{ $mechanic->name }}</option>
+                                            <option value="{{ $mechanic->id }}" @selected(old('assigned_mechanic_id', $serviceRequest->assigned_mechanic_id) == $mechanic->id)>{{ $mechanic->name }} (Open: {{ $mechanic->open_tasks_count ?? 0 }})</option>
                                         @endforeach
                                     </select>
                                     <x-input-error class="mt-2" :messages="$errors->get('assigned_mechanic_id')" />
@@ -519,6 +519,8 @@
         </div>
     </div>
 </x-app-layout>
+
+
 
 
 

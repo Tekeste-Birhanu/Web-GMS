@@ -239,11 +239,22 @@ class ServiceRequestController extends Controller
 
         $mechanics = collect();
         if (in_array($user->role, ['receptionist', 'chief_mechanic', 'admin'], true)) {
+            $openStatuses = ['assigned', 'in_progress', 'pending_approval', 'changes_required', 'approved'];
+
             $mechanics = User::query()
                 ->whereIn('role', ['mechanic', 'chief_mechanic'])
                 ->where('is_active', true)
+                ->select(['id', 'name', 'phone'])
+                ->selectSub(
+                    ServiceRequest::query()
+                        ->selectRaw('count(*)')
+                        ->whereColumn('assigned_mechanic_id', 'users.id')
+                        ->whereIn('status', $openStatuses),
+                    'open_tasks_count'
+                )
+                ->orderBy('open_tasks_count')
                 ->orderBy('name')
-                ->get(['id', 'name', 'phone']);
+                ->get();
         }
 
         $partsForUsage = collect();
