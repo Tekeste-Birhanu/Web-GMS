@@ -63,6 +63,13 @@ class ServiceRequest extends Model
         return $this->belongsTo(User::class, 'assigned_mechanic_id');
     }
 
+
+    public function assignedMechanics(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'service_request_mechanics')
+            ->withPivot(['assigned_by', 'is_lead', 'assigned_at'])
+            ->withTimestamps();
+    }
     public function histories(): HasMany
     {
         return $this->hasMany(ServiceRequestHistory::class);

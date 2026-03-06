@@ -202,6 +202,10 @@ class UserManagementController extends Controller
 
         unset($validated['profile_photo']);
 
+        if (strcasecmp((string) $validated['email'], (string) $user->email) !== 0) {
+            $validated['email_verified_at'] = null;
+        }
+
         $user->update($validated);
 
         $this->auditLogger->log($request, 'user.updated', $user, [
@@ -256,4 +260,5 @@ class UserManagementController extends Controller
         return $normalized;
     }
 }
+
 

@@ -43,7 +43,7 @@ class ServiceRequestController extends Controller
         if ($user->role === 'customer') {
             $query->where('customer_id', $user->id);
         } elseif ($user->role === 'mechanic') {
-            $query->where('assigned_mechanic_id', $user->id);
+            $query->whereHas('assignedMechanics', fn ($q) => $q->where('users.id', $user->id));
         }
 
         if ($search !== '') {
@@ -234,6 +234,7 @@ class ServiceRequestController extends Controller
             'partRequests.handler',
             'invoice.issuer',
             'invoice.paymentReceiver',
+            'assignedMechanics',
             'feedback.customer',
         ]);
 
@@ -248,7 +249,8 @@ class ServiceRequestController extends Controller
                 ->selectSub(
                     ServiceRequest::query()
                         ->selectRaw('count(*)')
-                        ->whereColumn('assigned_mechanic_id', 'users.id')
+                        ->join('service_request_mechanics', 'service_request_mechanics.service_request_id', '=', 'service_requests.id')
+                        ->whereColumn('service_request_mechanics.user_id', 'users.id')
                         ->whereIn('status', $openStatuses),
                     'open_tasks_count'
                 )
@@ -260,7 +262,7 @@ class ServiceRequestController extends Controller
         $partsForUsage = collect();
         $partsForRequest = collect();
         $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
-            && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
+            && $serviceRequest->assignedMechanics->contains(fn (User $mechanic) => (int) $mechanic->id === (int) $user->id);
 
         if ($isAssignedMechanic && in_array($serviceRequest->status, ['in_progress', 'changes_required'], true)) {
             $partsForRequest = Part::query()
@@ -286,7 +288,7 @@ class ServiceRequestController extends Controller
         $user = $request->user();
 
         $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
-            && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
+            && $serviceRequest->assignedMechanics->contains(fn (User $mechanic) => (int) $mechanic->id === (int) $user->id);
 
         if (! $isAssignedMechanic) {
             abort(403);
@@ -405,27 +407,63 @@ class ServiceRequestController extends Controller
 
         $validated = $request->validate([
             'assigned_mechanic_id' => [
-                'required',
+                'nullable',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', ['mechanic', 'chief_mechanic'])->where('is_active', true)),
+            ],
+            'assigned_mechanic_ids' => ['nullable', 'array', 'min:1'],
+            'assigned_mechanic_ids.*' => [
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', ['mechanic', 'chief_mechanic'])->where('is_active', true)),
+            ],
+            'lead_mechanic_id' => [
+                'nullable',
                 Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', ['mechanic', 'chief_mechanic'])->where('is_active', true)),
             ],
         ]);
+
+        $teamIds = collect($validated['assigned_mechanic_ids'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values();
+
+        if ($teamIds->isEmpty() && ! empty($validated['assigned_mechanic_id'])) {
+            $teamIds = collect([(int) $validated['assigned_mechanic_id']]);
+        }
+
+        if ($teamIds->isEmpty()) {
+            throw ValidationException::withMessages([
+                'assigned_mechanic_ids' => 'Select at least one mechanic.',
+            ]);
+        }
+
+        $leadMechanicId = (int) ($validated['lead_mechanic_id'] ?? $validated['assigned_mechanic_id'] ?? 0);
+        if ($leadMechanicId <= 0) {
+            $leadMechanicId = (int) $teamIds->first();
+        }
+
+        if (! $teamIds->contains($leadMechanicId)) {
+            throw ValidationException::withMessages([
+                'lead_mechanic_id' => 'Lead mechanic must be included in the assigned team.',
+            ]);
+        }
 
         $previousStatus = $serviceRequest->status;
 
         if (! in_array($previousStatus, ['pending', 'vehicle_received', 'assigned'], true)) {
             return back()->withErrors([
-                'assigned_mechanic_id' => 'This request cannot be assigned at the current status.',
+                'assigned_mechanic_ids' => 'This request cannot be assigned at the current status.',
             ]);
         }
 
         if ($serviceRequest->source === 'online' && $previousStatus === 'pending') {
             return back()->withErrors([
-                'assigned_mechanic_id' => 'Notify the customer to bring the vehicle first.',
+                'assigned_mechanic_ids' => 'Notify the customer to bring the vehicle first.',
             ]);
         }
 
         $assignPayload = [
-            'assigned_mechanic_id' => $validated['assigned_mechanic_id'],
+            'assigned_mechanic_id' => $leadMechanicId,
             'status' => 'assigned',
             'assigned_at' => now(),
         ];
@@ -434,9 +472,27 @@ class ServiceRequestController extends Controller
             $assignPayload['dropped_off_at'] = now();
         }
 
-        $serviceRequest->update($assignPayload);
+        DB::transaction(function () use ($serviceRequest, $assignPayload, $teamIds, $leadMechanicId, $user): void {
+            $serviceRequest->update($assignPayload);
 
-        $mechanic = User::query()->findOrFail($validated['assigned_mechanic_id']);
+            $syncData = $teamIds->mapWithKeys(fn ($mechanicId) => [
+                $mechanicId => [
+                    'assigned_by' => $user->id,
+                    'is_lead' => (int) $mechanicId === (int) $leadMechanicId,
+                    'assigned_at' => now(),
+                ],
+            ])->all();
+
+            $serviceRequest->assignedMechanics()->sync($syncData);
+        });
+
+        $teamMembers = User::query()
+            ->whereIn('id', $teamIds->all())
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $leadMechanic = $teamMembers->firstWhere('id', $leadMechanicId);
+        $teamNames = $teamMembers->pluck('name')->implode(', ');
 
         $this->addHistory(
             $serviceRequest->id,
@@ -444,20 +500,20 @@ class ServiceRequestController extends Controller
             'assigned',
             $previousStatus,
             'assigned',
-            'Request assigned to '.$mechanic->name
+            'Assigned team: '.$teamNames.' | Lead: '.($leadMechanic?->name ?? 'Unknown')
         );
 
-        Notification::send($mechanic, new ServiceRequestUpdatedNotification(
+        Notification::send($teamMembers, new ServiceRequestUpdatedNotification(
             $serviceRequest->id,
             'New Assigned Job',
-            'You have been assigned request #'.$serviceRequest->id.'.'
+            'You have been assigned to request #'.$serviceRequest->id.'. Lead: '.($leadMechanic?->name ?? 'Not set').'.'
         ));
 
         if ($user->role === 'receptionist') {
             $this->notifyRoleUsers(
                 ['chief_mechanic'],
-                'Request Forwarded to Mechanic',
-                'Request #'.$serviceRequest->id.' was assigned to '.$mechanic->name.'.',
+                'Request Forwarded to Team',
+                'Request #'.$serviceRequest->id.' assigned. Lead: '.($leadMechanic?->name ?? 'Not set').'.',
                 $serviceRequest,
                 [$user->id]
             );
@@ -468,21 +524,23 @@ class ServiceRequestController extends Controller
                 'forwarded',
                 $previousStatus,
                 'assigned',
-                'Forwarded to chief mechanic and assigned mechanic ('.$mechanic->name.')'
+                'Forwarded to chief mechanic and assigned team'
             );
         }
 
         Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
             $serviceRequest->id,
             'Request Assigned',
-            'Your request #'.$serviceRequest->id.' has been assigned to a mechanic.'
+            'Your request #'.$serviceRequest->id.' has been assigned. Lead mechanic: '.($leadMechanic?->name ?? 'Not set').'.'
         ));
 
         $this->auditLogger->log($request, 'service_request.assigned', $serviceRequest, [
             'from_status' => $previousStatus,
             'to_status' => 'assigned',
-            'assigned_mechanic_id' => $mechanic->id,
-            'assigned_mechanic_name' => $mechanic->name,
+            'lead_mechanic_id' => $leadMechanicId,
+            'lead_mechanic_name' => $leadMechanic?->name,
+            'assigned_mechanic_ids' => $teamIds->all(),
+            'assigned_mechanic_names' => $teamMembers->pluck('name')->values()->all(),
         ]);
 
         return back()->with('status', 'request-assigned');
@@ -513,16 +571,18 @@ class ServiceRequestController extends Controller
         }
 
         $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
+            && $serviceRequest->assignedMechanics()->where('users.id', $user->id)->exists();
+        $isLeadMechanic = $isAssignedMechanic
             && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
         $isApprovalReviewer = $user->role === 'receptionist';
 
         $allowed = false;
 
-        if ($isAssignedMechanic && $targetStatus === 'in_progress' && in_array($currentStatus, ['assigned', 'changes_required'], true)) {
+        if ($isLeadMechanic && $targetStatus === 'in_progress' && in_array($currentStatus, ['assigned', 'changes_required'], true)) {
             $allowed = true;
         }
 
-        if ($isAssignedMechanic && $targetStatus === 'pending_approval' && $currentStatus === 'in_progress') {
+        if ($isLeadMechanic && $targetStatus === 'pending_approval' && $currentStatus === 'in_progress') {
             $allowed = true;
         }
 
@@ -873,7 +933,7 @@ class ServiceRequestController extends Controller
     }
     private function notifyStatusChange(ServiceRequest $serviceRequest, string $fromStatus, string $toStatus): void
     {
-        $serviceRequest->loadMissing(['customer', 'mechanic']);
+        $serviceRequest->loadMissing(['customer', 'mechanic', 'assignedMechanics']);
 
         if ($toStatus === 'changes_required') {
             $chiefs = User::query()
@@ -882,8 +942,8 @@ class ServiceRequestController extends Controller
                 ->get();
 
             $recipients = $chiefs;
-            if ($serviceRequest->mechanic) {
-                $recipients->push($serviceRequest->mechanic);
+            if ($serviceRequest->assignedMechanics->isNotEmpty()) {
+                $recipients = $recipients->merge($serviceRequest->assignedMechanics);
             }
 
             Notification::send($recipients->unique('id'), new ServiceRequestUpdatedNotification(
@@ -959,8 +1019,8 @@ class ServiceRequestController extends Controller
             ->where('is_active', true)
             ->get();
 
-        if ($serviceRequest->mechanic) {
-            $staffRecipients->push($serviceRequest->mechanic);
+        if ($serviceRequest->assignedMechanics->isNotEmpty()) {
+            $staffRecipients = $staffRecipients->merge($serviceRequest->assignedMechanics);
         }
 
         Notification::send($staffRecipients->unique('id'), new ServiceRequestUpdatedNotification(
@@ -980,7 +1040,7 @@ class ServiceRequestController extends Controller
         }
 
         if ($user->role === 'mechanic') {
-            return (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
+            return $serviceRequest->assignedMechanics()->where('users.id', $user->id)->exists();
         }
 
         return false;
@@ -1005,6 +1065,9 @@ class ServiceRequestController extends Controller
         return $normalized;
     }
 }
+
+
+
 
 
 

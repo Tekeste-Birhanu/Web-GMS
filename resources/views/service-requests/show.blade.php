@@ -56,19 +56,31 @@
                 ];
 
                 $statusOptions = [];
-                $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true) && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
+                $assignedTeamIds = $serviceRequest->assignedMechanics
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->values();
+
+                if ($assignedTeamIds->isEmpty() && ! empty($serviceRequest->assigned_mechanic_id)) {
+                    $assignedTeamIds = collect([(int) $serviceRequest->assigned_mechanic_id]);
+                }
+
+                $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
+                    && $assignedTeamIds->contains((int) $user->id);
+                $isLeadMechanic = $isAssignedMechanic
+                    && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
                 // Receptionist is the final approval reviewer.
                 $isApprovalReviewer = $user->role === 'receptionist';
 
-                if ($isAssignedMechanic && $serviceRequest->status === 'assigned') {
+                if ($isLeadMechanic && $serviceRequest->status === 'assigned') {
                     $statusOptions['in_progress'] = 'In Progress';
                 }
 
-                if ($isAssignedMechanic && $serviceRequest->status === 'in_progress') {
+                if ($isLeadMechanic && $serviceRequest->status === 'in_progress') {
                     $statusOptions['pending_approval'] = 'Submit for Approval';
                 }
 
-                if ($isAssignedMechanic && $serviceRequest->status === 'changes_required') {
+                if ($isLeadMechanic && $serviceRequest->status === 'changes_required') {
                     $statusOptions['in_progress'] = 'Resume Repair';
                 }
 
@@ -92,8 +104,8 @@
                 $hasAssignment = ! empty($serviceRequest->assigned_mechanic_id) || $serviceRequest->status === 'assigned';
                 $assignHeading = $hasAssignment ? 'Re-Assign Mechanic' : 'Assign Mechanic';
                 $assignDescription = $hasAssignment
-                    ? 'Re-assign this request to the mechanic who should handle it.'
-                    : 'Assign this request to an active mechanic.';
+                    ? 'Re-assign this request to a mechanic team and choose a lead mechanic.'
+                    : 'Assign this request to one or more active mechanics and choose a lead.';
                 $assignButtonText = $hasAssignment ? 'Re-Assign' : 'Assign';
 
                 $statusActionHeading = $isApprovalReviewer && $serviceRequest->status === 'pending_approval' ? 'Approval Decision' : 'Update Status';
@@ -121,8 +133,11 @@
                                 <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClasses[$serviceRequest->status] ?? 'bg-gray-100 text-gray-700' }}">{{ \Illuminate\Support\Str::headline($serviceRequest->status) }}</span>
                             </div>
                             <div>
-                                <p class="text-xs uppercase text-gray-500">Mechanic</p>
+                                <p class="text-xs uppercase text-gray-500">Lead Mechanic</p>
                                 <p class="font-semibold">{{ $serviceRequest->mechanic?->name ?? '-' }}</p>
+                                @if ($serviceRequest->assignedMechanics->isNotEmpty())
+                                    <p class="mt-1 text-xs text-gray-600">Team: {{ $serviceRequest->assignedMechanics->sortBy('name')->pluck('name')->implode(', ') }}</p>
+                                @endif
                             </div>
                             <div>
                                 <p class="text-xs uppercase text-gray-500">Source</p>
@@ -336,17 +351,41 @@
                                 <form method="POST" action="{{ route('service-requests.assign', $serviceRequest) }}" class="mt-4 space-y-3">
                                     @csrf
                                     @method('PATCH')
-                                    <select name="assigned_mechanic_id" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
-                                        <option value="">Select mechanic</option>
-                                        @foreach ($mechanics as $mechanic)
-                                            <option value="{{ $mechanic->id }}" @selected(old('assigned_mechanic_id', $serviceRequest->assigned_mechanic_id) == $mechanic->id)>{{ $mechanic->name }} (Open: {{ $mechanic->open_tasks_count ?? 0 }})</option>
-                                        @endforeach
-                                    </select>
-                                    <x-input-error class="mt-2" :messages="$errors->get('assigned_mechanic_id')" />
+                                    @php
+                                        $selectedTeamIds = collect(old('assigned_mechanic_ids', $assignedTeamIds->all()))
+                                            ->map(fn ($id) => (int) $id)
+                                            ->filter(fn ($id) => $id > 0)
+                                            ->unique()
+                                            ->values();
+                                        $selectedLeadId = (int) old('lead_mechanic_id', $serviceRequest->assigned_mechanic_id ?? ($selectedTeamIds->first() ?? 0));
+                                    @endphp
+                                    <div x-data="{
+                                        selectedTeamIds: @js($selectedTeamIds->map(fn ($id) => (string) $id)->values()->all()),
+                                        leadId: '{{ $selectedLeadId > 0 ? (string) $selectedLeadId : '' }}'
+                                    }" class="space-y-3">
+                                        <label class="mb-1 block text-xs text-gray-500">Assign Team</label>
+                                        <div class="space-y-2 rounded-md border border-gray-200 p-3">
+                                            @forelse ($mechanics as $mechanic)
+                                                <label class="flex items-center justify-between gap-3 rounded-md border border-gray-100 px-3 py-2">
+                                                    <span class="flex items-center gap-3">
+                                                        <input type="checkbox" name="assigned_mechanic_ids[]" value="{{ $mechanic->id }}" x-model="selectedTeamIds" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                                        <span class="text-sm text-gray-800">{{ $mechanic->name }} <span class="text-xs text-gray-500">(Open: {{ $mechanic->open_tasks_count ?? 0 }})</span></span>
+                                                    </span>
+                                                    <span x-show="selectedTeamIds.length > 1 && selectedTeamIds.includes('{{ $mechanic->id }}')" class="flex items-center gap-2 text-xs text-gray-600">
+                                                        <input type="radio" name="lead_mechanic_id" value="{{ $mechanic->id }}" x-model="leadId" x-bind:required="selectedTeamIds.length > 1" class="border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                                        Lead
+                                                    </span>
+                                                </label>
+                                            @empty
+                                                <p class="text-xs text-amber-700">No active mechanics available. Ask admin to activate/add mechanic users.</p>
+                                            @endforelse
+                                        </div>
+                                        <input type="hidden" name="lead_mechanic_id" x-show="selectedTeamIds.length === 1" x-bind:value="selectedTeamIds.length === 1 ? selectedTeamIds[0] : ''">
+                                        <x-input-error class="mt-2" :messages="$errors->get('assigned_mechanic_ids')" />
+                                        <x-input-error class="mt-2" :messages="$errors->get('lead_mechanic_id')" />
+                                        <p class="text-xs text-gray-500">Lead selection is required only when assigning 2 or more mechanics.</p>
+                                    </div>
 
-                                    @if ($mechanics->isEmpty())
-                                        <p class="text-xs text-amber-700">No active mechanics available. Ask admin to activate/add mechanic users.</p>
-                                    @endif
 
                                     <x-primary-button class="w-full justify-center" :disabled="$mechanics->isEmpty()">{{ $assignButtonText }}</x-primary-button>
                                 </form>
@@ -519,6 +558,7 @@
         </div>
     </div>
 </x-app-layout>
+
 
 
 

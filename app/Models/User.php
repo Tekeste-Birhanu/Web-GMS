@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -66,10 +67,18 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(PartRequest::class, 'handled_by');
     }
+    public function assignedServiceRequests(): BelongsToMany
+    {
+        return $this->belongsToMany(ServiceRequest::class, 'service_request_mechanics')
+            ->withPivot(['assigned_by', 'is_lead', 'assigned_at'])
+            ->withTimestamps();
+    }
     public function serviceRequestFeedback(): HasMany
     {
         return $this->hasMany(ServiceRequestFeedback::class, 'customer_id');
     }
 
 }
+
+
 
