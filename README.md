@@ -1,59 +1,115 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Web-Based Garage Management System (Web-GMS)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Final Year Project for the Department of Information Systems.
 
-## About Laravel
+## Project Summary
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Web-GMS is a single-branch garage operations platform built with Laravel 12. It digitizes customer intake, service request workflows, mechanic assignment, parts issuance, invoicing, receipts, reports, and audit trails.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Core Modules
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Authentication and profile management
+- Email verification with OTP for newly registered customers
+- Role-based dashboards and permissions
+- Service request lifecycle and status history
+- Multi-mechanic assignment and lead mechanic support
+- Inventory control and part request handoff
+- Invoice issuing, payment recording, and receipt generation
+- Reporting and audit logs
+- In-app notifications
 
-## Learning Laravel
+## Roles and Access
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+- `admin`: user management, reports, audit logs, notifications, paid receipts
+- `receptionist`: request intake, assignment, approvals queue, invoice issue/pay
+- `chief_mechanic`: request oversight, assignment, status updates, part workflows
+- `mechanic`: assigned jobs, progress updates, part requests, receipt access for assigned jobs
+- `inventory_manager`: parts catalog, stock movements, issue/deny part requests
+- `customer`: registration, vehicles, service request creation, tracking, feedback, receipt view
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Current Implementation Status
 
-## Laravel Sponsors
+Implemented:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- OTP email verification for new customer registration
+- Manual payment recording by receptionist (`cash`, `bank_transfer`, `mobile_money`, `other`)
+- In-app notifications and email notifications (verification and selected workflow events)
+- Daily admin summary command via scheduler
 
-### Premium Partners
+Not implemented in current code:
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+- Chapa payment gateway integration
+- SMS gateway integration
+- Offline-first sync mode
+- Multi-branch coordination
 
-## Contributing
+## Tech Stack
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- PHP 8.2+
+- Laravel 12
+- MySQL 8+
+- Blade + Tailwind CSS + Alpine.js
+- PHPUnit for automated testing
 
-## Code of Conduct
+## Quick Start
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+1. Clone repository and install dependencies:
 
-## Security Vulnerabilities
+```bash
+composer install
+npm install
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+2. Configure environment:
 
-## License
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+3. Set database and mail values in `.env`, then migrate and seed:
+
+```bash
+php artisan migrate --seed
+```
+
+4. Run the app:
+
+```bash
+php artisan serve
+php artisan queue:listen --tries=1 --timeout=0
+npm run dev
+```
+
+Optional (one command local startup):
+
+```bash
+composer run dev
+```
+
+## Testing
+
+Run all tests:
+
+```bash
+php artisan test
+```
+
+Reference: as of March 6, 2026, the suite passes with `64` tests.
+
+## Default Admin Seeder
+
+Admin seed values are read from environment variables:
+
+- `ADMIN_NAME`
+- `ADMIN_EMAIL`
+- `ADMIN_PHONE`
+- `ADMIN_PASSWORD`
+
+These are defined in `.env.example` and can be changed before running `php artisan migrate --seed`.
+
+## Additional Documentation
+
+- [Setup and Deployment](docs/SETUP.md)
+- [Implementation Status and Gaps](docs/IMPLEMENTATION_STATUS.md)
+- [Final Submission Checklist](docs/SUBMISSION_CHECKLIST.md)
