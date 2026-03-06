@@ -6,6 +6,8 @@ use App\Models\Part;
 use App\Models\PartRequest;
 use App\Models\PartStockMovement;
 use App\Models\ServiceRequestHistory;
+use App\Models\User;
+use App\Notifications\LowStockPartNotification;
 use App\Notifications\ServiceRequestUpdatedNotification;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
@@ -151,6 +153,15 @@ class InventoryController extends Controller
             'quantity_on_hand' => $part->quantity_on_hand,
         ]);
 
+        $this->notifyLowStockTransition(
+            part: $part,
+            beforeQuantity: 0,
+            beforeReorderLevel: (int) $part->reorder_level,
+            beforeActive: false,
+            request: $request,
+            trigger: 'part.created',
+        );
+
         return redirect()->route('inventory.index')->with('status', 'part-created');
     }
 
@@ -205,6 +216,15 @@ class InventoryController extends Controller
                 'is_active' => $part->is_active,
             ],
         ]);
+
+        $this->notifyLowStockTransition(
+            part: $part,
+            beforeQuantity: (int) $before['quantity_on_hand'],
+            beforeReorderLevel: (int) $before['reorder_level'],
+            beforeActive: (bool) $before['is_active'],
+            request: $request,
+            trigger: 'part.updated',
+        );
 
         return redirect()->route('inventory.index')->with('status', 'part-updated');
     }
@@ -323,6 +343,15 @@ class InventoryController extends Controller
                 'Inventory issued '.$quantityIssued.' '.$part->unit.' of '.$part->name
                     .' to '.$receiverName.' for request #'.$lockedRequest->service_request_id.'.'
             ));
+
+            $this->notifyLowStockTransition(
+                part: $part,
+                beforeQuantity: $quantityBefore,
+                beforeReorderLevel: (int) $part->reorder_level,
+                beforeActive: (bool) $part->is_active,
+                request: $request,
+                trigger: 'part_request.issued',
+            );
         });
 
         $partRequest->refresh();
@@ -448,6 +477,53 @@ class InventoryController extends Controller
             'reason' => $reason,
             'meta' => $meta !== [] ? $meta : null,
         ]);
+    }
+
+    private function notifyLowStockTransition(
+        Part $part,
+        int $beforeQuantity,
+        int $beforeReorderLevel,
+        bool $beforeActive,
+        Request $request,
+        string $trigger,
+    ): void {
+        $wasLow = $this->isLowStock($beforeQuantity, $beforeReorderLevel, $beforeActive);
+        $isLow = $this->isLowStock((int) $part->quantity_on_hand, (int) $part->reorder_level, (bool) $part->is_active);
+
+        if (! $isLow || $wasLow) {
+            return;
+        }
+
+        $recipients = User::query()
+            ->where('role', 'inventory_manager')
+            ->where('is_active', true)
+            ->get();
+
+        if ($recipients->isEmpty()) {
+            return;
+        }
+
+        Notification::send($recipients, new LowStockPartNotification(
+            partId: (int) $part->id,
+            partName: (string) $part->name,
+            sku: (string) $part->sku,
+            unit: (string) $part->unit,
+            quantityOnHand: (int) $part->quantity_on_hand,
+            reorderLevel: (int) $part->reorder_level,
+        ));
+
+        $this->auditLogger->log($request, 'part.low_stock_alerted', $part, [
+            'trigger' => $trigger,
+            'quantity_on_hand' => (int) $part->quantity_on_hand,
+            'reorder_level' => (int) $part->reorder_level,
+            'notified_role' => 'inventory_manager',
+            'notified_count' => $recipients->count(),
+        ]);
+    }
+
+    private function isLowStock(int $quantityOnHand, int $reorderLevel, bool $isActive): bool
+    {
+        return $isActive && $quantityOnHand <= $reorderLevel;
     }
 }
 

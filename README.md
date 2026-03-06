@@ -34,6 +34,7 @@ Implemented:
 - OTP email verification for new customer registration
 - Manual payment recording by receptionist (`cash`, `bank_transfer`, `mobile_money`, `other`)
 - In-app notifications and email notifications (verification and selected workflow events)
+- In-app low-stock alerts for inventory managers
 - Daily admin summary command via scheduler
 
 Not implemented in current code:

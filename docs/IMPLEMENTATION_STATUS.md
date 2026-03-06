@@ -14,6 +14,7 @@ This file aligns report claims with current code implementation.
 - Paid receipt generation and controlled access
 - Admin reports and audit logs
 - In-app notifications and selected email notifications
+- In-app low-stock alerts for inventory managers
 
 ## Partially Implemented
 
