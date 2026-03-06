@@ -23,6 +23,8 @@ class Invoice extends Model
         'paid_at',
         'payment_method',
         'payment_reference',
+        'receipt_number',
+        'receipt_issued_at',
         'notes',
     ];
 

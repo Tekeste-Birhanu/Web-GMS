@@ -67,6 +67,19 @@ class InventoryController extends Controller
             ->limit(20)
             ->get();
 
+        $awaitingReceiptPartRequests = PartRequest::query()
+            ->with([
+                'serviceRequest:id,customer_id,vehicle_plate,vehicle_model',
+                'serviceRequest.customer:id,name',
+                'part:id,name,sku,unit',
+                'requester:id,name',
+                'handler:id,name',
+            ])
+            ->where('status', 'issued')
+            ->latest('handled_at')
+            ->limit(20)
+            ->get();
+
         $lowStockCount = Part::query()
             ->where('is_active', true)
             ->whereColumn('quantity_on_hand', '<=', 'reorder_level')
@@ -82,6 +95,7 @@ class InventoryController extends Controller
             'search' => $search,
             'stockFilter' => $stockFilter,
             'pendingPartRequests' => $pendingPartRequests,
+            'awaitingReceiptPartRequests' => $awaitingReceiptPartRequests,
             'lowStockCount' => $lowStockCount,
             'outOfStockCount' => $outOfStockCount,
         ]);

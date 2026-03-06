@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ServiceRequests;
 
+use App\Models\Part;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -374,6 +375,12 @@ class ServiceRequestFlowTest extends TestCase
             ])
             ->assertSessionHasNoErrors();
 
+        $paidInvoice = $serviceRequest->fresh()->invoice;
+        $this->assertNotNull($paidInvoice);
+        $this->assertSame('paid', $paidInvoice->status);
+        $this->assertNotNull($paidInvoice->receipt_number);
+        $this->assertNotNull($paidInvoice->receipt_issued_at);
+
         $this
             ->actingAs($receptionist)
             ->patch(route('service-requests.update-status', $serviceRequest), [
@@ -448,6 +455,126 @@ class ServiceRequestFlowTest extends TestCase
             ->actingAs($customerB)
             ->get(route('service-requests.show', $serviceRequest))
             ->assertForbidden();
+    }
+
+    public function test_part_stock_is_adjusted_by_delta_on_pending_approval_resubmission(): void
+    {
+        $receptionist = User::factory()->create(['role' => 'receptionist']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $mechanic = User::factory()->create(['role' => 'mechanic']);
+
+        $part = Part::query()->create([
+            'name' => 'Oil Filter',
+            'category' => 'Engine',
+            'sku' => 'ENG-10001',
+            'unit' => 'pcs',
+            'quantity_on_hand' => 10,
+            'reorder_level' => 2,
+            'unit_cost' => 120,
+            'is_active' => true,
+        ]);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $receptionist->id,
+            'source' => 'walk_in',
+            'status' => 'pending',
+            'vehicle_plate' => 'DELTA-01',
+            'vehicle_model' => 'Corolla',
+            'issue_description' => 'Routine service',
+        ]);
+
+        $this
+            ->actingAs($receptionist)
+            ->patch(route('service-requests.assign', $serviceRequest), [
+                'assigned_mechanic_id' => $mechanic->id,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this
+            ->actingAs($mechanic)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'in_progress',
+                'note' => 'Work started',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this
+            ->actingAs($mechanic)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'pending_approval',
+                'note' => 'Initial submission',
+                'part_usages' => [
+                    ['part_id' => $part->id, 'quantity' => 2],
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(8, $part->fresh()->quantity_on_hand);
+
+        $this
+            ->actingAs($receptionist)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'changes_required',
+                'note' => 'Please revise diagnosis note',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this
+            ->actingAs($mechanic)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'in_progress',
+                'note' => 'Resuming work',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this
+            ->actingAs($mechanic)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'pending_approval',
+                'note' => 'Resubmitted with same parts',
+                'part_usages' => [
+                    ['part_id' => $part->id, 'quantity' => 2],
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(8, $part->fresh()->quantity_on_hand);
+
+        $this
+            ->actingAs($receptionist)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'changes_required',
+                'note' => 'Reduce part quantity to actual usage',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this
+            ->actingAs($mechanic)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'in_progress',
+                'note' => 'Applying requested change',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this
+            ->actingAs($mechanic)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'pending_approval',
+                'note' => 'Resubmitted with corrected quantity',
+                'part_usages' => [
+                    ['part_id' => $part->id, 'quantity' => 1],
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(9, $part->fresh()->quantity_on_hand);
+
+        $this->assertDatabaseHas('part_service_request', [
+            'service_request_id' => $serviceRequest->id,
+            'part_id' => $part->id,
+            'quantity_used' => 1,
+        ]);
     }
 }
 

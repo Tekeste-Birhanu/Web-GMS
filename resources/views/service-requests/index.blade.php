@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex items-center justify-between gap-3">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Service Requests</h2>
-            @if (in_array(auth()->user()->role, ['customer', 'admin', 'receptionist'], true))
+            @if (in_array(auth()->user()->role, ['customer', 'receptionist', 'chief_mechanic'], true))
                 <a href="{{ route('service-requests.create') }}" class="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">New Request</a>
             @endif
         </div>

@@ -65,7 +65,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     });
 
-    Route::middleware('role:customer,receptionist')->group(function () {
+    Route::middleware('role:customer,receptionist,chief_mechanic')->group(function () {
         Route::get('/service-requests/create', [ServiceRequestController::class, 'create'])->name('service-requests.create');
         Route::post('/service-requests', [ServiceRequestController::class, 'store'])->name('service-requests.store');
     });
@@ -75,7 +75,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/service-requests/{serviceRequest}', [ServiceRequestController::class, 'show'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.show');
+    });
 
+    Route::middleware('role:customer,receptionist,chief_mechanic,mechanic,admin')->group(function () {
         Route::get('/receipts/{invoice}', [InvoiceController::class, 'showReceipt'])
             ->whereNumber('invoice')
             ->name('receipts.show');
@@ -98,10 +100,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.assign');
-
-        Route::post('/service-requests/{serviceRequest}/invoice', [InvoiceController::class, 'issue'])
-            ->whereNumber('serviceRequest')
-            ->name('service-requests.invoice.issue');
     });
 
     Route::middleware('role:inventory_manager')->prefix('inventory')->name('inventory.')->group(function () {
@@ -123,6 +121,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::middleware('role:receptionist')->group(function () {
+        Route::post('/service-requests/{serviceRequest}/invoice', [InvoiceController::class, 'issue'])
+            ->whereNumber('serviceRequest')
+            ->name('service-requests.invoice.issue');
+
         Route::patch('/service-requests/{serviceRequest}/invoice/pay', [InvoiceController::class, 'markPaid'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.invoice.pay');
