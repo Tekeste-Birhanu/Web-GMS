@@ -135,6 +135,48 @@
             </div>
 
             <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
+                <div class="border-b border-gray-200 px-6 py-4">
+                    <h3 class="font-semibold text-gray-800">Issued Awaiting Mechanic Receipt</h3>
+                    <p class="mt-1 text-xs text-gray-500">These parts already left the store. Waiting for the requesting mechanic to confirm receipt.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Request</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Part</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Issued Qty</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Issued To</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Issued By</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Issued At</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 bg-white">
+                            @forelse ($awaitingReceiptPartRequests as $partRequest)
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-4 py-3 text-sm text-gray-700">
+                                        <span class="font-semibold text-gray-900">#{{ $partRequest->service_request_id }}</span>
+                                        <p class="mt-1 text-xs text-gray-500">{{ $partRequest->serviceRequest?->customer?->name }} - {{ $partRequest->serviceRequest?->vehicle_plate }}</p>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-gray-700">
+                                        <p class="font-semibold text-gray-900">{{ $partRequest->part?->name }}</p>
+                                        <p class="text-xs text-gray-500">{{ $partRequest->part?->sku }}</p>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-gray-700">{{ $partRequest->quantity_issued }} {{ $partRequest->part?->unit }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-700">{{ $partRequest->requester?->name }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-700">{{ $partRequest->handler?->name ?? '-' }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-700">{{ $partRequest->handled_at?->format('Y-m-d H:i') ?? '-' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="px-4 py-8 text-center text-sm text-gray-500">No issued part handoffs are waiting for mechanic confirmation.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="bg-white shadow-sm sm:rounded-lg overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
@@ -205,6 +247,7 @@
         </div>
     </div>
 </x-app-layout>
+
 
 
 

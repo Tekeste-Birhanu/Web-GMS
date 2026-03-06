@@ -15,13 +15,16 @@ class PartRequest extends Model
         'part_id',
         'requested_by',
         'handled_by',
+        'received_by',
         'quantity_requested',
         'quantity_issued',
         'status',
         'note',
         'decision_note',
+        'receipt_note',
         'requested_at',
         'handled_at',
+        'received_at',
     ];
 
     protected function casts(): array
@@ -31,6 +34,7 @@ class PartRequest extends Model
             'quantity_issued' => 'integer',
             'requested_at' => 'datetime',
             'handled_at' => 'datetime',
+            'received_at' => 'datetime',
         ];
     }
 
@@ -52,5 +56,10 @@ class PartRequest extends Model
     public function handler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handled_by');
+    }
+
+    public function receiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
     }
 }

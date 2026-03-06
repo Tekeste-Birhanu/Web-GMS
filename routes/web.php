@@ -65,12 +65,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     });
 
-    Route::middleware('role:customer,admin,receptionist')->group(function () {
+    Route::middleware('role:customer,receptionist')->group(function () {
         Route::get('/service-requests/create', [ServiceRequestController::class, 'create'])->name('service-requests.create');
         Route::post('/service-requests', [ServiceRequestController::class, 'store'])->name('service-requests.store');
     });
 
-    Route::middleware('role:customer,admin,receptionist,chief_mechanic,mechanic')->group(function () {
+    Route::middleware('role:customer,receptionist,chief_mechanic,mechanic')->group(function () {
         Route::get('/service-requests', [ServiceRequestController::class, 'index'])->name('service-requests.index');
         Route::get('/service-requests/{serviceRequest}', [ServiceRequestController::class, 'show'])
             ->whereNumber('serviceRequest')
@@ -85,13 +85,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/service-requests/{serviceRequest}/part-requests', [ServiceRequestController::class, 'requestPart'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.part-requests.store');
+        Route::patch('/part-requests/{partRequest}/receive', [ServiceRequestController::class, 'receivePartRequest'])
+            ->whereNumber('partRequest')
+            ->name('service-requests.part-requests.receive');
     });
 
     Route::middleware('role:receptionist')->group(function () {
         Route::get('/approvals', [ApprovalController::class, 'index'])->name('approvals.index');
     });
 
-    Route::middleware('role:admin,receptionist,chief_mechanic')->group(function () {
+    Route::middleware('role:receptionist,chief_mechanic')->group(function () {
         Route::patch('/service-requests/{serviceRequest}/assign', [ServiceRequestController::class, 'assign'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.assign');
@@ -113,13 +116,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/part-requests/{partRequest}/deny', [InventoryController::class, 'denyPartRequest'])->name('part-requests.deny');
     });
 
-    Route::middleware('role:admin,receptionist,chief_mechanic,mechanic')->group(function () {
+    Route::middleware('role:receptionist,chief_mechanic,mechanic')->group(function () {
         Route::patch('/service-requests/{serviceRequest}/status', [ServiceRequestController::class, 'updateStatus'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.update-status');
     });
 
-    Route::middleware('role:admin,receptionist')->group(function () {
+    Route::middleware('role:receptionist')->group(function () {
         Route::patch('/service-requests/{serviceRequest}/invoice/pay', [InvoiceController::class, 'markPaid'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.invoice.pay');
@@ -127,6 +130,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
 
 
 

@@ -233,6 +233,8 @@ class InventoryController extends Controller
 
             $part = Part::query()->lockForUpdate()->findOrFail($lockedRequest->part_id);
             $quantityIssued = (int) $validated['quantity_issued'];
+            $issuer = $request->user();
+            $issuedAt = now();
 
             if (! $part->is_active) {
                 throw ValidationException::withMessages([
@@ -253,10 +255,15 @@ class InventoryController extends Controller
             $lockedRequest->update([
                 'status' => 'issued',
                 'quantity_issued' => $quantityIssued,
-                'handled_by' => $request->user()->id,
-                'handled_at' => now(),
+                'handled_by' => $issuer->id,
+                'handled_at' => $issuedAt,
                 'decision_note' => $validated['decision_note'] ?? null,
             ]);
+
+            $lockedRequest->loadMissing(['requester', 'serviceRequest.assignedMechanics', 'serviceRequest.mechanic']);
+
+            $receiverName = $lockedRequest->requester?->name ?? 'Assigned mechanic';
+            $issuerName = $issuer->name;
 
             $this->recordStockMovement(
                 part: $part,
@@ -269,39 +276,54 @@ class InventoryController extends Controller
                 reason: 'Issued from inventory to mechanic request',
                 meta: [
                     'quantity_issued' => $quantityIssued,
+                    'issued_by_user_id' => $issuer->id,
+                    'issued_by_name' => $issuerName,
+                    'issued_to_user_id' => (int) $lockedRequest->requested_by,
+                    'issued_to_name' => $receiverName,
+                    'issued_at' => $issuedAt->toDateTimeString(),
                 ],
             );
 
             ServiceRequestHistory::create([
                 'service_request_id' => $lockedRequest->service_request_id,
-                'user_id' => $request->user()->id,
+                'user_id' => $issuer->id,
                 'action' => 'part-issued',
                 'from_status' => null,
                 'to_status' => null,
-                'note' => 'Issued '.$quantityIssued.' '.$part->unit.' of '.$part->name.($validated['decision_note'] ? "\n".$validated['decision_note'] : ''),
+                'note' => 'Inventory issued '.$quantityIssued.' '.$part->unit.' of '.$part->name
+                    .' to '.$receiverName
+                    .' (issued by '.$issuerName.' at '.$issuedAt->format('Y-m-d H:i').')'
+                    .($validated['decision_note'] ? "\n".$validated['decision_note'] : ''),
             ]);
 
-            $lockedRequest->loadMissing(['serviceRequest', 'requester', 'serviceRequest.mechanic']);
-
             $recipients = collect([$lockedRequest->requester]);
-            if ($lockedRequest->serviceRequest?->mechanic && $lockedRequest->serviceRequest->mechanic->id !== $lockedRequest->requested_by) {
+            if ($lockedRequest->serviceRequest?->assignedMechanics?->isNotEmpty()) {
+                $recipients = $recipients->merge($lockedRequest->serviceRequest->assignedMechanics);
+            } elseif ($lockedRequest->serviceRequest?->mechanic && $lockedRequest->serviceRequest->mechanic->id !== $lockedRequest->requested_by) {
                 $recipients->push($lockedRequest->serviceRequest->mechanic);
             }
 
             Notification::send($recipients->filter()->unique('id'), new ServiceRequestUpdatedNotification(
                 $lockedRequest->service_request_id,
                 'Part Issued from Inventory',
-                'Inventory issued '.$quantityIssued.' '.$part->unit.' of '.$part->name.' for request #'.$lockedRequest->service_request_id.'.'
+                'Inventory issued '.$quantityIssued.' '.$part->unit.' of '.$part->name
+                    .' to '.$receiverName.' for request #'.$lockedRequest->service_request_id.'.'
             ));
         });
 
         $partRequest->refresh();
+        $partRequest->loadMissing(['requester', 'handler']);
 
         $this->auditLogger->log($request, 'part_request.issued', $partRequest, [
             'service_request_id' => $partRequest->service_request_id,
             'part_id' => $partRequest->part_id,
             'requested_quantity' => $partRequest->quantity_requested,
             'issued_quantity' => $partRequest->quantity_issued,
+            'issued_by_user_id' => $partRequest->handled_by,
+            'issued_by_name' => $partRequest->handler?->name,
+            'issued_to_user_id' => $partRequest->requested_by,
+            'issued_to_name' => $partRequest->requester?->name,
+            'issued_at' => optional($partRequest->handled_at)?->toDateTimeString(),
         ]);
 
         return back()->with('status', 'part-issued');
@@ -414,6 +436,10 @@ class InventoryController extends Controller
         ]);
     }
 }
+
+
+
+
 
 
 

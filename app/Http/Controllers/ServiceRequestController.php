@@ -232,6 +232,7 @@ class ServiceRequestController extends Controller
             'partRequests.part',
             'partRequests.requester',
             'partRequests.handler',
+            'partRequests.receiver',
             'invoice.issuer',
             'invoice.paymentReceiver',
             'assignedMechanics',
@@ -342,6 +343,85 @@ class ServiceRequestController extends Controller
         return back()->with('status', 'part-requested');
     }
 
+    public function receivePartRequest(Request $request, PartRequest $partRequest): RedirectResponse
+    {
+        $user = $request->user();
+
+        $partRequest->loadMissing([
+            'part',
+            'serviceRequest.assignedMechanics',
+            'requester',
+            'handler',
+        ]);
+
+        $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
+            && $partRequest->serviceRequest
+            && $partRequest->serviceRequest->assignedMechanics->contains(fn (User $mechanic) => (int) $mechanic->id === (int) $user->id);
+
+        if (! $isAssignedMechanic || (int) $partRequest->requested_by !== (int) $user->id) {
+            abort(403);
+        }
+
+        if ($partRequest->status !== 'issued') {
+            throw ValidationException::withMessages([
+                'part_request' => 'Only issued parts can be confirmed as received.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'receipt_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $receivedAt = now();
+
+        $partRequest->update([
+            'status' => 'received',
+            'received_by' => $user->id,
+            'received_at' => $receivedAt,
+            'receipt_note' => $validated['receipt_note'] ?? null,
+        ]);
+
+        $partName = $partRequest->part?->name ?? 'part';
+        $partUnit = $partRequest->part?->unit ?? 'unit';
+        $issuedBy = $partRequest->handler?->name ?? 'Inventory manager';
+
+        $historyNote = 'Mechanic received '
+            .$partRequest->quantity_issued.' '.$partUnit.' of '.$partName
+            .' from inventory (issued by '.$issuedBy.') at '.$receivedAt->format('Y-m-d H:i');
+
+        if (! empty($validated['receipt_note'])) {
+            $historyNote .= "
+".$validated['receipt_note'];
+        }
+
+        $this->addHistory(
+            $partRequest->service_request_id,
+            $user->id,
+            'part-received',
+            $partRequest->serviceRequest?->status,
+            $partRequest->serviceRequest?->status,
+            $historyNote
+        );
+
+        $this->notifyRoleUsers(
+            ['inventory_manager'],
+            'Part Receipt Confirmed',
+            $user->name.' confirmed receipt of '.$partRequest->quantity_issued.' '.$partUnit.' of '.$partName.' for request #'.$partRequest->service_request_id.'.',
+            $partRequest->serviceRequest
+        );
+
+        $this->auditLogger->log($request, 'part_request.received', $partRequest, [
+            'service_request_id' => $partRequest->service_request_id,
+            'part_id' => $partRequest->part_id,
+            'issued_quantity' => $partRequest->quantity_issued,
+            'received_by_user_id' => $user->id,
+            'received_by_name' => $user->name,
+            'received_at' => $receivedAt->toDateTimeString(),
+            'receipt_note' => $validated['receipt_note'] ?? null,
+        ]);
+
+        return back()->with('status', 'part-received');
+    }
     public function cancel(Request $request, ServiceRequest $serviceRequest): RedirectResponse
     {
         $user = $request->user();
@@ -1065,6 +1145,7 @@ class ServiceRequestController extends Controller
         return $normalized;
     }
 }
+
 
 
 
