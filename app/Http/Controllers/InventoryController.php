@@ -81,6 +81,39 @@ class InventoryController extends Controller
         ]);
     }
 
+    public function requests(): View
+    {
+        $pendingPartRequests = PartRequest::query()
+            ->with([
+                'serviceRequest:id,customer_id,vehicle_plate,vehicle_model',
+                'serviceRequest.customer:id,name',
+                'part:id,name,sku,unit,quantity_on_hand',
+                'requester:id,name,role',
+            ])
+            ->where('status', 'pending')
+            ->latest()
+            ->limit(20)
+            ->get();
+
+        $awaitingReceiptPartRequests = PartRequest::query()
+            ->with([
+                'serviceRequest:id,customer_id,vehicle_plate,vehicle_model',
+                'serviceRequest.customer:id,name',
+                'part:id,name,sku,unit',
+                'requester:id,name',
+                'handler:id,name',
+            ])
+            ->where('status', 'issued')
+            ->latest('handled_at')
+            ->limit(20)
+            ->get();
+
+        return view('inventory.requests', [
+            'pendingPartRequests' => $pendingPartRequests,
+            'awaitingReceiptPartRequests' => $awaitingReceiptPartRequests,
+        ]);
+    }
+
     public function ledger(Part $part): View
     {
         $part->load('stockMovements.user', 'stockMovements.serviceRequest');

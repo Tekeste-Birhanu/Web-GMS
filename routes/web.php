@@ -106,6 +106,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:inventory_manager')->prefix('inventory')->name('inventory.')->group(function () {
         Route::get('/', [InventoryController::class, 'index'])->name('index');
+        Route::get('/requests', [InventoryController::class, 'requests'])->name('requests');
         Route::get('/create', [InventoryController::class, 'create'])->name('create');
         Route::post('/', [InventoryController::class, 'store'])->name('store');
         Route::get('/{part}/ledger', [InventoryController::class, 'ledger'])->name('ledger');

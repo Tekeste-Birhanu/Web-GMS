@@ -60,7 +60,20 @@
         $links[] = [
             'label' => __('Inventory'),
             'href' => route('inventory.index'),
-            'patterns' => ['inventory.*'],
+            'patterns' => [
+                'inventory.index',
+                'inventory.create',
+                'inventory.store',
+                'inventory.edit',
+                'inventory.update',
+                'inventory.toggle-status',
+                'inventory.ledger',
+            ],
+        ];
+        $links[] = [
+            'label' => __('Pending Part Requests'),
+            'href' => route('inventory.requests'),
+            'patterns' => ['inventory.requests', 'inventory.part-requests.*'],
         ];
     }
 

@@ -31,7 +31,7 @@
                 <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-4 sm:p-6">
                     <div class="flex items-center justify-between gap-3">
                         <h3 class="text-lg font-semibold text-gray-800">{{ __('Today Inventory Activity') }}</h3>
-                        <a href="{{ route('inventory.index') }}" class="text-sm text-indigo-600 hover:text-indigo-800">{{ __('Open inventory') }}</a>
+                        <a href="{{ route('inventory.requests') }}" class="text-sm text-indigo-600 hover:text-indigo-800">{{ __('Pending Part Requests') }}</a>
                     </div>
                     <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                         <div class="rounded-md border border-gray-200 p-3">
@@ -53,7 +53,7 @@
                     <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-4 sm:p-6">
                         <div class="flex items-center justify-between gap-3">
                             <h3 class="text-lg font-semibold text-gray-800">{{ __('Pending Part Requests') }}</h3>
-                            <a href="{{ route('inventory.index') }}" class="text-sm text-indigo-600 hover:text-indigo-800">{{ __('Open inventory') }}</a>
+                            <a href="{{ route('inventory.requests') }}" class="text-sm text-indigo-600 hover:text-indigo-800">{{ __('Pending Part Requests') }}</a>
                         </div>
                         <div class="mt-4 space-y-3">
                             @forelse ($pendingPartRequests as $partRequest)
@@ -71,7 +71,7 @@
                     <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-4 sm:p-6">
                         <div class="flex items-center justify-between gap-3">
                             <h3 class="text-lg font-semibold text-gray-800">{{ __('Issued Awaiting Mechanic Receipt') }}</h3>
-                            <a href="{{ route('inventory.index') }}" class="text-sm text-indigo-600 hover:text-indigo-800">{{ __('Open inventory') }}</a>
+                            <a href="{{ route('inventory.requests') }}" class="text-sm text-indigo-600 hover:text-indigo-800">{{ __('Pending Part Requests') }}</a>
                         </div>
                         <div class="mt-4 space-y-3">
                             @forelse ($awaitingReceiptPartRequests as $partRequest)

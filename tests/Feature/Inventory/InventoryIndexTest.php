@@ -13,7 +13,7 @@ class InventoryIndexTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_inventory_manager_can_view_issued_requests_waiting_for_receipt(): void
+    public function test_inventory_manager_can_view_issued_requests_waiting_for_receipt_on_requests_page(): void
     {
         $inventoryManager = User::factory()->create(['role' => 'inventory_manager']);
         $requestingMechanic = User::factory()->create(['role' => 'mechanic']);
@@ -55,12 +55,13 @@ class InventoryIndexTest extends TestCase
 
         $response = $this
             ->actingAs($inventoryManager)
-            ->get(route('inventory.index'));
+            ->get(route('inventory.requests'));
 
         $response->assertOk();
-        $response->assertSee('Search name, category, or SKU');
+        $response->assertSee('Pending Part Requests');
+        $response->assertSee('Issued Awaiting Mechanic Receipt');
+        $response->assertSee((string) $serviceRequest->id);
         $response->assertSee($part->name);
-        $response->assertDontSee('Issued Awaiting Mechanic Receipt');
     }
 
     public function test_inventory_summary_counts_are_not_affected_by_search_filters(): void
