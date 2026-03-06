@@ -70,6 +70,20 @@
     </style>
 </head>
 <body>
+    <div style="position: fixed; top: 12px; right: 12px; display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 12px; color: #334155;">{{ __('Language') }}</span>
+        <form method="POST" action="{{ route('locale.switch') }}" style="margin: 0;">
+            @csrf
+            <input type="hidden" name="locale" value="en">
+            <button type="submit" style="border: 1px solid #c3cad5; border-radius: 6px; background: {{ app()->getLocale() === 'en' ? '#1e2c44' : '#fff' }}; color: {{ app()->getLocale() === 'en' ? '#f8fafc' : '#334155' }}; padding: 4px 8px; font-size: 12px; font-weight: 600;">EN</button>
+        </form>
+        <form method="POST" action="{{ route('locale.switch') }}" style="margin: 0;">
+            @csrf
+            <input type="hidden" name="locale" value="am">
+            <button type="submit" style="border: 1px solid #c3cad5; border-radius: 6px; background: {{ app()->getLocale() === 'am' ? '#1e2c44' : '#fff' }}; color: {{ app()->getLocale() === 'am' ? '#f8fafc' : '#334155' }}; padding: 4px 8px; font-size: 12px; font-weight: 600;">አማ</button>
+        </form>
+    </div>
+
     <main class="container">
         <h1>Web-GMS</h1>
         <p>
@@ -77,7 +91,7 @@
         </p>
 
         @if (Route::has('login'))
-            <a href="{{ route('login') }}" class="login-btn">Login</a>
+            <a href="{{ route('login') }}" class="login-btn">{{ __('Login') }}</a>
         @endif
     </main>
 </body>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Invoice;
 use App\Models\Part;
 use App\Models\PartRequest;
+use App\Models\PartStockMovement;
 use App\Models\ServiceRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,13 +22,57 @@ class DashboardController extends Controller
             return redirect()->route('service-requests.index');
         }
 
-        if ($user->role === 'inventory_manager') {
-            return redirect()->route('inventory.index');
-        }
-
         $start = Carbon::today();
         $end = Carbon::today()->endOfDay();
         $isMechanic = $user->role === 'mechanic';
+        $isInventoryManager = $user->role === 'inventory_manager';
+
+        if ($isInventoryManager) {
+            $kpis = [
+                'active_parts' => Part::query()->where('is_active', true)->count(),
+                'low_stock_parts' => Part::query()->where('is_active', true)->whereColumn('quantity_on_hand', '<=', 'reorder_level')->count(),
+                'out_of_stock_parts' => Part::query()->where('is_active', true)->where('quantity_on_hand', 0)->count(),
+                'pending_part_requests' => PartRequest::query()->where('status', 'pending')->count(),
+                'issued_awaiting_receipt' => PartRequest::query()->where('status', 'issued')->count(),
+                'parts_added_today' => Part::query()->whereBetween('created_at', [$start, $end])->count(),
+                'stock_movements_today' => PartStockMovement::query()->whereBetween('created_at', [$start, $end])->count(),
+            ];
+
+            $pendingPartRequests = PartRequest::query()
+                ->with([
+                    'serviceRequest:id,customer_id,vehicle_plate,vehicle_model',
+                    'serviceRequest.customer:id,name',
+                    'part:id,name,sku,unit',
+                    'requester:id,name',
+                ])
+                ->where('status', 'pending')
+                ->latest('requested_at')
+                ->limit(8)
+                ->get();
+
+            $awaitingReceiptPartRequests = PartRequest::query()
+                ->with([
+                    'serviceRequest:id,customer_id,vehicle_plate,vehicle_model',
+                    'serviceRequest.customer:id,name',
+                    'part:id,name,sku,unit',
+                    'requester:id,name',
+                    'handler:id,name',
+                ])
+                ->where('status', 'issued')
+                ->latest('handled_at')
+                ->limit(8)
+                ->get();
+
+            return view('dashboard', [
+                'kpis' => $kpis,
+                'pendingApprovals' => collect(),
+                'pendingPartRequests' => $pendingPartRequests,
+                'awaitingReceiptPartRequests' => $awaitingReceiptPartRequests,
+                'myRequests' => collect(),
+                'isMechanicDashboard' => false,
+                'isInventoryDashboard' => true,
+            ]);
+        }
 
         if ($isMechanic) {
             $kpis = [
@@ -67,8 +112,10 @@ class DashboardController extends Controller
                 'kpis' => $kpis,
                 'pendingApprovals' => collect(),
                 'pendingPartRequests' => collect(),
+                'awaitingReceiptPartRequests' => collect(),
                 'myRequests' => $myRequests,
                 'isMechanicDashboard' => true,
+                'isInventoryDashboard' => false,
             ]);
         }
 
@@ -106,8 +153,10 @@ class DashboardController extends Controller
             'kpis' => $kpis,
             'pendingApprovals' => $pendingApprovals,
             'pendingPartRequests' => $pendingPartRequests,
+            'awaitingReceiptPartRequests' => collect(),
             'myRequests' => collect(),
             'isMechanicDashboard' => false,
+            'isInventoryDashboard' => false,
         ]);
     }
 }

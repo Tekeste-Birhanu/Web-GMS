@@ -58,8 +58,55 @@ class InventoryIndexTest extends TestCase
             ->get(route('inventory.index'));
 
         $response->assertOk();
-        $response->assertSee('Issued Awaiting Mechanic Receipt');
-        $response->assertSee((string) $serviceRequest->id);
+        $response->assertSee('Search name, category, or SKU');
         $response->assertSee($part->name);
+        $response->assertDontSee('Issued Awaiting Mechanic Receipt');
+    }
+
+    public function test_inventory_summary_counts_are_not_affected_by_search_filters(): void
+    {
+        $inventoryManager = User::factory()->create(['role' => 'inventory_manager']);
+
+        Part::query()->create([
+            'name' => 'Brake Pad',
+            'category' => 'Brake',
+            'sku' => 'BRA-00001',
+            'unit' => 'set',
+            'quantity_on_hand' => 8,
+            'reorder_level' => 2,
+            'unit_cost' => 350,
+            'is_active' => true,
+        ]);
+
+        Part::query()->create([
+            'name' => 'Oil Filter',
+            'category' => 'Engine',
+            'sku' => 'ENG-00001',
+            'unit' => 'piece',
+            'quantity_on_hand' => 1,
+            'reorder_level' => 3,
+            'unit_cost' => 200,
+            'is_active' => true,
+        ]);
+
+        Part::query()->create([
+            'name' => 'Old Component',
+            'category' => 'General',
+            'sku' => 'GEN-00001',
+            'unit' => 'piece',
+            'quantity_on_hand' => 15,
+            'reorder_level' => 2,
+            'unit_cost' => 80,
+            'is_active' => false,
+        ]);
+
+        $response = $this
+            ->actingAs($inventoryManager)
+            ->get(route('inventory.index', ['search' => 'Brake', 'low_stock' => 1]));
+
+        $response->assertOk();
+        $response->assertViewHas('activePartsCount', 2);
+        $response->assertViewHas('lowStockCount', 1);
+        $response->assertViewHas('outOfStockCount', 0);
     }
 }

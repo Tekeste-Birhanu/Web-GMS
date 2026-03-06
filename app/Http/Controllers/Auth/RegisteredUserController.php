@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use Throwable;
+use Illuminate\Support\Arr;
 
 class RegisteredUserController extends Controller
 {
@@ -56,6 +57,7 @@ class RegisteredUserController extends Controller
             'address' => $request->address,
             'role' => 'customer',
             'is_active' => true,
+            'locale' => $this->resolvePreferredLocale($request),
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'profile_photo_path' => $profilePhotoPath,
@@ -107,6 +109,16 @@ class RegisteredUserController extends Controller
             report($exception);
             session()->flash('verification_warning', __('Your account was created, but we could not send a verification OTP. Please use "Resend Verification OTP".'));
         }
+    }
+
+    private function resolvePreferredLocale(Request $request): string
+    {
+        $supportedLocales = config('app.supported_locales', ['en', 'am']);
+        $currentLocale = app()->getLocale();
+
+        return in_array($currentLocale, $supportedLocales, true)
+            ? $currentLocale
+            : Arr::first($supportedLocales, fn (string $locale): bool => $locale === 'en', 'en');
     }
 }
 

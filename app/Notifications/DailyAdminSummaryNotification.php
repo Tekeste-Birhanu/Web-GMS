@@ -33,8 +33,21 @@ class DailyAdminSummaryNotification extends Notification
         $amount = number_format($this->paymentsReceivedAmount, 2);
 
         return [
-            'title' => 'Daily Admin Summary',
-            'message' => "{$this->date}: {$this->requestsCreated} requests, {$this->closedJobs} closed, ETB {$amount} received.",
+            'title' => __('Daily Admin Summary'),
+            'message' => __(':date: :requests requests, :closed closed, ETB :amount received.', [
+                'date' => $this->date,
+                'requests' => $this->requestsCreated,
+                'closed' => $this->closedJobs,
+                'amount' => $amount,
+            ]),
+            'title_key' => 'Daily Admin Summary',
+            'message_key' => ':date: :requests requests, :closed closed, ETB :amount received.',
+            'message_params' => [
+                'date' => $this->date,
+                'requests' => $this->requestsCreated,
+                'closed' => $this->closedJobs,
+                'amount' => $amount,
+            ],
             'url' => route('reports.index', [
                 'period' => 'daily',
                 'date' => $this->date,

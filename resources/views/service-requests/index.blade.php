@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between gap-3">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Service Requests</h2>
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Service Requests') }}</h2>
             @if (in_array(auth()->user()->role, ['customer', 'receptionist', 'chief_mechanic'], true))
-                <a href="{{ route('service-requests.create') }}" class="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">New Request</a>
+                <a href="{{ route('service-requests.create') }}" class="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">{{ __('New Request') }}</a>
             @endif
         </div>
     </x-slot>
@@ -26,22 +26,22 @@
                         ];
 
                         $statusLabels = [
-                            'pending' => 'Pending',
-                            'awaiting_dropoff' => 'Awaiting Drop-off',
-                            'assigned' => 'Assigned',
-                            'in_progress' => 'In Progress',
-                            'pending_approval' => 'Pending Approval',
-                            'changes_required' => 'Changes Required',
-                            'closed' => 'Closed',
-                            'cancelled' => 'Cancelled',
+                            'pending' => __('Pending'),
+                            'awaiting_dropoff' => __('Awaiting Drop-off'),
+                            'assigned' => __('Assigned'),
+                            'in_progress' => __('In Progress'),
+                            'pending_approval' => __('Pending Approval'),
+                            'changes_required' => __('Changes Required'),
+                            'closed' => __('Closed'),
+                            'cancelled' => __('Cancelled'),
                         ];
                     @endphp
 
                     <form method="GET" action="{{ route('service-requests.index') }}" class="mb-5 flex items-center gap-2">
-                        <x-text-input type="text" name="search" :value="$search" class="w-full md:w-96" placeholder="Search by vehicle, issue, customer" />
-                        <x-primary-button>Search</x-primary-button>
+                        <x-text-input type="text" name="search" :value="$search" class="w-full md:w-96" :placeholder="__('Search by vehicle, issue, customer')" />
+                        <x-primary-button>{{ __('Search') }}</x-primary-button>
                         @if ($search !== '')
-                            <a href="{{ route('service-requests.index') }}" class="rounded-md bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200">Clear</a>
+                            <a href="{{ route('service-requests.index') }}" class="rounded-md bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200">{{ __('Clear') }}</a>
                         @endif
                     </form>
 
@@ -49,13 +49,13 @@
                         <table class="min-w-full divide-y divide-gray-200">
                             <thead class="bg-gray-50">
                                 <tr>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">ID</th>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Customer</th>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Vehicle</th>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Status</th>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Mechanic</th>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Created</th>
-                                    <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">Action</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">{{ __('ID') }}</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">{{ __('Customer') }}</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">{{ __('Vehicle') }}</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">{{ __('Status') }}</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">{{ __('Mechanic') }}</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">{{ __('Created') }}</th>
+                                    <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-600">{{ __('Action') }}</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 bg-white">
@@ -64,7 +64,7 @@
                                         class="cursor-pointer hover:bg-gray-50"
                                         tabindex="0"
                                         role="link"
-                                        aria-label="Open request #{{ $request->id }}"
+                                        aria-label="{{ __('Open request #:id', ['id' => $request->id]) }}"
                                         onclick="window.location='{{ route('service-requests.show', $request) }}'"
                                         onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location='{{ route('service-requests.show', $request) }}'; }"
                                     >
@@ -77,12 +77,12 @@
                                         <td class="px-4 py-3">{{ $request->mechanic?->name ?? '-' }}</td>
                                         <td class="px-4 py-3 text-sm text-gray-600">{{ $request->created_at?->format('Y-m-d H:i') }}</td>
                                         <td class="px-4 py-3 text-right">
-                                            <a class="text-sm font-semibold text-indigo-600 hover:text-indigo-800" href="{{ route('service-requests.show', $request) }}">View</a>
+                                            <a class="text-sm font-semibold text-indigo-600 hover:text-indigo-800" href="{{ route('service-requests.show', $request) }}">{{ __('View') }}</a>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="px-4 py-6 text-center text-sm text-gray-500">No requests found.</td>
+                                        <td colspan="7" class="px-4 py-6 text-center text-sm text-gray-500">{{ __('No requests found.') }}</td>
                                     </tr>
                                 @endforelse
                             </tbody>

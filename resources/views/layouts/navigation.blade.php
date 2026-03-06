@@ -4,13 +4,13 @@
 
     $homeRoute = in_array($user->role, ['customer'], true)
         ? route('service-requests.index')
-        : ($user->role === 'inventory_manager' ? route('inventory.index') : route('dashboard'));
+        : route('dashboard');
 
     $links = [];
 
     if ($user->role !== 'customer') {
         $links[] = [
-            'label' => 'Dashboard',
+            'label' => __('Dashboard'),
             'href' => route('dashboard'),
             'patterns' => ['dashboard'],
         ];
@@ -18,7 +18,7 @@
 
     if ($user->role === 'admin') {
         $links[] = [
-            'label' => 'User Management',
+            'label' => __('User Management'),
             'href' => route('admin.users.index'),
             'patterns' => ['admin.users.*'],
         ];
@@ -26,7 +26,7 @@
 
     if (in_array($user->role, ['customer', 'receptionist', 'chief_mechanic', 'mechanic'], true)) {
         $links[] = [
-            'label' => 'Service Requests',
+            'label' => __('Service Requests'),
             'href' => route('service-requests.index'),
             'patterns' => ['service-requests.*'],
         ];
@@ -34,7 +34,7 @@
 
     if ($user->role === 'admin') {
         $links[] = [
-            'label' => 'Reports',
+            'label' => __('Reports'),
             'href' => route('reports.index'),
             'patterns' => ['reports.*'],
         ];
@@ -42,7 +42,7 @@
 
     if ($user->role === 'receptionist') {
         $links[] = [
-            'label' => 'Approvals',
+            'label' => __('Approvals'),
             'href' => route('approvals.index'),
             'patterns' => ['approvals.*'],
         ];
@@ -50,7 +50,7 @@
 
     if ($user->role === 'customer') {
         $links[] = [
-            'label' => 'Vehicles',
+            'label' => __('Vehicles'),
             'href' => route('vehicles.index'),
             'patterns' => ['vehicles.*'],
         ];
@@ -58,14 +58,14 @@
 
     if ($user->role === 'inventory_manager') {
         $links[] = [
-            'label' => 'Inventory',
+            'label' => __('Inventory'),
             'href' => route('inventory.index'),
             'patterns' => ['inventory.*'],
         ];
     }
 
     $links[] = [
-        'label' => 'Notifications',
+        'label' => __('Notifications'),
         'href' => route('notifications.index'),
         'patterns' => ['notifications.*'],
         'badge' => $unreadNotificationsCount > 0 ? (string) $unreadNotificationsCount : null,
@@ -73,7 +73,7 @@
 
     if ($user->role === 'admin') {
         $links[] = [
-            'label' => 'Audit Logs',
+            'label' => __('Audit Logs'),
             'href' => route('admin.audit-logs.index'),
             'patterns' => ['admin.audit-logs.*'],
         ];
@@ -90,7 +90,7 @@
                 <span class="text-sm font-semibold text-gray-800">Web-GMS</span>
             </a>
 
-            <button @click="open = true" class="inline-flex items-center justify-center rounded-md border border-gray-300 p-2 text-gray-700 hover:bg-gray-50" aria-label="Open menu">
+            <button @click="open = true" class="inline-flex items-center justify-center rounded-md border border-gray-300 p-2 text-gray-700 hover:bg-gray-50" aria-label="{{ __('Open menu') }}">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
@@ -106,7 +106,7 @@
                     <x-application-logo class="h-9 w-auto fill-current text-gray-800" />
                     <span class="text-sm font-semibold text-gray-800">Web-GMS</span>
                 </a>
-                <button @click="open = false" class="rounded-md border border-gray-300 p-2 text-gray-700" aria-label="Close menu">
+                <button @click="open = false" class="rounded-md border border-gray-300 p-2 text-gray-700" aria-label="{{ __('Close menu') }}">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -137,10 +137,25 @@
                             <p class="text-sm font-semibold text-gray-800">{{ $user->name }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+                    <div class="mt-3 flex items-center justify-between rounded-md border border-gray-200 px-3 py-2">
+                        <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ __('Language') }}</span>
+                        <div class="flex items-center gap-1">
+                            <form method="POST" action="{{ route('locale.switch') }}">
+                                @csrf
+                                <input type="hidden" name="locale" value="en">
+                                <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'en' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100' }}">EN</button>
+                            </form>
+                            <form method="POST" action="{{ route('locale.switch') }}">
+                                @csrf
+                                <input type="hidden" name="locale" value="am">
+                                <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'am' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100' }}">አማ</button>
+                            </form>
+                        </div>
+                    </div>
+                    <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">{{ __('Profile') }}</a>
                     <form method="POST" action="{{ route('logout') }}" class="mt-1">
                         @csrf
-                        <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">Log Out</button>
+                        <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">{{ __('Log Out') }}</button>
                     </form>
                 </div>
             </div>
@@ -181,10 +196,25 @@
                 </div>
             </div>
 
-            <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
+            <div class="mt-3 flex items-center justify-between rounded-md border border-gray-200 px-3 py-2">
+                <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ __('Language') }}</span>
+                <div class="flex items-center gap-1">
+                    <form method="POST" action="{{ route('locale.switch') }}">
+                        @csrf
+                        <input type="hidden" name="locale" value="en">
+                        <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'en' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100' }}">EN</button>
+                    </form>
+                    <form method="POST" action="{{ route('locale.switch') }}">
+                        @csrf
+                        <input type="hidden" name="locale" value="am">
+                        <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'am' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100' }}">አማ</button>
+                    </form>
+                </div>
+            </div>
+            <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">{{ __('Profile') }}</a>
             <form method="POST" action="{{ route('logout') }}" class="mt-1">
                 @csrf
-                <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">Log Out</button>
+                <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">{{ __('Log Out') }}</button>
             </form>
         </div>
     </aside>

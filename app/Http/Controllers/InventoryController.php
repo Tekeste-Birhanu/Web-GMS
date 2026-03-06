@@ -57,30 +57,9 @@ class InventoryController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $pendingPartRequests = PartRequest::query()
-            ->with([
-                'serviceRequest:id,customer_id,vehicle_plate,vehicle_model',
-                'serviceRequest.customer:id,name',
-                'part:id,name,sku,unit,quantity_on_hand',
-                'requester:id,name,role',
-            ])
-            ->where('status', 'pending')
-            ->latest()
-            ->limit(20)
-            ->get();
-
-        $awaitingReceiptPartRequests = PartRequest::query()
-            ->with([
-                'serviceRequest:id,customer_id,vehicle_plate,vehicle_model',
-                'serviceRequest.customer:id,name',
-                'part:id,name,sku,unit',
-                'requester:id,name',
-                'handler:id,name',
-            ])
-            ->where('status', 'issued')
-            ->latest('handled_at')
-            ->limit(20)
-            ->get();
+        $activePartsCount = Part::query()
+            ->where('is_active', true)
+            ->count();
 
         $lowStockCount = Part::query()
             ->where('is_active', true)
@@ -94,10 +73,9 @@ class InventoryController extends Controller
 
         return view('inventory.index', [
             'parts' => $parts,
+            'activePartsCount' => $activePartsCount,
             'search' => $search,
             'stockFilter' => $stockFilter,
-            'pendingPartRequests' => $pendingPartRequests,
-            'awaitingReceiptPartRequests' => $awaitingReceiptPartRequests,
             'lowStockCount' => $lowStockCount,
             'outOfStockCount' => $outOfStockCount,
         ]);

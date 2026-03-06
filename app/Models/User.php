@@ -26,6 +26,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'profile_photo_path',
         'role',
         'is_active',
+        'locale',
         'email',
         'password',
     ];
