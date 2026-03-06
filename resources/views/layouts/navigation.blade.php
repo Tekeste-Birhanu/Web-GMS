@@ -135,7 +135,6 @@
                         @endif
                         <div>
                             <p class="text-sm font-semibold text-gray-800">{{ $user->name }}</p>
-                            <p class="text-xs text-gray-500">{{ $user->email }}</p>
                         </div>
                     </div>
                     <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
@@ -179,7 +178,6 @@
                 @endif
                 <div>
                     <p class="text-sm font-semibold text-gray-800">{{ $user->name }}</p>
-                    <p class="text-xs text-gray-500">{{ $user->email }}</p>
                 </div>
             </div>
 

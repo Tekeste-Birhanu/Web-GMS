@@ -63,7 +63,7 @@ class ServiceRequestFeedbackTest extends TestCase
             'customer_id' => $customer->id,
             'created_by' => $customer->id,
             'source' => 'online',
-            'status' => 'approved',
+            'status' => 'pending_approval',
             'vehicle_plate' => 'AA-10002',
             'vehicle_model' => 'Toyota Corolla 2019',
             'issue_description' => 'Oil leakage',
@@ -109,3 +109,4 @@ class ServiceRequestFeedbackTest extends TestCase
         $this->assertDatabaseCount('service_request_feedback', 0);
     }
 }
+

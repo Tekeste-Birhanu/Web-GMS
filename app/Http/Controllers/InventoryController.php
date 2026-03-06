@@ -80,6 +80,7 @@ class InventoryController extends Controller
         return view('inventory.index', [
             'parts' => $parts,
             'search' => $search,
+            'stockFilter' => $stockFilter,
             'pendingPartRequests' => $pendingPartRequests,
             'lowStockCount' => $lowStockCount,
             'outOfStockCount' => $outOfStockCount,
@@ -413,5 +414,7 @@ class InventoryController extends Controller
         ]);
     }
 }
+
+
 
 

@@ -9,7 +9,7 @@
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             @if (session('status'))
-                <div class="rounded-md bg-green-50 p-3 text-sm text-green-700">{{ str_replace('-', ' ', session('status')) }}</div>
+                <div x-data="{ show: true }" x-show="show" x-transition x-init="setTimeout(() => show = false, 3000)" class="rounded-md bg-green-50 p-3 text-sm text-green-700">{{ str_replace('-', ' ', session('status')) }}</div>
             @endif
 
             @php
@@ -21,11 +21,11 @@
                 $totalAmount = $invoice ? (float) $invoice->total_amount : ($partsSubtotal + $laborAmount + $otherCharges);
 
                 $canManageAssignments = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
-                $canAssignNow = $canManageAssignments && in_array($serviceRequest->status, ['pending', 'assigned'], true);
-                $canCancelNow = $user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id && $serviceRequest->status === 'pending';
+                $canAssignNow = $canManageAssignments && in_array($serviceRequest->status, ['pending', 'vehicle_received', 'assigned'], true) && ! ($serviceRequest->source === 'online' && $serviceRequest->status === 'pending');
+                $canCancelNow = $user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id && in_array($serviceRequest->status, ['pending', 'awaiting_dropoff'], true);
 
                 $canIssueInvoice = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true)
-                    && in_array($serviceRequest->status, ['approved', 'closed'], true)
+                    && $serviceRequest->status === 'approved'
                     && (! $invoice || $invoice->status !== 'paid');
 
                 $canMarkInvoicePaid = in_array($user->role, ['admin', 'receptionist'], true)
@@ -38,6 +38,8 @@
 
                 $statusClasses = [
                     'pending' => 'bg-amber-100 text-amber-800',
+                    'awaiting_dropoff' => 'bg-sky-100 text-sky-800',
+                    'vehicle_received' => 'bg-cyan-100 text-cyan-800',
                     'assigned' => 'bg-blue-100 text-blue-800',
                     'in_progress' => 'bg-indigo-100 text-indigo-800',
                     'pending_approval' => 'bg-yellow-100 text-yellow-800',
@@ -55,7 +57,6 @@
 
                 $statusOptions = [];
                 $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true) && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
-                $isManager = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
                 // Receptionist is the final approval reviewer.
                 $isApprovalReviewer = $user->role === 'receptionist';
 
@@ -71,25 +72,33 @@
                     $statusOptions['in_progress'] = 'Resume Repair';
                 }
 
+                if ($isApprovalReviewer && $serviceRequest->status === 'pending' && $serviceRequest->source === 'online') {
+                    $statusOptions['awaiting_dropoff'] = 'Notify Customer for Drop-off';
+                }
+
+                if ($isApprovalReviewer && $serviceRequest->status === 'awaiting_dropoff' && $serviceRequest->source === 'online') {
+                    $statusOptions['vehicle_received'] = 'Mark Vehicle Received';
+                }
+
                 if ($isApprovalReviewer && $serviceRequest->status === 'pending_approval') {
-                    $statusOptions['approved'] = 'Approve';
+                    $statusOptions['approved'] = 'Approve & Issue Invoice';
                     $statusOptions['changes_required'] = 'Request Changes';
                 }
 
-                if ($isManager && $serviceRequest->status === 'approved') {
-                    $statusOptions['closed'] = 'Closed';
+                if ($isApprovalReviewer && $serviceRequest->status === 'approved' && $invoice && $invoice->status === 'paid') {
+                    $statusOptions['closed'] = 'Confirm Vehicle Picked Up (Close)';
                 }
 
-                $isChiefMechanic = $user->role === 'chief_mechanic';
-                $assignHeading = $isChiefMechanic ? 'Re-Assign Mechanic' : 'Assign Mechanic';
-                $assignDescription = $isChiefMechanic
+                $hasAssignment = ! empty($serviceRequest->assigned_mechanic_id) || $serviceRequest->status === 'assigned';
+                $assignHeading = $hasAssignment ? 'Re-Assign Mechanic' : 'Assign Mechanic';
+                $assignDescription = $hasAssignment
                     ? 'Re-assign this request to the mechanic who should handle it.'
                     : 'Assign this request to an active mechanic.';
-                $assignButtonText = $isChiefMechanic ? 'Re-Assign' : 'Assign';
+                $assignButtonText = $hasAssignment ? 'Re-Assign' : 'Assign';
 
                 $statusActionHeading = $isApprovalReviewer && $serviceRequest->status === 'pending_approval' ? 'Approval Decision' : 'Update Status';
                 $statusActionHelper = $isApprovalReviewer && $serviceRequest->status === 'pending_approval'
-                    ? 'Approve the completed job or request changes (note required for changes).'
+                    ? 'Approving this job issues the invoice in the same step. Note is required for Request Changes.'
                     : 'Only valid next status values are shown. Note is required for Request Changes.';
             @endphp
 
@@ -118,6 +127,10 @@
                             <div>
                                 <p class="text-xs uppercase text-gray-500">Source</p>
                                 <p class="font-semibold">{{ \Illuminate\Support\Str::headline($serviceRequest->source) }}</p>
+                            </div>
+                            <div>
+                                <p class="text-xs uppercase text-gray-500">Vehicle Dropped Off</p>
+                                <p class="font-semibold">{{ $serviceRequest->dropped_off_at ? $serviceRequest->dropped_off_at->format('Y-m-d H:i') : '-' }}</p>
                             </div>
                         </div>
 
@@ -295,7 +308,7 @@
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                             <div class="p-6">
                                 <h3 class="font-semibold text-gray-800">Cancel Request</h3>
-                                <p class="mt-1 text-xs text-gray-500">You can cancel only while the request is pending.</p>
+                                <p class="mt-1 text-xs text-gray-500">You can cancel only while the request is pending or awaiting drop-off.</p>
 
                                 @if ($errors->has('cancel'))
                                     <div class="mt-3 rounded-md bg-red-50 p-2 text-sm text-red-700">{{ $errors->first('cancel') }}</div>
@@ -326,7 +339,7 @@
                                     <select name="assigned_mechanic_id" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
                                         <option value="">Select mechanic</option>
                                         @foreach ($mechanics as $mechanic)
-                                            <option value="{{ $mechanic->id }}" @selected(old('assigned_mechanic_id', $serviceRequest->assigned_mechanic_id) == $mechanic->id)>{{ $mechanic->name }} ({{ $mechanic->phone }})</option>
+                                            <option value="{{ $mechanic->id }}" @selected(old('assigned_mechanic_id', $serviceRequest->assigned_mechanic_id) == $mechanic->id)>{{ $mechanic->name }}</option>
                                         @endforeach
                                     </select>
                                     <x-input-error class="mt-2" :messages="$errors->get('assigned_mechanic_id')" />
@@ -360,8 +373,44 @@
                                     <textarea name="note" rows="3" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="Optional note">{{ old('note') }}</textarea>
                                     <x-input-error class="mt-2" :messages="$errors->get('note')" />
 
+                                    @if ($isApprovalReviewer && $serviceRequest->status === 'pending_approval')
+                                        <div class="space-y-3 rounded-md border border-gray-200 p-3">
+                                            <p class="text-xs font-semibold uppercase text-gray-500">Invoice Details (for approval)</p>
+                                            <div>
+                                                <label class="mb-1 block text-xs text-gray-500">Labor Amount (ETB) <span class="text-red-600">*</span></label>
+                                                <input type="number" min="0" step="0.01" name="labor_amount" value="{{ old('labor_amount', $invoice?->labor_amount ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="0.00">
+                                                <x-input-error class="mt-1" :messages="$errors->get('labor_amount')" />
+                                            </div>
+                                            <div>
+                                                <label class="mb-1 block text-xs text-gray-500">Other Charges (ETB)</label>
+                                                <input type="number" min="0" step="0.01" name="other_charges" value="{{ old('other_charges', $invoice?->other_charges ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="0.00">
+                                                <x-input-error class="mt-1" :messages="$errors->get('other_charges')" />
+                                            </div>
+                                            <div>
+                                                <label class="mb-1 block text-xs text-gray-500">Invoice Note (Optional)</label>
+                                                <textarea name="invoice_notes" rows="2" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="Optional invoice note">{{ old('invoice_notes', $invoice?->notes) }}</textarea>
+                                                <x-input-error class="mt-1" :messages="$errors->get('invoice_notes')" />
+                                            </div>
+                                        </div>
+                                    @endif
                                     @if ($isAssignedMechanic && $serviceRequest->status === 'in_progress')
-                                        <div class="space-y-3 rounded-md border border-gray-200 p-3" x-data="{`r`n                                            rows: {{ old('part_usages') ? json_encode(array_values(old('part_usages'))) : '[{"part_id":"","quantity":""}]' }},`r`n                                            stockByPart: @js($partsForUsage->pluck('quantity_on_hand', 'id')),`r`n                                            partUnitByPart: @js($partsForUsage->pluck('unit', 'id')),`r`n                                            selectedStock(partId) {`r`n                                                const key = String(partId || '');`r`n                                                return Number(this.stockByPart[key] ?? 0);`r`n                                            },`r`n                                            selectedUnit(partId) {`r`n                                                const key = String(partId || '');`r`n                                                return String(this.partUnitByPart[key] ?? 'pcs');`r`n                                            },`r`n                                            isQtyExceeding(row) {`r`n                                                if (!row.part_id || !row.quantity) return false;`r`n                                                return Number(row.quantity) > this.selectedStock(row.part_id);`r`n                                            }`r`n                                        }">
+                                        <div class="space-y-3 rounded-md border border-gray-200 p-3" x-data="{
+                                            rows: {{ old('part_usages') ? json_encode(array_values(old('part_usages'))) : '[{"part_id":"","quantity":""}]' }},
+                                            stockByPart: @js($partsForUsage->pluck('quantity_on_hand', 'id')),
+                                            partUnitByPart: @js($partsForUsage->pluck('unit', 'id')),
+                                            selectedStock(partId) {
+                                                const key = String(partId || '');
+                                                return Number(this.stockByPart[key] ?? 0);
+                                            },
+                                            selectedUnit(partId) {
+                                                const key = String(partId || '');
+                                                return String(this.partUnitByPart[key] ?? 'pcs');
+                                            },
+                                            isQtyExceeding(row) {
+                                                if (!row.part_id || !row.quantity) return false;
+                                                return Number(row.quantity) > this.selectedStock(row.part_id);
+                                            }
+                                        }">
                                             <div class="flex items-center justify-between">
                                                 <p class="text-xs font-semibold uppercase text-gray-500">Parts Usage (Optional)</p>
                                                 <button
@@ -470,6 +519,20 @@
         </div>
     </div>
 </x-app-layout>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

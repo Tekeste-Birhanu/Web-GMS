@@ -15,7 +15,13 @@
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     @if (session('status'))
-                        <div class="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">
+                        <div
+                            x-data="{ show: true }"
+                            x-show="show"
+                            x-transition
+                            x-init="setTimeout(() => show = false, 3000)"
+                            class="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700"
+                        >
                             {{ __(str_replace('-', ' ', session('status'))) }}
                         </div>
                     @endif
@@ -27,8 +33,46 @@
                     @endif
 
                     @php
-                        $initialView = $customerSearch !== '' && $staffSearch === '' ? 'customers' : 'staff';
-                    @endphp
+    $initialView = $customerSearch !== '' && $staffSearch === '' ? 'customers' : 'staff';
+
+    $maskEmail = static function (?string $email): string {
+        if (! $email) {
+            return '-';
+        }
+
+        $parts = explode('@', $email, 2);
+
+        if (count($parts) !== 2) {
+            return $email;
+        }
+
+        [$name, $domain] = $parts;
+
+        if (strlen($name) <= 3) {
+            return str_repeat('*', max(strlen($name), 1)).'@'.$domain;
+        }
+
+        return substr($name, 0, 3).str_repeat('*', max(strlen($name) - 3, 2)).'@'.$domain;
+    };
+
+    $maskPhone = static function (?string $phone): string {
+        if (! $phone) {
+            return '-';
+        }
+
+        $prefix = str_starts_with($phone, '+') ? '+' : '';
+        $digits = preg_replace('/\D/', '', $phone) ?? '';
+
+        if (strlen($digits) <= 5) {
+            return $prefix.str_repeat('*', max(strlen($digits), 1));
+        }
+
+        $start = substr($digits, 0, 4);
+        $end = substr($digits, -3);
+
+        return $prefix.$start.str_repeat('*', max(strlen($digits) - 7, 3)).$end;
+    };
+@endphp
 
                     <div x-data="{ view: '{{ $initialView }}' }">
                         <div class="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -114,8 +158,8 @@
                                                             <span>{{ $rowUser->name }}</span>
                                                         </div>
                                                     </td>
-                                                    <td class="px-4 py-3">{{ $rowUser->email }}</td>
-                                                    <td class="px-4 py-3">{{ $rowUser->phone }}</td>
+                                                    <td class="px-4 py-3">{{ $maskEmail($rowUser->email) }}</td>
+                                                    <td class="px-4 py-3">{{ $maskPhone($rowUser->phone) }}</td>
                                                     <td class="px-4 py-3">{{ str_replace('_', ' ', ucfirst($rowUser->role)) }}</td>
                                                     <td class="px-4 py-3">
                                                         <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $rowUser->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700' }}">
@@ -177,8 +221,8 @@
                                                             <span>{{ $customer->name }}</span>
                                                         </div>
                                                     </td>
-                                                    <td class="px-4 py-3">{{ $customer->email }}</td>
-                                                    <td class="px-4 py-3">{{ $customer->phone }}</td>
+                                                    <td class="px-4 py-3">{{ $maskEmail($customer->email) }}</td>
+                                                    <td class="px-4 py-3">{{ $maskPhone($customer->phone) }}</td>
                                                     <td class="px-4 py-3">
                                                         <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $customer->is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700' }}">
                                                             {{ $customer->is_active ? 'Active' : 'Inactive' }}
@@ -207,3 +251,6 @@
         </div>
     </div>
 </x-app-layout>
+
+
+

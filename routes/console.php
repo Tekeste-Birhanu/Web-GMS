@@ -35,11 +35,6 @@ Artisan::command('gms:notify-daily-admin-summary {--date= : Date in YYYY-MM-DD f
         ->whereBetween('created_at', [$start, $end])
         ->count();
 
-    $approvedJobs = ServiceRequestHistory::query()
-        ->where('to_status', 'approved')
-        ->whereBetween('created_at', [$start, $end])
-        ->count();
-
     $closedJobs = ServiceRequestHistory::query()
         ->where('to_status', 'closed')
         ->whereBetween('created_at', [$start, $end])
@@ -65,7 +60,6 @@ Artisan::command('gms:notify-daily-admin-summary {--date= : Date in YYYY-MM-DD f
     Notification::send($admins, new DailyAdminSummaryNotification(
         $targetDate->toDateString(),
         $requestsCreated,
-        $approvedJobs,
         $closedJobs,
         $paymentsReceivedAmount,
     ));

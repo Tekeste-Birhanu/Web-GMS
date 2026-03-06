@@ -84,6 +84,20 @@ class UserManagementController extends Controller
         ]);
     }
 
+    public function print(Request $request, User $user): View
+    {
+        $this->auditLogger->log($request, 'user.details_printed', $user, [
+            'printed_user_id' => $user->id,
+            'printed_user_email' => $user->email,
+        ]);
+
+        return view('admin.users.print', [
+            'user' => $user,
+            'printedBy' => $request->user(),
+            'printedAt' => now(),
+        ]);
+    }
+
     public function create(): View
     {
         return view('admin.users.create', [
@@ -242,3 +256,4 @@ class UserManagementController extends Controller
         return $normalized;
     }
 }
+

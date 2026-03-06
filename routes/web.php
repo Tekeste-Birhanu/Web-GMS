@@ -30,6 +30,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
     Route::get('/users/create', [UserManagementController::class, 'create'])->name('users.create');
     Route::get('/users/{user}', [UserManagementController::class, 'show'])->name('users.show');
+    Route::get('/users/{user}/print', [UserManagementController::class, 'print'])->name('users.print');
     Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
     Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
     Route::patch('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
@@ -126,6 +127,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
 
 
 

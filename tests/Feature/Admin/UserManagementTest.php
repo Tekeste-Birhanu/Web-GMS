@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class UserManagementTest extends TestCase
@@ -52,6 +53,7 @@ class UserManagementTest extends TestCase
                 'role' => 'receptionist',
                 'password' => 'password123',
                 'password_confirmation' => 'password123',
+                'profile_photo' => UploadedFile::fake()->create('staff.jpg', 120, 'image/jpeg'),
             ]);
 
         $response->assertRedirect(route('admin.users.index'));
@@ -159,3 +161,7 @@ class UserManagementTest extends TestCase
         $this->assertGuest();
     }
 }
+
+
+
+

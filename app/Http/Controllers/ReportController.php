@@ -32,11 +32,6 @@ class ReportController extends Controller
             ->whereBetween('created_at', [$start, $end])
             ->count();
 
-        $approvedJobs = ServiceRequestHistory::query()
-            ->where('to_status', 'approved')
-            ->whereBetween('created_at', [$start, $end])
-            ->count();
-
         $closedJobs = ServiceRequestHistory::query()
             ->where('to_status', 'closed')
             ->whereBetween('created_at', [$start, $end])
@@ -67,9 +62,9 @@ class ReportController extends Controller
             ->whereBetween('created_at', [$start, $end])
             ->avg('rating');
 
-        $approvedOrClosedRequests = ServiceRequest::query()
+        $closedRequests = ServiceRequest::query()
             ->with(['customer:id,name', 'mechanic:id,name'])
-            ->whereIn('status', ['approved', 'closed'])
+            ->where('status', 'closed')
             ->where(function ($query) use ($start, $end): void {
                 $query->whereBetween('updated_at', [$start, $end])
                     ->orWhereBetween('closed_at', [$start, $end]);
@@ -100,14 +95,13 @@ class ReportController extends Controller
             'rangeStart' => $start,
             'rangeEnd' => $end,
             'requestsCreated' => $requestsCreated,
-            'approvedJobs' => $approvedJobs,
             'closedJobs' => $closedJobs,
             'invoicesIssued' => $invoicesIssued,
             'paymentsReceivedAmount' => $paymentsReceivedAmount,
             'paymentsReceivedCount' => $paymentsReceivedCount,
             'feedbackCount' => $feedbackCount,
             'averageRating' => $averageRating,
-            'approvedOrClosedRequests' => $approvedOrClosedRequests,
+            'closedRequests' => $closedRequests,
             'paidInvoices' => $paidInvoices,
             'recentFeedback' => $recentFeedback,
         ]);

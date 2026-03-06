@@ -2,11 +2,16 @@
     <x-slot name="header">
         <div class="flex items-center justify-between">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">User Details</h2>
-            <a href="{{ route('admin.users.index') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Back to users</a>
+            <div class="flex items-center gap-3">
+                <a href="{{ route('admin.users.print', $user) }}" target="_blank" rel="noopener" class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                    Print
+                </a>
+                <a href="{{ route('admin.users.index') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Back to users</a>
+            </div>
         </div>
     </x-slot>
 
-    <div class="py-8">
+    <div class="py-8" x-data="{ confirmOpen: false }">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 md:p-8 text-gray-900">
@@ -72,6 +77,15 @@
                                 Edit Staff
                             </a>
                         @endif
+
+                        <button
+                            type="button"
+                            @click="confirmOpen = true"
+                            class="inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold {{ $user->is_active ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-green-600 text-white hover:bg-green-700' }}"
+                        >
+                            {{ $user->is_active ? 'Deactivate' : 'Activate' }}
+                        </button>
+
                         <a href="{{ route('admin.users.index') }}" class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
                             Back
                         </a>
@@ -79,5 +93,35 @@
                 </div>
             </div>
         </div>
+
+        <div
+            x-show="confirmOpen"
+            x-cloak
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+            @keydown.escape.window="confirmOpen = false"
+        >
+            <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+                <h3 class="text-lg font-semibold text-gray-900">{{ $user->is_active ? 'Deactivate User' : 'Activate User' }}</h3>
+                <p class="mt-2 text-sm text-gray-600">
+                    {{ $user->is_active ? 'Are you sure you want to deactivate this user account?' : 'Are you sure you want to activate this user account?' }}
+                </p>
+                <div class="mt-6 flex items-center justify-end gap-3">
+                    <button type="button" @click="confirmOpen = false" class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <form method="POST" action="{{ route('admin.users.toggle-status', $user) }}">
+                        @csrf
+                        @method('PATCH')
+                        <button
+                            type="submit"
+                            class="inline-flex items-center rounded-md px-4 py-2 text-sm font-semibold {{ $user->is_active ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-green-600 text-white hover:bg-green-700' }}"
+                        >
+                            {{ $user->is_active ? 'Deactivate' : 'Activate' }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
 </x-app-layout>
+

@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Part;
 use App\Models\PartRequest;
 use App\Models\PartStockMovement;
+use App\Models\Invoice;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestHistory;
 use App\Models\ServiceRequestFeedback;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Notifications\ServiceCompletedEmailNotification;
 use App\Notifications\ServiceRequestUpdatedNotification;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 use Illuminate\View\View;
 
 class ServiceRequestController extends Controller
@@ -178,6 +181,7 @@ class ServiceRequestController extends Controller
                 'issue_description' => $validated['issue_description'],
                 'created_by' => $user->id,
                 'status' => 'pending',
+                'dropped_off_at' => ($validated['source'] ?? null) === 'walk_in' ? now() : null,
             ]);
 
             $this->notifyRoleUsers(
@@ -198,7 +202,7 @@ class ServiceRequestController extends Controller
             );
         }
 
-        $this->addHistory($serviceRequest->id, $user->id, 'created', null, 'pending', 'Service request created');
+        $this->addHistory($serviceRequest->id, $user->id, 'created', null, $serviceRequest->status, 'Service request created');
 
         $this->auditLogger->log($request, 'service_request.created', $serviceRequest, [
             'status' => $serviceRequest->status,
@@ -337,9 +341,9 @@ class ServiceRequestController extends Controller
             abort(403);
         }
 
-        if ($serviceRequest->status !== 'pending') {
+        if (! in_array($serviceRequest->status, ['pending', 'awaiting_dropoff'], true)) {
             return back()->withErrors([
-                'cancel' => 'Only pending requests can be canceled.',
+                'cancel' => 'Only pending or awaiting drop-off requests can be canceled.',
             ]);
         }
 
@@ -397,11 +401,29 @@ class ServiceRequestController extends Controller
 
         $previousStatus = $serviceRequest->status;
 
-        $serviceRequest->update([
+        if (! in_array($previousStatus, ['pending', 'vehicle_received', 'assigned'], true)) {
+            return back()->withErrors([
+                'assigned_mechanic_id' => 'This request cannot be assigned at the current status.',
+            ]);
+        }
+
+        if ($serviceRequest->source === 'online' && $previousStatus === 'pending') {
+            return back()->withErrors([
+                'assigned_mechanic_id' => 'Notify the customer to bring the vehicle first.',
+            ]);
+        }
+
+        $assignPayload = [
             'assigned_mechanic_id' => $validated['assigned_mechanic_id'],
             'status' => 'assigned',
             'assigned_at' => now(),
-        ]);
+        ];
+
+        if ($previousStatus === 'vehicle_received' && $serviceRequest->dropped_off_at === null) {
+            $assignPayload['dropped_off_at'] = now();
+        }
+
+        $serviceRequest->update($assignPayload);
 
         $mechanic = User::query()->findOrFail($validated['assigned_mechanic_id']);
 
@@ -460,8 +482,11 @@ class ServiceRequestController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'status' => ['required', Rule::in(['in_progress', 'pending_approval', 'approved', 'changes_required', 'closed'])],
+            'status' => ['required', Rule::in(['awaiting_dropoff', 'vehicle_received', 'in_progress', 'pending_approval', 'approved', 'changes_required', 'closed'])],
             'note' => ['nullable', 'string', 'max:2000'],
+            'labor_amount' => ['nullable', 'numeric', 'min:0'],
+            'other_charges' => ['nullable', 'numeric', 'min:0'],
+            'invoice_notes' => ['nullable', 'string', 'max:2000'],
             'part_usages' => ['nullable', 'array'],
             'part_usages.*.part_id' => ['nullable', 'integer'],
             'part_usages.*.quantity' => ['nullable', 'integer', 'min:1'],
@@ -478,7 +503,6 @@ class ServiceRequestController extends Controller
 
         $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
             && (int) $serviceRequest->assigned_mechanic_id === (int) $user->id;
-        $isManager = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true);
         $isApprovalReviewer = $user->role === 'receptionist';
 
         $allowed = false;
@@ -495,12 +519,41 @@ class ServiceRequestController extends Controller
             $allowed = true;
         }
 
-        if ($isManager && $targetStatus === 'closed' && $currentStatus === 'approved') {
+        if ($isApprovalReviewer && $targetStatus === 'awaiting_dropoff' && $currentStatus === 'pending' && $serviceRequest->source === 'online') {
+            $allowed = true;
+        }
+
+        if ($isApprovalReviewer && $targetStatus === 'vehicle_received' && $currentStatus === 'awaiting_dropoff' && $serviceRequest->source === 'online') {
+            $allowed = true;
+        }
+
+        if ($isApprovalReviewer && $targetStatus === 'closed' && $currentStatus === 'approved') {
             $allowed = true;
         }
 
         if (! $allowed) {
             abort(403);
+        }
+
+        $shouldIssueInvoiceOnApproval = $isApprovalReviewer
+            && $targetStatus === 'approved'
+            && $currentStatus === 'pending_approval';
+
+        if ($shouldIssueInvoiceOnApproval) {
+            $approvalInvoiceData = $request->validate([
+                'labor_amount' => ['required', 'numeric', 'min:0'],
+                'other_charges' => ['nullable', 'numeric', 'min:0'],
+                'invoice_notes' => ['nullable', 'string', 'max:2000'],
+            ]);
+
+            $validated = array_merge($validated, $approvalInvoiceData);
+
+            $existingInvoice = $serviceRequest->invoice;
+            if ($existingInvoice && $existingInvoice->status === 'paid') {
+                throw ValidationException::withMessages([
+                    'invoice' => 'Paid invoice cannot be modified.',
+                ]);
+            }
         }
 
         $updatePayload = ['status' => $targetStatus];
@@ -519,7 +572,18 @@ class ServiceRequestController extends Controller
             }
         }
 
+        if ($targetStatus === 'vehicle_received' && $serviceRequest->dropped_off_at === null) {
+            $updatePayload['dropped_off_at'] = now();
+        }
+
         if ($targetStatus === 'closed') {
+            $invoice = $serviceRequest->invoice;
+            if (! $invoice || $invoice->status !== 'paid') {
+                throw ValidationException::withMessages([
+                    'status' => 'Request can be closed only after invoice is paid and customer picks up the vehicle.',
+                ]);
+            }
+
             $updatePayload['closed_at'] = now();
         }
 
@@ -552,8 +616,20 @@ class ServiceRequestController extends Controller
         $partsToUse = $partsToUse->mapWithKeys(fn ($entry) => [$entry['part_id'] => $entry['quantity']]);
 
         $historyNote = $validated['note'] ?? null;
+        $issuedInvoice = null;
 
-        DB::transaction(function () use ($targetStatus, $partsToUse, $serviceRequest, $updatePayload, $user, $currentStatus, &$historyNote): void {
+        DB::transaction(function () use (
+            $targetStatus,
+            $partsToUse,
+            $serviceRequest,
+            $updatePayload,
+            $user,
+            $currentStatus,
+            $validated,
+            $shouldIssueInvoiceOnApproval,
+            &$historyNote,
+            &$issuedInvoice
+        ): void {
             if ($targetStatus === 'pending_approval') {
                 $partIds = $partsToUse->keys()->values()->all();
                 $syncData = [];
@@ -634,9 +710,35 @@ class ServiceRequestController extends Controller
                 $targetStatus,
                 $historyNote
             );
+
+            if ($shouldIssueInvoiceOnApproval) {
+                $issuedInvoice = $this->upsertIssuedInvoice(
+                    $serviceRequest,
+                    $user->id,
+                    (float) $validated['labor_amount'],
+                    (float) ($validated['other_charges'] ?? 0),
+                    $validated['invoice_notes'] ?? null
+                );
+            }
         });
 
         $this->notifyStatusChange($serviceRequest, $currentStatus, $targetStatus);
+
+        if ($issuedInvoice) {
+            Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+                $serviceRequest->id,
+                'Invoice Issued',
+                'Invoice for request #'.$serviceRequest->id.' is ready. Total: ETB '.number_format((float) $issuedInvoice->total_amount, 2)
+            ));
+
+            $this->auditLogger->log($request, 'invoice.issued', $issuedInvoice, [
+                'service_request_id' => $serviceRequest->id,
+                'parts_subtotal' => (float) $issuedInvoice->parts_subtotal,
+                'labor_amount' => (float) $issuedInvoice->labor_amount,
+                'other_charges' => (float) $issuedInvoice->other_charges,
+                'total_amount' => (float) $issuedInvoice->total_amount,
+            ]);
+        }
 
         $this->auditLogger->log($request, 'service_request.status_updated', $serviceRequest, [
             'from_status' => $currentStatus,
@@ -647,6 +749,7 @@ class ServiceRequestController extends Controller
 
         return back()->with('status', 'status-updated');
     }
+
     public function submitFeedback(Request $request, ServiceRequest $serviceRequest): RedirectResponse
     {
         $user = $request->user();
@@ -728,6 +831,35 @@ class ServiceRequestController extends Controller
         }
     }
 
+    private function upsertIssuedInvoice(
+        ServiceRequest $serviceRequest,
+        int $issuerId,
+        float $laborAmount,
+        float $otherCharges,
+        ?string $notes = null,
+    ): Invoice {
+        $partsSubtotal = (float) $serviceRequest->parts()->get()->sum(function ($part) {
+            $unitCost = (float) ($part->pivot->unit_cost_snapshot ?? $part->unit_cost ?? 0);
+
+            return $unitCost * (int) $part->pivot->quantity_used;
+        });
+
+        $totalAmount = $partsSubtotal + $laborAmount + $otherCharges;
+
+        return Invoice::query()->updateOrCreate(
+            ['service_request_id' => $serviceRequest->id],
+            [
+                'parts_subtotal' => $partsSubtotal,
+                'labor_amount' => $laborAmount,
+                'other_charges' => $otherCharges,
+                'total_amount' => $totalAmount,
+                'status' => 'issued',
+                'issued_by' => $issuerId,
+                'issued_at' => now(),
+                'notes' => $notes,
+            ]
+        );
+    }
     private function notifyStatusChange(ServiceRequest $serviceRequest, string $fromStatus, string $toStatus): void
     {
         $serviceRequest->loadMissing(['customer', 'mechanic']);
@@ -752,11 +884,51 @@ class ServiceRequestController extends Controller
             return;
         }
 
+        if ($toStatus === 'awaiting_dropoff') {
+            Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+                $serviceRequest->id,
+                'Bring Vehicle to Garage',
+                'Request #'.$serviceRequest->id.' has been accepted. Please bring your vehicle to the garage so work can start.'
+            ));
+
+            return;
+        }
+
+        if ($toStatus === 'vehicle_received') {
+            Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+                $serviceRequest->id,
+                'Vehicle Received',
+                'Your vehicle has been received by the garage. Assignment to mechanic is now in progress.'
+            ));
+
+            return;
+        }
+
         if ($toStatus === 'approved') {
             Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
                 $serviceRequest->id,
-                'Job Approved and Ready',
-                'Your service request #'.$serviceRequest->id.' is approved and ready for payment.'
+                'Service Completed and Ready',
+                'Your service request #'.$serviceRequest->id.' is approved and ready for payment/pickup.'
+            ));
+
+            try {
+                Notification::send($serviceRequest->customer, new ServiceCompletedEmailNotification(
+                    $serviceRequest->id,
+                    $serviceRequest->vehicle_plate,
+                    $serviceRequest->vehicle_model,
+                ));
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+
+            return;
+        }
+
+        if ($toStatus === 'closed') {
+            Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+                $serviceRequest->id,
+                'Vehicle Picked Up',
+                'Request #'.$serviceRequest->id.' has been closed after pickup. Thank you.'
             ));
 
             return;
@@ -786,7 +958,6 @@ class ServiceRequestController extends Controller
             $message
         ));
     }
-
     private function canView(User $user, ServiceRequest $serviceRequest): bool
     {
         if (in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true)) {
@@ -823,6 +994,24 @@ class ServiceRequestController extends Controller
         return $normalized;
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

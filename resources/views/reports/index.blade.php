@@ -66,15 +66,12 @@
                 <span class="font-semibold">{{ $rangeEnd->format('Y-m-d H:i') }}</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
                     <p class="text-xs uppercase text-gray-500">Requests Created</p>
                     <p class="mt-1 text-2xl font-bold text-gray-900">{{ number_format($requestsCreated) }}</p>
                 </div>
-                <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
-                    <p class="text-xs uppercase text-gray-500">Approved Jobs</p>
-                    <p class="mt-1 text-2xl font-bold text-emerald-700">{{ number_format($approvedJobs) }}</p>
-                </div>
+
                 <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
                     <p class="text-xs uppercase text-gray-500">Closed Jobs</p>
                     <p class="mt-1 text-2xl font-bold text-indigo-700">{{ number_format($closedJobs) }}</p>
@@ -119,9 +116,9 @@
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg report-block">
                     <div class="p-6">
-                        <h3 class="font-semibold text-gray-800">Approved/Closed Jobs</h3>
+                        <h3 class="font-semibold text-gray-800">Closed Jobs</h3>
                         <div class="mt-4 space-y-3">
-                            @forelse ($approvedOrClosedRequests as $requestItem)
+                            @forelse ($closedRequests as $requestItem)
                                 <div class="rounded-md border border-gray-200 p-3 text-sm">
                                     <div class="flex items-center justify-between gap-2">
                                         <a href="{{ route('service-requests.show', $requestItem) }}" class="font-semibold text-indigo-600 hover:text-indigo-800 print:text-gray-900 print:no-underline">Request #{{ $requestItem->id }}</a>
@@ -132,7 +129,7 @@
                                     <p class="text-xs text-gray-500">Updated: {{ optional($requestItem->updated_at)->format('Y-m-d H:i') }}</p>
                                 </div>
                             @empty
-                                <p class="text-sm text-gray-500">No approved or closed jobs in this period.</p>
+                                <p class="text-sm text-gray-500">No closed jobs in this period.</p>
                             @endforelse
                         </div>
                     </div>
@@ -184,3 +181,4 @@
         </div>
     </div>
 </x-app-layout>
+

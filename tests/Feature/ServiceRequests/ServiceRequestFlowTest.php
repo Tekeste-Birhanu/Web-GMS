@@ -162,7 +162,6 @@ class ServiceRequestFlowTest extends TestCase
             'note' => 'Diagnosis started',
         ])->assertSessionHasNoErrors();
 
-        Notification::assertSentTo($customer, ServiceRequestUpdatedNotification::class);
         Notification::assertSentTo($chief, ServiceRequestUpdatedNotification::class);
     }
 
@@ -320,7 +319,6 @@ class ServiceRequestFlowTest extends TestCase
 
         Notification::assertSentTo($mechanic, ServiceRequestUpdatedNotification::class);
         Notification::assertSentTo($chief, ServiceRequestUpdatedNotification::class);
-        Notification::assertSentTo($customer, ServiceRequestUpdatedNotification::class);
 
         $this->assertDatabaseHas('service_request_histories', [
             'service_request_id' => $serviceRequest->id,
@@ -348,7 +346,10 @@ class ServiceRequestFlowTest extends TestCase
             ->actingAs($receptionist)
             ->patch(route('service-requests.update-status', $serviceRequest), [
                 'status' => 'approved',
-                'note' => 'Customer notified for manual payment',
+                'note' => 'Approved and ready for billing',
+                'labor_amount' => 700,
+                'other_charges' => 100,
+                'invoice_notes' => 'Labor approved by receptionist',
             ])
             ->assertSessionHasNoErrors();
 
@@ -357,7 +358,75 @@ class ServiceRequestFlowTest extends TestCase
             'status' => 'approved',
         ]);
 
-        Notification::assertSentTo($customer, ServiceRequestUpdatedNotification::class);
+        $this->assertDatabaseHas('invoices', [
+            'service_request_id' => $serviceRequest->id,
+            'status' => 'issued',
+            'labor_amount' => '700.00',
+            'other_charges' => '100.00',
+            'total_amount' => '800.00',
+        ]);
+
+        $this
+            ->actingAs($receptionist)
+            ->patch(route('service-requests.invoice.pay', $serviceRequest), [
+                'payment_method' => 'cash',
+                'payment_reference' => 'TEST-REF-1',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this
+            ->actingAs($receptionist)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'closed',
+                'note' => 'Customer picked up vehicle',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('service_requests', [
+            'id' => $serviceRequest->id,
+            'status' => 'closed',
+        ]);
+    }
+
+
+    public function test_receptionist_marks_vehicle_received_before_assigning_online_request(): void
+    {
+        $receptionist = User::factory()->create(['role' => 'receptionist']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $mechanic = User::factory()->create(['role' => 'mechanic']);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $customer->id,
+            'source' => 'online',
+            'status' => 'awaiting_dropoff',
+            'vehicle_plate' => 'OD1234',
+            'vehicle_model' => 'Yaris',
+            'issue_description' => 'Test drop-off capture',
+        ]);
+
+        $this
+            ->actingAs($receptionist)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'vehicle_received',
+                'note' => 'Vehicle arrived at garage',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this
+            ->actingAs($receptionist)
+            ->patch(route('service-requests.assign', $serviceRequest), [
+                'assigned_mechanic_id' => $mechanic->id,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('service_requests', [
+            'id' => $serviceRequest->id,
+            'status' => 'assigned',
+            'assigned_mechanic_id' => $mechanic->id,
+        ]);
+
+        $this->assertNotNull($serviceRequest->fresh()->dropped_off_at);
     }
 
     public function test_customer_cannot_view_other_customer_request(): void
@@ -381,4 +450,10 @@ class ServiceRequestFlowTest extends TestCase
             ->assertForbidden();
     }
 }
+
+
+
+
+
+
 

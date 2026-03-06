@@ -12,7 +12,7 @@
     <div class="py-8">
         <div class="max-w-5xl mx-auto sm:px-6 lg:px-8">
             @if (session('status') === 'notifications-read')
-                <div class="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">All notifications marked as read.</div>
+                <div x-data="{ show: true }" x-show="show" x-transition x-init="setTimeout(() => show = false, 3000)" class="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-700">All notifications marked as read.</div>
             @endif
 
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
@@ -33,3 +33,4 @@
         </div>
     </div>
 </x-app-layout>
+

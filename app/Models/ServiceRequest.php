@@ -26,6 +26,7 @@ class ServiceRequest extends Model
         'diagnosis_notes',
         'completion_notes',
         'assigned_at',
+        'dropped_off_at',
         'started_at',
         'completed_at',
         'closed_at',
@@ -35,6 +36,7 @@ class ServiceRequest extends Model
     {
         return [
             'assigned_at' => 'datetime',
+            'dropped_off_at' => 'datetime',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
             'closed_at' => 'datetime',

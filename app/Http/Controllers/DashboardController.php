@@ -27,6 +27,50 @@ class DashboardController extends Controller
 
         $start = Carbon::today();
         $end = Carbon::today()->endOfDay();
+        $isMechanic = $user->role === 'mechanic';
+
+        if ($isMechanic) {
+            $kpis = [
+                'requests_today' => ServiceRequest::query()
+                    ->where('assigned_mechanic_id', $user->id)
+                    ->whereBetween('assigned_at', [$start, $end])
+                    ->count(),
+                'in_progress' => ServiceRequest::query()
+                    ->where('assigned_mechanic_id', $user->id)
+                    ->where('status', 'in_progress')
+                    ->count(),
+                'pending_approval' => ServiceRequest::query()
+                    ->where('assigned_mechanic_id', $user->id)
+                    ->where('status', 'pending_approval')
+                    ->count(),
+                'closed_today' => ServiceRequest::query()
+                    ->where('assigned_mechanic_id', $user->id)
+                    ->where('status', 'closed')
+                    ->whereBetween('closed_at', [$start, $end])
+                    ->count(),
+                'invoices_issued_today' => 0,
+                'payments_received_today_count' => 0,
+                'payments_received_today_amount' => 0.0,
+                'low_stock_parts' => 0,
+                'pending_part_requests' => 0,
+            ];
+
+            $myRequests = ServiceRequest::query()
+                ->with(['customer:id,name', 'vehicle:id,plate_number,make,model,year'])
+                ->where('assigned_mechanic_id', $user->id)
+                ->whereIn('status', ['assigned', 'in_progress', 'changes_required', 'pending_approval'])
+                ->latest('updated_at')
+                ->limit(8)
+                ->get();
+
+            return view('dashboard', [
+                'kpis' => $kpis,
+                'pendingApprovals' => collect(),
+                'pendingPartRequests' => collect(),
+                'myRequests' => $myRequests,
+                'isMechanicDashboard' => true,
+            ]);
+        }
 
         $kpis = [
             'requests_today' => ServiceRequest::query()->whereBetween('created_at', [$start, $end])->count(),
@@ -62,6 +106,8 @@ class DashboardController extends Controller
             'kpis' => $kpis,
             'pendingApprovals' => $pendingApprovals,
             'pendingPartRequests' => $pendingPartRequests,
+            'myRequests' => collect(),
+            'isMechanicDashboard' => false,
         ]);
     }
 }

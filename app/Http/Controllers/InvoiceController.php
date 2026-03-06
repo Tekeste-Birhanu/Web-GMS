@@ -26,7 +26,7 @@ class InvoiceController extends Controller
             abort(403);
         }
 
-        if (! in_array($serviceRequest->status, ['approved', 'closed'], true)) {
+        if ($serviceRequest->status !== 'approved') {
             return back()->withErrors([
                 'invoice' => 'Invoice can only be issued after the request is approved.',
             ]);
@@ -183,3 +183,8 @@ class InvoiceController extends Controller
         return $prefix.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
 }
+
+
+
+
+
