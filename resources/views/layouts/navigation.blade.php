@@ -96,14 +96,14 @@
 @endphp
 
 <nav x-data="{ open: false }" class="print:hidden">
-    <div class="lg:hidden border-b border-gray-200 bg-white">
+    <div class="lg:hidden border-b border-slate-200 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75">
         <div class="flex h-16 items-center justify-between px-4 sm:px-6">
             <a href="{{ $homeRoute }}" class="flex items-center gap-2">
-                <x-application-logo class="h-9 w-auto fill-current text-gray-800" />
-                <span class="text-sm font-semibold text-gray-800">Web-GMS</span>
+                <x-application-logo class="h-9 w-auto fill-current text-slate-800" />
+                <span class="text-sm font-semibold tracking-wide text-slate-900">Web-GMS</span>
             </a>
 
-            <button @click="open = true" class="inline-flex items-center justify-center rounded-md border border-gray-300 p-2 text-gray-700 hover:bg-gray-50" aria-label="{{ __('Open menu') }}">
+            <button @click="open = true" class="inline-flex items-center justify-center rounded-md border border-slate-300 p-2 text-slate-700 hover:bg-slate-50" aria-label="{{ __('Open menu') }}">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
@@ -112,14 +112,14 @@
     </div>
 
     <div class="fixed inset-0 z-40 lg:hidden" x-show="open" x-cloak>
-        <div class="absolute inset-0 bg-black/40" @click="open = false"></div>
+        <div class="absolute inset-0 bg-slate-900/40" @click="open = false"></div>
         <aside class="absolute left-0 top-0 h-full w-72 bg-white shadow-xl">
-            <div class="flex h-16 items-center justify-between border-b border-gray-200 px-4">
+            <div class="flex h-16 items-center justify-between border-b border-slate-200 px-4">
                 <a href="{{ $homeRoute }}" class="flex items-center gap-2">
-                    <x-application-logo class="h-9 w-auto fill-current text-gray-800" />
-                    <span class="text-sm font-semibold text-gray-800">Web-GMS</span>
+                    <x-application-logo class="h-9 w-auto fill-current text-slate-800" />
+                    <span class="text-sm font-semibold tracking-wide text-slate-900">Web-GMS</span>
                 </a>
-                <button @click="open = false" class="rounded-md border border-gray-300 p-2 text-gray-700" aria-label="{{ __('Close menu') }}">
+                <button @click="open = false" class="rounded-md border border-slate-300 p-2 text-slate-700" aria-label="{{ __('Close menu') }}">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -130,42 +130,42 @@
                 <div class="space-y-1">
                     @foreach ($links as $link)
                         @php $active = $isActive($link['patterns']); @endphp
-                        <a href="{{ $link['href'] }}" class="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium {{ $active ? 'bg-indigo-50 text-indigo-700' : 'text-gray-700 hover:bg-gray-100' }}">
+                        <a href="{{ $link['href'] }}" class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-semibold {{ $active ? 'bg-blue-50 text-blue-800 ring-1 ring-blue-100' : 'text-slate-700 hover:bg-slate-100' }}">
                             <span>{{ $link['label'] }}</span>
                             @if (! empty($link['badge']))
-                                <span class="rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">{{ $link['badge'] }}</span>
+                                <span class="rounded-full bg-blue-700 px-2 py-0.5 text-xs text-white">{{ $link['badge'] }}</span>
                             @endif
                         </a>
                     @endforeach
                 </div>
 
-                <div class="mt-6 border-t border-gray-200 pt-4">
+                <div class="mt-6 border-t border-slate-200 pt-4">
                     <div class="flex items-center gap-3">
                         @if ($user->profile_photo_path)
-                            <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-gray-200">
+                            <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-200">
                         @else
-                            <div class="h-10 w-10 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-sm font-semibold text-gray-500">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+                            <div class="h-10 w-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-sm font-semibold text-slate-500">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
                         @endif
                         <div>
-                            <p class="text-sm font-semibold text-gray-800">{{ $user->name }}</p>
+                            <p class="text-sm font-semibold text-slate-800">{{ $user->name }}</p>
                         </div>
                     </div>
-                    <div class="mt-3 flex items-center justify-between rounded-md border border-gray-200 px-3 py-2">
-                        <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ __('Language') }}</span>
+                    <div class="mt-3 flex items-center justify-between rounded-md border border-slate-200 px-3 py-2">
+                        <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Language') }}</span>
                         <div class="flex items-center gap-1">
                             <form method="POST" action="{{ route('locale.switch') }}">
                                 @csrf
                                 <input type="hidden" name="locale" value="en">
-                                <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'en' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100' }}">EN</button>
+                                <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'en' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100' }}">EN</button>
                             </form>
                             <form method="POST" action="{{ route('locale.switch') }}">
                                 @csrf
                                 <input type="hidden" name="locale" value="am">
-                                <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'am' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100' }}">አማ</button>
+                                <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'am' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100' }}">አማ</button>
                             </form>
                         </div>
                     </div>
-                    <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">{{ __('Profile') }}</a>
+                    <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">{{ __('Profile') }}</a>
                     <form method="POST" action="{{ route('logout') }}" class="mt-1">
                         @csrf
                         <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">{{ __('Log Out') }}</button>
@@ -175,11 +175,11 @@
         </aside>
     </div>
 
-    <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-gray-200 bg-white lg:flex lg:flex-col">
-        <div class="flex h-16 items-center gap-2 border-b border-gray-200 px-4">
+    <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 lg:flex lg:flex-col">
+        <div class="flex h-16 items-center gap-2 border-b border-slate-200 px-4">
             <a href="{{ $homeRoute }}" class="flex items-center gap-2">
-                <x-application-logo class="h-9 w-auto fill-current text-gray-800" />
-                <span class="text-sm font-semibold text-gray-800">Web-GMS</span>
+                <x-application-logo class="h-9 w-auto fill-current text-slate-800" />
+                <span class="text-sm font-semibold tracking-wide text-slate-900">Web-GMS</span>
             </a>
         </div>
 
@@ -187,44 +187,44 @@
             <div class="space-y-1">
                 @foreach ($links as $link)
                     @php $active = $isActive($link['patterns']); @endphp
-                    <a href="{{ $link['href'] }}" class="flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium {{ $active ? 'bg-indigo-50 text-indigo-700' : 'text-gray-700 hover:bg-gray-100' }}">
+                    <a href="{{ $link['href'] }}" class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-semibold {{ $active ? 'bg-blue-50 text-blue-800 ring-1 ring-blue-100' : 'text-slate-700 hover:bg-slate-100' }}">
                         <span>{{ $link['label'] }}</span>
                         @if (! empty($link['badge']))
-                            <span class="rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">{{ $link['badge'] }}</span>
+                            <span class="rounded-full bg-blue-700 px-2 py-0.5 text-xs text-white">{{ $link['badge'] }}</span>
                         @endif
                     </a>
                 @endforeach
             </div>
         </div>
 
-        <div class="border-t border-gray-200 p-4">
+        <div class="border-t border-slate-200 p-4">
             <div class="flex items-center gap-3">
                 @if ($user->profile_photo_path)
-                    <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-gray-200">
+                    <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-200">
                 @else
-                    <div class="h-10 w-10 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-sm font-semibold text-gray-500">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+                    <div class="h-10 w-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-sm font-semibold text-slate-500">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
                 @endif
                 <div>
-                    <p class="text-sm font-semibold text-gray-800">{{ $user->name }}</p>
+                    <p class="text-sm font-semibold text-slate-800">{{ $user->name }}</p>
                 </div>
             </div>
 
-            <div class="mt-3 flex items-center justify-between rounded-md border border-gray-200 px-3 py-2">
-                <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ __('Language') }}</span>
+            <div class="mt-3 flex items-center justify-between rounded-md border border-slate-200 px-3 py-2">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Language') }}</span>
                 <div class="flex items-center gap-1">
                     <form method="POST" action="{{ route('locale.switch') }}">
                         @csrf
                         <input type="hidden" name="locale" value="en">
-                        <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'en' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100' }}">EN</button>
+                        <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'en' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100' }}">EN</button>
                     </form>
                     <form method="POST" action="{{ route('locale.switch') }}">
                         @csrf
                         <input type="hidden" name="locale" value="am">
-                        <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'am' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100' }}">አማ</button>
+                        <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'am' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100' }}">አማ</button>
                     </form>
                 </div>
             </div>
-            <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">{{ __('Profile') }}</a>
+            <a href="{{ route('profile.edit') }}" class="mt-3 block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">{{ __('Profile') }}</a>
             <form method="POST" action="{{ route('logout') }}" class="mt-1">
                 @csrf
                 <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">{{ __('Log Out') }}</button>

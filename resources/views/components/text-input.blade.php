@@ -10,7 +10,7 @@
             type="password"
             x-bind:type="showPassword ? 'text' : 'password'"
             @disabled($disabled)
-            {{ $attributes->except('type')->merge(['class' => 'border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm pr-10']) }}
+            {{ $attributes->except('type')->merge(['class' => 'border-slate-300 focus:border-blue-500 focus:ring-blue-500 rounded-md shadow-sm pr-10']) }}
         >
 
         <button
@@ -29,5 +29,5 @@
         </button>
     </div>
 @else
-    <input @disabled($disabled) {{ $attributes->merge(['class' => 'border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm']) }}>
+    <input @disabled($disabled) {{ $attributes->merge(['class' => 'border-slate-300 focus:border-blue-500 focus:ring-blue-500 rounded-md shadow-sm']) }}>
 @endif

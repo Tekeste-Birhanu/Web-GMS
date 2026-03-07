@@ -8,19 +8,19 @@
         <title>{{ config('app.name', 'Laravel') }}</title>
 
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased print:bg-white">
-        <div class="min-h-screen bg-gray-100 print:bg-white">
+        <div class="min-h-screen print:bg-white">
             <div class="print:hidden">
                 @include('layouts.navigation')
             </div>
 
             <div class="lg:pl-64">
                 @isset($header)
-                    <header class="bg-white shadow print:hidden">
+                    <header class="bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/75 border-b border-slate-200 print:hidden">
                         <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                             {{ $header }}
                         </div>
