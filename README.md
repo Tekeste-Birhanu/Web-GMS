@@ -57,6 +57,8 @@ Not implemented in current code:
 1. Clone repository and install dependencies:
 
 ```bash
+git clone https://github.com/Tekeste-Birhanu/Web-GMS.git
+cd Web-GMS
 composer install
 npm install
 ```
@@ -72,21 +74,36 @@ php artisan key:generate
 
 ```bash
 php artisan migrate --seed
+php artisan storage:link
 ```
 
-4. Run the app:
+4. Build frontend assets:
+
+```bash
+npm run build
+```
+
+5. Run the app:
 
 ```bash
 php artisan serve
 php artisan queue:listen --tries=1 --timeout=0
-npm run dev
 ```
+
+If you prefer hot-reload during development, use `npm run dev` instead of `npm run build`.
 
 Optional (one command local startup):
 
 ```bash
 composer run dev
 ```
+
+## Homepage CMS (Admin)
+
+- Route: `Admin > Homepage Content`
+- This page supports inline editing of public homepage text content.
+- Changes are published when admin clicks `Save & Publish`.
+- Unsaved drafts are auto-saved locally in the browser for recovery.
 
 ## Testing
 
