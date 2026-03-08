@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\HomepageContentController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\DashboardController;
@@ -8,15 +9,14 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\HomepageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', HomepageController::class)->name('homepage');
 Route::post('/locale', LocaleController::class)->name('locale.switch');
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
@@ -40,6 +40,9 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
 
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     Route::get('/audit-logs/export', [AuditLogController::class, 'exportCsv'])->name('audit-logs.export');
+
+    Route::get('/website/homepage', [HomepageContentController::class, 'edit'])->name('website.homepage.edit');
+    Route::put('/website/homepage', [HomepageContentController::class, 'update'])->name('website.homepage.update');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

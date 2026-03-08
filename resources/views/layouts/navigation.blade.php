@@ -90,6 +90,11 @@
             'href' => route('admin.audit-logs.index'),
             'patterns' => ['admin.audit-logs.*'],
         ];
+        $links[] = [
+            'label' => __('Homepage Content'),
+            'href' => route('admin.website.homepage.edit'),
+            'patterns' => ['admin.website.homepage.*'],
+        ];
     }
 
     $isActive = static fn(array $patterns): bool => collect($patterns)->contains(static fn(string $pattern): bool => request()->routeIs($pattern));

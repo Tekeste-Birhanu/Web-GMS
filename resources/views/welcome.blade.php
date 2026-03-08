@@ -3,7 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Rohobot Garage - Hawassa, Ethiopia</title>
+    @php
+        $content = $content ?? \App\Support\HomepageContent::defaults();
+    @endphp
+    <title>{{ $content['page_title'] }}</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus+jakarta+sans:400,500,600,700,800&display=swap" rel="stylesheet" />
     <style>
@@ -390,7 +393,7 @@
         <div class="container nav-inner">
             <div class="brand">
                 <x-application-logo style="height: 34px; width: auto;" />
-                <span>Rohobot Garage</span>
+                <span>{{ $content['brand_name'] }}</span>
             </div>
 
             <div class="lang">
@@ -412,11 +415,10 @@
     <main class="container">
         <section class="hero">
             <div>
-                <span class="badge">Hawassa, Ethiopia</span>
-                <h1>Professional garage service, delivered with speed and trust.</h1>
+                <span class="badge">{{ $content['location_badge'] }}</span>
+                <h1>{{ $content['hero_title'] }}</h1>
                 <p class="lead">
-                    Rohobot Garage uses a modern service workflow to manage customer requests, technician coordination,
-                    inventory handoff, and final delivery with full operational clarity.
+                    {{ $content['hero_lead'] }}
                 </p>
 
                 <div class="cta">
@@ -429,63 +431,62 @@
                 </div>
 
                 <div class="metrics">
-                    <div class="metric"><strong>5+</strong><span>Role Workflows</span></div>
-                    <div class="metric"><strong>24/7</strong><span>Request Visibility</span></div>
-                    <div class="metric"><strong>1</strong><span>Unified Platform</span></div>
+                    <div class="metric"><strong>{{ $content['metric_1_value'] }}</strong><span>{{ $content['metric_1_label'] }}</span></div>
+                    <div class="metric"><strong>{{ $content['metric_2_value'] }}</strong><span>{{ $content['metric_2_label'] }}</span></div>
+                    <div class="metric"><strong>{{ $content['metric_3_value'] }}</strong><span>{{ $content['metric_3_label'] }}</span></div>
                 </div>
             </div>
 
             <aside class="panel">
-                <h3>Why customers choose Rohobot Garage</h3>
+                <h3>{{ $content['panel_title'] }}</h3>
                 <p>
-                    Our service model combines skilled technicians with a structured digital workflow,
-                    so each vehicle gets reliable attention from intake to handover.
+                    {{ $content['panel_body'] }}
                 </p>
                 <ul class="panel-list">
-                    <li>Clear service stages and status updates</li>
-                    <li>Reliable parts and controlled handoff process</li>
-                    <li>Consistent quality checks before delivery</li>
-                    <li>Professional communication with customers</li>
+                    <li>{{ $content['panel_item_1'] }}</li>
+                    <li>{{ $content['panel_item_2'] }}</li>
+                    <li>{{ $content['panel_item_3'] }}</li>
+                    <li>{{ $content['panel_item_4'] }}</li>
                 </ul>
             </aside>
         </section>
 
         <section>
-            <h2 class="section-title">What makes our operation dependable</h2>
-            <p class="section-sub">We focus on operational discipline, customer confidence, and measurable daily performance.</p>
+            <h2 class="section-title">{{ $content['section_title'] }}</h2>
+            <p class="section-sub">{{ $content['section_sub'] }}</p>
 
             <div class="grid">
                 <article class="card">
-                    <h4>Structured Service Lifecycle</h4>
-                    <p>Every job follows a clear path: request, diagnosis, approval, service execution, and final handover.</p>
+                    <h4>{{ $content['card_1_title'] }}</h4>
+                    <p>{{ $content['card_1_body'] }}</p>
                 </article>
                 <article class="card">
-                    <h4>Inventory Coordination</h4>
-                    <p>Part movement is tracked in-app to reduce delays and ensure technicians get what they need on time.</p>
+                    <h4>{{ $content['card_2_title'] }}</h4>
+                    <p>{{ $content['card_2_body'] }}</p>
                 </article>
                 <article class="card">
-                    <h4>Operational Transparency</h4>
-                    <p>Reception, mechanics, and inventory teams work from one platform to reduce miscommunication.</p>
+                    <h4>{{ $content['card_3_title'] }}</h4>
+                    <p>{{ $content['card_3_body'] }}</p>
                 </article>
                 <article class="card">
-                    <h4>Customer Confidence</h4>
-                    <p>Customers receive a predictable experience through clear status progression and professional follow-up.</p>
+                    <h4>{{ $content['card_4_title'] }}</h4>
+                    <p>{{ $content['card_4_body'] }}</p>
                 </article>
                 <article class="card">
-                    <h4>Quality Delivery</h4>
-                    <p>Before handover, completed work is validated against service notes and requested outcomes.</p>
+                    <h4>{{ $content['card_5_title'] }}</h4>
+                    <p>{{ $content['card_5_body'] }}</p>
                 </article>
                 <article class="card">
-                    <h4>Future-Ready Operations</h4>
-                    <p>The platform supports reporting, accountability, and growth as garage demand increases.</p>
+                    <h4>{{ $content['card_6_title'] }}</h4>
+                    <p>{{ $content['card_6_body'] }}</p>
                 </article>
             </div>
         </section>
 
         <section class="final">
             <div>
-                <h3>Book your next service with confidence.</h3>
-                <p>Rohobot Garage, Hawassa - modern workflow, professional execution.</p>
+                <h3>{{ $content['final_title'] }}</h3>
+                <p>{{ $content['final_sub'] }}</p>
             </div>
             <div class="cta" style="margin-top:0;">
                 @if (Route::has('login'))
@@ -498,8 +499,8 @@
         </section>
 
         <footer>
-            <span>Rohobot Garage - Hawassa, Ethiopia</span>
-            <span>web-gms@rohobot.local</span>
+            <span>{{ $content['footer_left'] }}</span>
+            <span>{{ $content['footer_right'] }}</span>
         </footer>
     </main>
 </body>
