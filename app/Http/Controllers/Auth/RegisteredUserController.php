@@ -39,28 +39,22 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'regex:/^\+251\d{9}$/', 'unique:'.User::class],
-            'address' => ['required', 'string', 'max:255'],
+            'city' => ['required', 'string', 'max:120'],
+            'kebele' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'profile_photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/jpg,image/png,image/webp', 'max:5120'],
         ]);
-
-        $profilePhotoPath = null;
-
-        if ($request->hasFile('profile_photo')) {
-            $profilePhotoPath = $request->file('profile_photo')->store('profile-photos', 'public');
-        }
 
         $user = User::create([
             'name' => $request->name,
             'phone' => $request->phone,
-            'address' => $request->address,
+            'address' => $this->composeAddress($request->string('city')->toString(), $request->string('kebele')->toString()),
             'role' => 'customer',
             'is_active' => true,
             'locale' => $this->resolvePreferredLocale($request),
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'profile_photo_path' => $profilePhotoPath,
+            'profile_photo_path' => null,
         ]);
 
         Auth::login($user);
@@ -109,6 +103,11 @@ class RegisteredUserController extends Controller
             report($exception);
             session()->flash('verification_warning', __('Your account was created, but we could not send a verification OTP. Please use "Resend Verification OTP".'));
         }
+    }
+
+    private function composeAddress(string $city, string $kebele): string
+    {
+        return trim($city).', '.trim($kebele);
     }
 
     private function resolvePreferredLocale(Request $request): string

@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @php
         $content = $content ?? \App\Support\HomepageContent::defaults();
+        $testimonials = $testimonials ?? collect();
     @endphp
     <title>{{ $content['page_title'] }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus+jakarta+sans:400,500,600,700,800&display=swap" rel="stylesheet" />
     <style>
@@ -265,6 +267,30 @@
             line-height: 1.65;
         }
 
+        .testimonials {
+            margin-top: 24px;
+        }
+
+        .testimonial-grid {
+            margin-top: 14px;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .testimonial-card {
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--surface);
+            padding: 16px;
+        }
+
+        .testimonial-meta {
+            margin-top: 10px;
+            font-size: .82rem;
+            color: var(--muted);
+        }
+
         .final {
             margin-top: 20px;
             border: 1px solid #bfdbfe;
@@ -304,6 +330,7 @@
         @media (max-width: 980px) {
             .hero { grid-template-columns: 1fr; }
             .grid { grid-template-columns: 1fr 1fr; }
+            .testimonial-grid { grid-template-columns: 1fr 1fr; }
         }
 
         @media (max-width: 700px) {
@@ -373,6 +400,7 @@
             .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .metrics .metric:last-child { grid-column: 1 / -1; }
             .grid { grid-template-columns: 1fr; }
+            .testimonial-grid { grid-template-columns: 1fr; }
 
             .panel {
                 padding: 16px;
@@ -482,6 +510,27 @@
                 </article>
             </div>
         </section>
+
+        @if ($testimonials->isNotEmpty())
+            <section class="testimonials">
+                <h2 class="section-title">{{ __('Customer Testimonials') }}</h2>
+                <p class="section-sub">{{ __('Published feedback approved by admin.') }}</p>
+                <div class="testimonial-grid">
+                    @foreach ($testimonials as $testimonial)
+                        <article class="testimonial-card">
+                            <p>{{ $testimonial->comment }}</p>
+                            <p class="testimonial-meta">
+                                {{ str_repeat('★', (int) $testimonial->rating) }}{{ str_repeat('☆', max(0, 5 - (int) $testimonial->rating)) }}
+                                | {{ $testimonial->customer?->name ?? __('Customer') }}
+                                @if ($testimonial->serviceRequest?->vehicle_plate)
+                                    | {{ $testimonial->serviceRequest->vehicle_plate }}
+                                @endif
+                            </p>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         <section class="final">
             <div>

@@ -37,7 +37,8 @@ class ProfileUpdateRequest extends FormRequest
                 'regex:/^\+251\d{9}$/',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
-            'address' => ['required', 'string', 'max:255'],
+            'city' => ['required', 'string', 'max:120'],
+            'kebele' => ['required', 'string', 'max:120'],
             'email' => [
                 'required',
                 'string',
@@ -46,6 +47,8 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            'profile_photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/jpg,image/png,image/webp', 'max:5120'],
+            'remove_profile_photo' => ['nullable', 'boolean'],
         ];
     }
 }

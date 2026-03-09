@@ -37,8 +37,23 @@ class ProfileController extends Controller
         ];
 
         $validated = $request->validated();
+        $validated['address'] = trim($validated['city']).', '.trim($validated['kebele']);
+        unset($validated['city'], $validated['kebele']);
 
         $user->fill(Arr::except($validated, ['profile_photo', 'remove_profile_photo']));
+
+        if (($validated['remove_profile_photo'] ?? false) && $user->profile_photo_path) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+            $user->profile_photo_path = null;
+        }
+
+        if ($request->hasFile('profile_photo')) {
+            if ($user->profile_photo_path) {
+                Storage::disk('public')->delete($user->profile_photo_path);
+            }
+
+            $user->profile_photo_path = $request->file('profile_photo')->store('profile-photos', 'public');
+        }
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -62,11 +77,17 @@ class ProfileController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user->role !== 'customer') {
+            return back()->withErrors([
+                'account' => 'Only customer accounts can be deleted from profile settings.',
+            ], 'userDeletion');
+        }
+
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ]);
-
-        $user = $request->user();
 
         $this->auditLogger->log($request, 'profile.deleted', $user, [
             'email' => $user->email,

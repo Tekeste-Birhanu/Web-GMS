@@ -81,6 +81,41 @@ class ServiceRequestFlowTest extends TestCase
         $this->assertDatabaseCount('service_requests', 0);
     }
 
+    public function test_customer_cannot_create_duplicate_active_request_for_same_vehicle(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $vehicle = Vehicle::query()->create([
+            'user_id' => $customer->id,
+            'plate_number' => 'DUP-1000',
+            'make' => 'Toyota',
+            'model' => 'Yaris',
+        ]);
+
+        ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $customer->id,
+            'vehicle_id' => $vehicle->id,
+            'source' => 'online',
+            'status' => 'in_progress',
+            'vehicle_plate' => 'DUP-1000',
+            'vehicle_model' => 'Toyota Yaris',
+            'issue_description' => 'Existing active request',
+        ]);
+
+        $response = $this
+            ->actingAs($customer)
+            ->from(route('service-requests.create'))
+            ->post(route('service-requests.store'), [
+                'vehicle_id' => $vehicle->id,
+                'issue_description' => 'Second request while first is active',
+            ]);
+
+        $response->assertRedirect(route('service-requests.create'));
+        $response->assertSessionHasErrors('vehicle_id');
+        $this->assertDatabaseCount('service_requests', 1);
+    }
+
     public function test_receptionist_can_create_walk_in_request_for_new_customer_and_forward_to_chief(): void
     {
         Notification::fake();
@@ -279,6 +314,9 @@ class ServiceRequestFlowTest extends TestCase
 
         $response->assertRedirect(route('service-requests.show', $serviceRequest));
         $response->assertSessionHasErrors('cancel');
+        $response->assertSessionHasErrors([
+            'cancel' => 'Request can only be canceled while pending or awaiting drop-off. Current status: Assigned.',
+        ]);
 
         $this->assertDatabaseHas('service_requests', [
             'id' => $serviceRequest->id,
@@ -434,6 +472,161 @@ class ServiceRequestFlowTest extends TestCase
         ]);
 
         $this->assertNotNull($serviceRequest->fresh()->dropped_off_at);
+    }
+
+    public function test_receptionist_cannot_assign_online_pending_request_before_vehicle_received(): void
+    {
+        $receptionist = User::factory()->create(['role' => 'receptionist']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $mechanic = User::factory()->create(['role' => 'mechanic']);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $customer->id,
+            'source' => 'online',
+            'status' => 'pending',
+            'vehicle_plate' => 'ONL-2000',
+            'vehicle_model' => 'Yaris',
+            'issue_description' => 'Online request awaiting dropoff',
+        ]);
+
+        $response = $this
+            ->actingAs($receptionist)
+            ->from(route('service-requests.show', $serviceRequest))
+            ->patch(route('service-requests.assign', $serviceRequest), [
+                'assigned_mechanic_id' => $mechanic->id,
+            ]);
+
+        $response->assertRedirect(route('service-requests.show', $serviceRequest));
+        $response->assertSessionHasErrors([
+            'assigned_mechanic_ids' => 'Notify the customer to bring the vehicle first.',
+        ]);
+
+        $this->assertDatabaseHas('service_requests', [
+            'id' => $serviceRequest->id,
+            'status' => 'pending',
+            'assigned_mechanic_id' => null,
+        ]);
+    }
+
+    public function test_assign_fails_when_lead_mechanic_is_not_in_assigned_team(): void
+    {
+        $receptionist = User::factory()->create(['role' => 'receptionist']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $mechanicA = User::factory()->create(['role' => 'mechanic']);
+        $mechanicB = User::factory()->create(['role' => 'mechanic']);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $receptionist->id,
+            'source' => 'walk_in',
+            'status' => 'pending',
+            'vehicle_plate' => 'TEAM-100',
+            'vehicle_model' => 'Corolla',
+            'issue_description' => 'Team validation test',
+        ]);
+
+        $response = $this
+            ->actingAs($receptionist)
+            ->from(route('service-requests.show', $serviceRequest))
+            ->patch(route('service-requests.assign', $serviceRequest), [
+                'assigned_mechanic_ids' => [$mechanicA->id],
+                'lead_mechanic_id' => $mechanicB->id,
+            ]);
+
+        $response->assertRedirect(route('service-requests.show', $serviceRequest));
+        $response->assertSessionHasErrors('lead_mechanic_id');
+
+        $this->assertDatabaseHas('service_requests', [
+            'id' => $serviceRequest->id,
+            'status' => 'pending',
+            'assigned_mechanic_id' => null,
+        ]);
+    }
+
+    public function test_non_lead_assigned_mechanic_cannot_update_request_status(): void
+    {
+        $receptionist = User::factory()->create(['role' => 'receptionist']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $leadMechanic = User::factory()->create(['role' => 'mechanic']);
+        $secondMechanic = User::factory()->create(['role' => 'mechanic']);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $receptionist->id,
+            'source' => 'walk_in',
+            'status' => 'pending',
+            'vehicle_plate' => 'LEAD-500',
+            'vehicle_model' => 'Hilux',
+            'issue_description' => 'Lead mechanic guard',
+        ]);
+
+        $this
+            ->actingAs($receptionist)
+            ->patch(route('service-requests.assign', $serviceRequest), [
+                'assigned_mechanic_ids' => [$leadMechanic->id, $secondMechanic->id],
+                'lead_mechanic_id' => $leadMechanic->id,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this
+            ->actingAs($secondMechanic)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'in_progress',
+                'note' => 'Trying to start as non-lead',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('service_requests', [
+            'id' => $serviceRequest->id,
+            'status' => 'assigned',
+        ]);
+    }
+
+    public function test_assignment_and_status_update_are_audited(): void
+    {
+        $receptionist = User::factory()->create(['role' => 'receptionist']);
+        $customer = User::factory()->create(['role' => 'customer']);
+        $mechanic = User::factory()->create(['role' => 'mechanic']);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $receptionist->id,
+            'source' => 'walk_in',
+            'status' => 'pending',
+            'vehicle_plate' => 'AUD-700',
+            'vehicle_model' => 'Accent',
+            'issue_description' => 'Audit verification',
+        ]);
+
+        $this
+            ->actingAs($receptionist)
+            ->patch(route('service-requests.assign', $serviceRequest), [
+                'assigned_mechanic_id' => $mechanic->id,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'service_request.assigned',
+            'auditable_type' => ServiceRequest::class,
+            'auditable_id' => $serviceRequest->id,
+            'actor_id' => $receptionist->id,
+        ]);
+
+        $this
+            ->actingAs($mechanic)
+            ->patch(route('service-requests.update-status', $serviceRequest), [
+                'status' => 'in_progress',
+                'note' => 'Mechanic started work',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'service_request.status_updated',
+            'auditable_type' => ServiceRequest::class,
+            'auditable_id' => $serviceRequest->id,
+            'actor_id' => $mechanic->id,
+        ]);
     }
 
     public function test_customer_cannot_view_other_customer_request(): void

@@ -1,5 +1,5 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}" enctype="multipart/form-data">
+    <form method="POST" action="{{ route('register') }}">
         @csrf
 
         <div>
@@ -15,16 +15,17 @@
         </div>
 
         <div class="mt-4">
-            <x-input-label for="address" :value="__('Address')" />
-            <x-text-input id="address" class="block mt-1 w-full" type="text" name="address" :value="old('address')" required autocomplete="street-address" />
-            <x-input-error :messages="$errors->get('address')" class="mt-2" />
-        </div>
-
-        <div class="mt-4">
-            <x-input-label for="profile_photo" :value="__('Profile Photo (Optional)')" />
-            <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-            <p class="mt-1 text-xs text-gray-500">JPG, PNG, WEBP up to 5MB</p>
-            <x-input-error :messages="$errors->get('profile_photo')" class="mt-2" />
+            <x-input-label :value="__('Address')" />
+            <div class="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                    <x-text-input id="city" class="block w-full" type="text" name="city" :value="old('city')" required autocomplete="address-level2" :placeholder="__('City')" />
+                    <x-input-error :messages="$errors->get('city')" class="mt-2" />
+                </div>
+                <div>
+                    <x-text-input id="kebele" class="block w-full" type="text" name="kebele" :value="old('kebele')" required autocomplete="off" :placeholder="__('Kebele')" />
+                    <x-input-error :messages="$errors->get('kebele')" class="mt-2" />
+                </div>
+            </div>
         </div>
 
         <div class="mt-4">

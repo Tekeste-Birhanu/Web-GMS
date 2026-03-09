@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\HomepageContentController;
+use App\Http\Controllers\Admin\TestimonialModerationController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\DashboardController;
@@ -43,6 +44,9 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
 
     Route::get('/website/homepage', [HomepageContentController::class, 'edit'])->name('website.homepage.edit');
     Route::put('/website/homepage', [HomepageContentController::class, 'update'])->name('website.homepage.update');
+    Route::get('/testimonials', [TestimonialModerationController::class, 'index'])->name('testimonials.index');
+    Route::patch('/testimonials/{feedback}/approve', [TestimonialModerationController::class, 'approve'])->name('testimonials.approve');
+    Route::patch('/testimonials/{feedback}/unapprove', [TestimonialModerationController::class, 'unapprove'])->name('testimonials.unapprove');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

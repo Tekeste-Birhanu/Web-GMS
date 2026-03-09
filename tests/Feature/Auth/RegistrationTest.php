@@ -22,7 +22,8 @@ class RegistrationTest extends TestCase
         $response = $this->post('/register', [
             'name' => 'Test User',
             'phone' => '+251900000000',
-            'address' => 'Addis Ababa, Bole',
+            'city' => 'Addis Ababa',
+            'kebele' => 'Bole',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -37,19 +38,20 @@ class RegistrationTest extends TestCase
         ]);
     }
 
-    public function test_address_is_required_for_registration(): void
+    public function test_city_and_kebele_are_required_for_registration(): void
     {
         $response = $this->from('/register')->post('/register', [
             'name' => 'Test User',
             'phone' => '+251900000000',
-            'address' => '',
+            'city' => '',
+            'kebele' => '',
             'email' => 'noaddress@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
         ]);
 
         $response->assertRedirect('/register');
-        $response->assertSessionHasErrors('address');
+        $response->assertSessionHasErrors(['city', 'kebele']);
         $this->assertGuest();
     }
 
@@ -63,7 +65,8 @@ class RegistrationTest extends TestCase
         $response = $this->from('/register')->post('/register', [
             'name' => 'Another User',
             'phone' => '0900000001',
-            'address' => 'Addis Ababa',
+            'city' => 'Addis Ababa',
+            'kebele' => 'Piassa',
             'email' => 'new@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -79,7 +82,8 @@ class RegistrationTest extends TestCase
         $response = $this->post('/register', [
             'name' => 'Test User',
             'phone' => '0912345678',
-            'address' => 'Adama',
+            'city' => 'Adama',
+            'kebele' => 'Kebele 05',
             'email' => 'normalized@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -90,7 +94,7 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseHas('users', [
             'email' => 'normalized@example.com',
             'phone' => '+251912345678',
-            'address' => 'Adama',
+            'address' => 'Adama, Kebele 05',
         ]);
     }
 }

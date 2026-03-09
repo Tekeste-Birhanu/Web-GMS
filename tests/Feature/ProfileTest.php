@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -30,7 +32,8 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'phone' => '+251911223344',
-                'address' => 'Addis Ababa, Bole',
+                'city' => 'Addis Ababa',
+                'kebele' => 'Bole',
                 'email' => 'test@example.com',
             ]);
 
@@ -56,7 +59,8 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'phone' => $user->phone,
-                'address' => $user->address,
+                'city' => 'Hawassa',
+                'kebele' => 'Tabor',
                 'email' => $user->email,
             ]);
 
@@ -83,7 +87,8 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'phone' => $anotherUser->phone,
-                'address' => $user->address,
+                'city' => 'Hawassa',
+                'kebele' => 'Tabour',
                 'email' => $user->email,
             ]);
 
@@ -103,7 +108,8 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'phone' => '0911234567',
-                'address' => $user->address,
+                'city' => 'Adama',
+                'kebele' => 'Kebele 04',
                 'email' => $user->email,
             ]);
 
@@ -112,6 +118,54 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertSame('+251911234567', $user->refresh()->phone);
+    }
+
+    public function test_user_can_upload_and_remove_profile_photo(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create();
+
+        $uploadResponse = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'phone' => $user->phone,
+                'city' => 'Hawassa',
+                'kebele' => 'Hayek Dar',
+                'email' => $user->email,
+                'profile_photo' => UploadedFile::fake()->createWithContent(
+                    'avatar.jpg',
+                    base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxAQEhAQEA8QDw8QDw8PDw8PDw8QDxAQFREWFhURFRUYHSggGBolGxUVITEhJSorLi4uFx8zODMtNygtLisBCgoKDQ0NDg0NDisZFRkrKy0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLf/AABEIAAEAAQMBIgACEQEDEQH/xAAXAAEAAwAAAAAAAAAAAAAAAAAAAQID/8QAFhABAQEAAAAAAAAAAAAAAAAAAQAC/9oADAMBAAIQAxAAAAHjAAH/xAAYEAADAQEAAAAAAAAAAAAAAAAAAREhMf/aAAgBAQABBQKpr//EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQMBAT8BP//EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQIBAT8BP//EABYQAQEBAAAAAAAAAAAAAAAAAAARIf/aAAgBAQAGPwKX/8QAGhABAQADAQEAAAAAAAAAAAAAAREAITFBUf/aAAgBAQABPyHBVDXfGhd6g3//2gAMAwEAAgADAAAAED//xAAUEQEAAAAAAAAAAAAAAAAAAAAQ/9oACAEDAQE/EH//xAAUEQEAAAAAAAAAAAAAAAAAAAAQ/9oACAECAQE/EH//xAAXEAEBAQEAAAAAAAAAAAAAAAABEQAh/9oACAEBAAE/EGq3h0dVbA5f/9k=')
+                ),
+            ]);
+
+        $uploadResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $photoPath = $user->refresh()->profile_photo_path;
+        $this->assertNotNull($photoPath);
+        Storage::disk('public')->assertExists($photoPath);
+
+        $user = $user->fresh();
+
+        $removeResponse = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'phone' => $user->phone,
+                'city' => 'Hawassa',
+                'kebele' => 'Hayek Dar',
+                'email' => $user->email,
+                'remove_profile_photo' => '1',
+            ]);
+
+        $removeResponse
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertNull($user->refresh()->profile_photo_path);
     }
 
     public function test_user_can_delete_their_account(): void
@@ -148,5 +202,26 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_non_customer_cannot_delete_own_account(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $response = $this
+            ->actingAs($admin)
+            ->from('/profile')
+            ->delete('/profile', [
+                'password' => 'any-value',
+            ]);
+
+        $response
+            ->assertSessionHasErrorsIn('userDeletion', 'account')
+            ->assertRedirect('/profile');
+
+        $this->assertNotNull($admin->fresh());
     }
 }

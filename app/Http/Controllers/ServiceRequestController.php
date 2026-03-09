@@ -107,6 +107,16 @@ class ServiceRequestController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
+        $activeStatuses = [
+            'pending',
+            'awaiting_dropoff',
+            'vehicle_received',
+            'assigned',
+            'in_progress',
+            'pending_approval',
+            'changes_required',
+            'approved',
+        ];
 
         $commonRules = [
             'issue_description' => ['required', 'string', 'max:2000'],
@@ -122,6 +132,21 @@ class ServiceRequestController extends Controller
             ]);
 
             $vehicle = Vehicle::query()->findOrFail($validated['vehicle_id']);
+
+            $existingActiveRequest = ServiceRequest::query()
+                ->where('customer_id', $user->id)
+                ->where('vehicle_id', $vehicle->id)
+                ->whereIn('status', $activeStatuses)
+                ->latest('created_at')
+                ->first();
+
+            if ($existingActiveRequest) {
+                throw ValidationException::withMessages([
+                    'vehicle_id' => __('You already have an active request (#:id) for this vehicle. Please wait for it to finish or cancel it first.', [
+                        'id' => $existingActiveRequest->id,
+                    ]),
+                ]);
+            }
 
             $serviceRequest = ServiceRequest::create([
                 ...$validated,
@@ -436,7 +461,9 @@ class ServiceRequestController extends Controller
 
         if (! in_array($serviceRequest->status, ['pending', 'awaiting_dropoff'], true)) {
             return back()->withErrors([
-                'cancel' => 'Only pending or awaiting drop-off requests can be canceled.',
+                'cancel' => __('Request can only be canceled while pending or awaiting drop-off. Current status: :status.', [
+                    'status' => Str::headline($serviceRequest->status),
+                ]),
             ]);
         }
 
@@ -968,6 +995,9 @@ class ServiceRequestController extends Controller
                 'rating' => (int) $validated['rating'],
                 'comment' => $validated['comment'] ?? null,
                 'submitted_at' => now(),
+                'is_homepage_approved' => false,
+                'homepage_approved_at' => null,
+                'homepage_approved_by' => null,
             ]
         );
 

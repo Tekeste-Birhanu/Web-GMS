@@ -5,15 +5,22 @@
         </h2>
 
         <p class="mt-1 text-sm text-gray-600">
-            {{ __("Update your account's profile information, phone number, address, and email.") }}
+            {{ __("Update your account's profile information, phone number, city, kebele, and email.") }}
         </p>
     </header>
+
+    @php
+        $rawAddress = (string) old('address', $user->address ?? '');
+        $addressParts = array_map('trim', explode(',', $rawAddress, 2));
+        $defaultCity = $addressParts[0] ?? '';
+        $defaultKebele = $addressParts[1] ?? '';
+    @endphp
 
     <form id="send-verification" method="post" action="{{ route('verification.send') }}">
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-6 space-y-6">
         @csrf
         @method('patch')
 
@@ -27,7 +34,24 @@
                         {{ strtoupper(substr($user->name, 0, 1)) }}
                     </div>
                 @endif
-                <div class="text-xs text-gray-500">Photo is managed by admin.</div>
+                <div class="space-y-2">
+                    <input type="hidden" name="remove_profile_photo" id="remove_profile_photo" value="0">
+                    <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <x-input-error class="mt-1" :messages="$errors->get('profile_photo')" />
+
+                    @if ($user->profile_photo_path)
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                id="remove-photo-btn"
+                                class="inline-flex items-center rounded-md border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                            >
+                                {{ __('Remove Photo') }}
+                            </button>
+                            <span id="remove-photo-state" class="hidden text-xs font-semibold text-rose-700">{{ __('Photo will be removed on Save.') }}</span>
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
 
@@ -44,9 +68,17 @@
         </div>
 
         <div>
-            <x-input-label for="address" :value="__('Address')" />
-            <x-text-input id="address" name="address" type="text" class="mt-1 block w-full" :value="old('address', $user->address)" autocomplete="street-address" />
-            <x-input-error class="mt-2" :messages="$errors->get('address')" />
+            <x-input-label :value="__('Address')" />
+            <div class="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                    <x-text-input id="city" name="city" type="text" class="block w-full" :value="old('city', $defaultCity)" autocomplete="address-level2" :placeholder="__('City')" />
+                    <x-input-error class="mt-2" :messages="$errors->get('city')" />
+                </div>
+                <div>
+                    <x-text-input id="kebele" name="kebele" type="text" class="block w-full" :value="old('kebele', $defaultKebele)" autocomplete="off" :placeholder="__('Kebele')" />
+                    <x-input-error class="mt-2" :messages="$errors->get('kebele')" />
+                </div>
+            </div>
         </div>
 
         <div>
@@ -87,4 +119,45 @@
             @endif
         </div>
     </form>
+
+    @if ($user->profile_photo_path)
+        <script>
+            (() => {
+                const removeInput = document.getElementById('remove_profile_photo');
+                const removeButton = document.getElementById('remove-photo-btn');
+                const removeState = document.getElementById('remove-photo-state');
+                const photoInput = document.getElementById('profile_photo');
+
+                if (!removeInput || !removeButton || !removeState || !photoInput) {
+                    return;
+                }
+
+                const renderState = () => {
+                    const removing = removeInput.value === '1';
+                    removeButton.textContent = removing ? 'Undo Remove' : 'Remove Photo';
+                    removeButton.classList.toggle('border-emerald-300', removing);
+                    removeButton.classList.toggle('text-emerald-700', removing);
+                    removeButton.classList.toggle('hover:bg-emerald-50', removing);
+                    removeButton.classList.toggle('border-rose-300', !removing);
+                    removeButton.classList.toggle('text-rose-700', !removing);
+                    removeButton.classList.toggle('hover:bg-rose-50', !removing);
+                    removeState.classList.toggle('hidden', !removing);
+                };
+
+                removeButton.addEventListener('click', () => {
+                    removeInput.value = removeInput.value === '1' ? '0' : '1';
+                    renderState();
+                });
+
+                photoInput.addEventListener('change', () => {
+                    if (photoInput.files && photoInput.files.length > 0) {
+                        removeInput.value = '0';
+                        renderState();
+                    }
+                });
+
+                renderState();
+            })();
+        </script>
+    @endif
 </section>

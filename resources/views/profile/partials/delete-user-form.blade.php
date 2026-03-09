@@ -1,4 +1,5 @@
 <section class="space-y-6">
+    @if (auth()->user()->role === 'customer')
     <header>
         <h2 class="text-lg font-medium text-gray-900">
             {{ __('Delete Account') }}
@@ -27,6 +28,8 @@
                 {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
             </p>
 
+            <x-input-error :messages="$errors->userDeletion->get('account')" class="mt-3" />
+
             <div class="mt-6">
                 <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
 
@@ -52,4 +55,5 @@
             </div>
         </form>
     </x-modal>
+    @endif
 </section>

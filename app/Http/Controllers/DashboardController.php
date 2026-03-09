@@ -19,7 +19,40 @@ class DashboardController extends Controller
         $user = $request->user();
 
         if ($user->role === 'customer') {
-            return redirect()->route('service-requests.index');
+            $activeStatuses = [
+                'pending',
+                'awaiting_dropoff',
+                'vehicle_received',
+                'assigned',
+                'in_progress',
+                'pending_approval',
+                'changes_required',
+                'approved',
+            ];
+
+            $activeRequests = ServiceRequest::query()
+                ->with([
+                    'histories' => fn ($query) => $query
+                        ->select(['id', 'service_request_id', 'note', 'created_at'])
+                        ->latest('created_at'),
+                ])
+                ->where('customer_id', $user->id)
+                ->whereIn('status', $activeStatuses)
+                ->latest('updated_at')
+                ->limit(10)
+                ->get();
+
+            return view('dashboard', [
+                'kpis' => [],
+                'pendingApprovals' => collect(),
+                'pendingPartRequests' => collect(),
+                'awaitingReceiptPartRequests' => collect(),
+                'myRequests' => collect(),
+                'activeRequests' => $activeRequests,
+                'isCustomerDashboard' => true,
+                'isMechanicDashboard' => false,
+                'isInventoryDashboard' => false,
+            ]);
         }
 
         $start = Carbon::today();
@@ -69,6 +102,8 @@ class DashboardController extends Controller
                 'pendingPartRequests' => $pendingPartRequests,
                 'awaitingReceiptPartRequests' => $awaitingReceiptPartRequests,
                 'myRequests' => collect(),
+                'activeRequests' => collect(),
+                'isCustomerDashboard' => false,
                 'isMechanicDashboard' => false,
                 'isInventoryDashboard' => true,
             ]);
@@ -114,6 +149,8 @@ class DashboardController extends Controller
                 'pendingPartRequests' => collect(),
                 'awaitingReceiptPartRequests' => collect(),
                 'myRequests' => $myRequests,
+                'activeRequests' => collect(),
+                'isCustomerDashboard' => false,
                 'isMechanicDashboard' => true,
                 'isInventoryDashboard' => false,
             ]);
@@ -155,6 +192,8 @@ class DashboardController extends Controller
             'pendingPartRequests' => $pendingPartRequests,
             'awaitingReceiptPartRequests' => collect(),
             'myRequests' => collect(),
+            'activeRequests' => collect(),
+            'isCustomerDashboard' => false,
             'isMechanicDashboard' => false,
             'isInventoryDashboard' => false,
         ]);
