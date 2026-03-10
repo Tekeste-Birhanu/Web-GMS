@@ -10,7 +10,7 @@ class HomepageContent
 
     public static function defaults(): array
     {
-        return [
+        $defaults = [
             'brand_name' => 'Rohobot Garage',
             'page_title' => 'Rohobot Garage - Hawassa, Ethiopia',
             'location_badge' => 'Hawassa, Ethiopia',
@@ -47,6 +47,17 @@ class HomepageContent
             'footer_left' => 'Rohobot Garage - Hawassa, Ethiopia',
             'footer_right' => 'web-gms@rohobot.local',
         ];
+
+        $defaults['cards'] = [
+            ['title' => $defaults['card_1_title'], 'body' => $defaults['card_1_body']],
+            ['title' => $defaults['card_2_title'], 'body' => $defaults['card_2_body']],
+            ['title' => $defaults['card_3_title'], 'body' => $defaults['card_3_body']],
+            ['title' => $defaults['card_4_title'], 'body' => $defaults['card_4_body']],
+            ['title' => $defaults['card_5_title'], 'body' => $defaults['card_5_body']],
+            ['title' => $defaults['card_6_title'], 'body' => $defaults['card_6_body']],
+        ];
+
+        return $defaults;
     }
 
     public static function get(): array
@@ -57,7 +68,30 @@ class HomepageContent
 
         $payload = $record?->payload;
 
-        return array_replace(self::defaults(), is_array($payload) ? $payload : []);
+        $merged = array_replace(self::defaults(), is_array($payload) ? $payload : []);
+
+        $cards = $merged['cards'] ?? [];
+        if (! is_array($cards) || $cards === []) {
+            $cards = [
+                ['title' => $merged['card_1_title'] ?? '', 'body' => $merged['card_1_body'] ?? ''],
+                ['title' => $merged['card_2_title'] ?? '', 'body' => $merged['card_2_body'] ?? ''],
+                ['title' => $merged['card_3_title'] ?? '', 'body' => $merged['card_3_body'] ?? ''],
+                ['title' => $merged['card_4_title'] ?? '', 'body' => $merged['card_4_body'] ?? ''],
+                ['title' => $merged['card_5_title'] ?? '', 'body' => $merged['card_5_body'] ?? ''],
+                ['title' => $merged['card_6_title'] ?? '', 'body' => $merged['card_6_body'] ?? ''],
+            ];
+        }
+
+        $merged['cards'] = array_values(array_filter($cards, function ($card) {
+            if (! is_array($card)) {
+                return false;
+            }
+            $title = trim((string) ($card['title'] ?? ''));
+            $body = trim((string) ($card['body'] ?? ''));
+            return $title !== '' || $body !== '';
+        }));
+
+        return $merged;
     }
 
     public static function put(array $payload): void
@@ -68,4 +102,3 @@ class HomepageContent
         );
     }
 }
-

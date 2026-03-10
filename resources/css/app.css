@@ -24,6 +24,7 @@
     }
 
     body {
+        font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
         color: var(--ink-900);
         background:
             radial-gradient(circle at 10% 0%, #f1f5f9 0%, transparent 40%),
@@ -47,5 +48,17 @@
 
     .wc-muted {
         @apply text-slate-500;
+    }
+
+    .lang-switch {
+        @apply inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm;
+    }
+
+    .lang-btn {
+        @apply rounded px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100;
+    }
+
+    .lang-btn.is-active {
+        @apply bg-blue-700 text-white hover:bg-blue-700;
     }
 }

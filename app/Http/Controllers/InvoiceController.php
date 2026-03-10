@@ -4,11 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Invoice;
 use App\Models\ServiceRequest;
-use App\Notifications\ServiceRequestUpdatedNotification;
 use App\Support\AuditLogger;
+use App\Support\NotificationHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -69,11 +68,13 @@ class InvoiceController extends Controller
             ]
         );
 
-        Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+        NotificationHelper::sendServiceUpdate(
+            [$serviceRequest->customer],
             $serviceRequest->id,
+            'invoice.issued',
             'Invoice Issued',
             'Invoice for request #'.$serviceRequest->id.' is ready. Total: ETB '.number_format($invoice->total_amount, 2)
-        ));
+        );
 
         $this->auditLogger->log($request, 'invoice.issued', $invoice, [
             'service_request_id' => $serviceRequest->id,
@@ -117,11 +118,13 @@ class InvoiceController extends Controller
             'receipt_issued_at' => now(),
         ]);
 
-        Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+        NotificationHelper::sendServiceUpdate(
+            [$serviceRequest->customer],
             $serviceRequest->id,
+            'invoice.paid',
             'Payment Received',
             'Payment for request #'.$serviceRequest->id.' has been received manually by receptionist.'
-        ));
+        );
 
         $this->auditLogger->log($request, 'invoice.paid', $invoice, [
             'service_request_id' => $serviceRequest->id,

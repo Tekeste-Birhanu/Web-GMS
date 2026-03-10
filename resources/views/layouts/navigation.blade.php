@@ -1,4 +1,4 @@
-@php
+﻿@php
     $user = auth()->user();
     $unreadNotificationsCount = $user?->unreadNotifications()->count() ?? 0;
 
@@ -156,21 +156,6 @@
                             <p class="text-sm font-semibold text-slate-800">{{ $user->name }}</p>
                         </div>
                     </a>
-                    <div class="mt-3 flex items-center justify-between rounded-md border border-slate-200 px-3 py-2">
-                        <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Language') }}</span>
-                        <div class="flex items-center gap-1">
-                            <form method="POST" action="{{ route('locale.switch') }}">
-                                @csrf
-                                <input type="hidden" name="locale" value="en">
-                                <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'en' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100' }}">EN</button>
-                            </form>
-                            <form method="POST" action="{{ route('locale.switch') }}">
-                                @csrf
-                                <input type="hidden" name="locale" value="am">
-                                <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'am' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100' }}">አማ</button>
-                            </form>
-                        </div>
-                    </div>
                     <form method="POST" action="{{ route('logout') }}" class="mt-1">
                         @csrf
                         <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">{{ __('Log Out') }}</button>
@@ -214,21 +199,6 @@
                 </div>
             </a>
 
-            <div class="mt-3 flex items-center justify-between rounded-md border border-slate-200 px-3 py-2">
-                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Language') }}</span>
-                <div class="flex items-center gap-1">
-                    <form method="POST" action="{{ route('locale.switch') }}">
-                        @csrf
-                        <input type="hidden" name="locale" value="en">
-                        <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'en' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100' }}">EN</button>
-                    </form>
-                    <form method="POST" action="{{ route('locale.switch') }}">
-                        @csrf
-                        <input type="hidden" name="locale" value="am">
-                        <button type="submit" class="rounded px-2 py-1 text-xs font-semibold {{ app()->getLocale() === 'am' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100' }}">አማ</button>
-                    </form>
-                </div>
-            </div>
             <form method="POST" action="{{ route('logout') }}" class="mt-1">
                 @csrf
                 <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">{{ __('Log Out') }}</button>
@@ -236,4 +206,5 @@
         </div>
     </aside>
 </nav>
+
 

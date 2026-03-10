@@ -13,6 +13,18 @@
 
     @php
         $v = fn (string $key): string => (string) old($key, $content[$key] ?? '');
+        $cards = old('cards', $content['cards'] ?? []);
+        if (! is_array($cards) || $cards === []) {
+            $cards = [
+                ['title' => $content['card_1_title'] ?? '', 'body' => $content['card_1_body'] ?? ''],
+                ['title' => $content['card_2_title'] ?? '', 'body' => $content['card_2_body'] ?? ''],
+                ['title' => $content['card_3_title'] ?? '', 'body' => $content['card_3_body'] ?? ''],
+                ['title' => $content['card_4_title'] ?? '', 'body' => $content['card_4_body'] ?? ''],
+                ['title' => $content['card_5_title'] ?? '', 'body' => $content['card_5_body'] ?? ''],
+                ['title' => $content['card_6_title'] ?? '', 'body' => $content['card_6_body'] ?? ''],
+            ];
+        }
+        $cards = array_values(array_filter($cards, fn ($card) => trim((string) ($card['title'] ?? '')) !== '' || trim((string) ($card['body'] ?? '')) !== ''));
         $fields = [
             'brand_name',
             'page_title',
@@ -33,18 +45,6 @@
             'panel_item_4',
             'section_title',
             'section_sub',
-            'card_1_title',
-            'card_1_body',
-            'card_2_title',
-            'card_2_body',
-            'card_3_title',
-            'card_3_body',
-            'card_4_title',
-            'card_4_body',
-            'card_5_title',
-            'card_5_body',
-            'card_6_title',
-            'card_6_body',
             'final_title',
             'final_sub',
             'footer_left',
@@ -70,18 +70,6 @@
             'panel_item_4' => 160,
             'section_title' => 180,
             'section_sub' => 800,
-            'card_1_title' => 120,
-            'card_1_body' => 600,
-            'card_2_title' => 120,
-            'card_2_body' => 600,
-            'card_3_title' => 120,
-            'card_3_body' => 600,
-            'card_4_title' => 120,
-            'card_4_body' => 600,
-            'card_5_title' => 120,
-            'card_5_body' => 600,
-            'card_6_title' => 120,
-            'card_6_body' => 600,
             'final_title' => 180,
             'final_sub' => 600,
             'footer_left' => 180,
@@ -94,6 +82,8 @@
                 'max' => $limits[$field] ?? 255,
             ];
         }
+        $fieldMeta['card_title'] = ['label' => __('Card Title'), 'max' => 120];
+        $fieldMeta['card_body'] = ['label' => __('Card Body'), 'max' => 600];
     @endphp
 
     <style>
@@ -162,8 +152,14 @@
         .panel-list li { border: 1px solid #d7dee8; border-radius: 10px; background: #f8fafc; padding: 10px 12px; font-size: .92rem; color: #334155; font-weight: 600; }
         .section-title { margin: 28px 0 0; font-size: 1.5rem; color: #0f172a; letter-spacing: -0.01em; }
         .section-sub { margin: 8px 0 0; color: #475569; line-height: 1.72; }
+        .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .add-card-btn { border: 1px dashed #94a3b8; border-radius: 12px; padding: 8px 12px; font-size: .82rem; font-weight: 800; color: #1e293b; background: #fff; }
+        .add-card-btn:hover { background: #f8fafc; }
         .grid { margin-top: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
         .card { border: 1px solid #d7dee8; border-radius: 14px; background: #fff; padding: 16px; }
+        .card-actions { margin-top: 10px; display: flex; justify-content: flex-end; }
+        .remove-card-btn { border: 1px solid #fecaca; color: #b91c1c; background: #fff; border-radius: 10px; padding: 6px 10px; font-size: .75rem; font-weight: 800; }
+        .remove-card-btn:hover { background: #fef2f2; }
         .card h4 { margin: 0 0 8px; font-size: 1rem; color: #0f172a; }
         .card p { margin: 0; color: #475569; line-height: 1.66; }
         .final {
@@ -250,7 +246,7 @@
     <div class="py-6">
         <div class="editor-wrap">
             @if (session('status') === 'homepage-content-updated')
-                <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                <div id="homepage-save-alert" class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
                     {{ __('Homepage content updated successfully.') }}
                 </div>
             @endif
@@ -321,16 +317,22 @@
                 </section>
 
                 <section>
-                    <h2 class="section-title editable" data-field="section_title" contenteditable="true">{{ $v('section_title') }}</h2>
+                    <div class="section-head">
+                        <h2 class="section-title editable" data-field="section_title" contenteditable="true">{{ $v('section_title') }}</h2>
+                        <button id="add-card" type="button" class="add-card-btn">{{ __('Add Card') }}</button>
+                    </div>
                     <p class="section-sub editable" data-field="section_sub" data-multiline="true" contenteditable="true">{{ $v('section_sub') }}</p>
 
-                    <div class="grid">
-                        @for ($i = 1; $i <= 6; $i++)
-                            <article class="card">
-                                <h4 class="editable" data-field="{{ 'card_'.$i.'_title' }}" contenteditable="true">{{ $v('card_'.$i.'_title') }}</h4>
-                                <p class="editable" data-field="{{ 'card_'.$i.'_body' }}" data-multiline="true" contenteditable="true">{{ $v('card_'.$i.'_body') }}</p>
+                    <div class="grid" id="cards-grid">
+                        @foreach ($cards as $index => $card)
+                            <article class="card card-editor" data-card-index="{{ $index }}">
+                                <h4 class="editable" data-card-role="title" data-card-index="{{ $index }}" data-label="{{ __('Card Title') }}" data-max="120" contenteditable="true">{{ $card['title'] ?? '' }}</h4>
+                                <p class="editable" data-card-role="body" data-card-index="{{ $index }}" data-label="{{ __('Card Body') }}" data-max="600" data-multiline="true" contenteditable="true">{{ $card['body'] ?? '' }}</p>
+                                <div class="card-actions">
+                                    <button type="button" class="remove-card-btn" data-remove-card="{{ $index }}">{{ __('Delete Card') }}</button>
+                                </div>
                             </article>
-                        @endfor
+                        @endforeach
                     </div>
                 </section>
 
@@ -357,6 +359,7 @@
                 @foreach ($fields as $field)
                     <input type="hidden" name="{{ $field }}" id="{{ $field }}-input" value="{{ $v($field) }}">
                 @endforeach
+                <div id="cards-inputs"></div>
             </form>
         </div>
     </div>
@@ -365,14 +368,21 @@
         (() => {
             const fieldMeta = @json($fieldMeta);
             const fields = Array.from(document.querySelectorAll('.editable[data-field]'));
+            const cardGrid = document.getElementById('cards-grid');
+            const addCardButton = document.getElementById('add-card');
             const saveButton = document.getElementById('save-content');
             const discardButton = document.getElementById('discard-changes');
             const status = document.getElementById('editor-status');
             const form = document.getElementById('homepage-inline-form');
+            const cardsInputs = document.getElementById('cards-inputs');
             const storageKey = 'homepage-inline-draft-v1';
             let draftSavedAt = null;
             let draftTimer = null;
             let isSubmitting = false;
+            const maxCardsMessage = @json(__('You reached the maximum of 12 cards.'));
+            const newCardTitle = @json(__('New card title'));
+            const newCardBody = @json(__('Describe this value for customers.'));
+            const deleteCardLabel = @json(__('Delete Card'));
 
             const readFieldValue = (element) => {
                 const isMultiline = element.dataset.multiline === 'true';
@@ -382,21 +392,82 @@
 
             const updateCounter = (element) => {
                 const field = element.dataset.field;
-                const meta = fieldMeta[field] ?? null;
                 const value = readFieldValue(element);
                 const count = value.length;
-                const max = meta?.max ?? 0;
-                element.dataset.label = meta?.label ?? field;
+                const max = element.dataset.max ?? (fieldMeta[field]?.max ?? 0);
+                const label = element.dataset.label ?? (fieldMeta[field]?.label ?? field);
+                element.dataset.label = label;
                 element.dataset.max = String(max);
                 element.dataset.count = String(count);
                 element.classList.toggle('is-over-limit', count > max);
             };
 
-            const allWithinLimits = () => fields.every((el) => !el.classList.contains('is-over-limit'));
+            const allEditable = () => Array.from(document.querySelectorAll('.editable'));
+            const allWithinLimits = () => allEditable().every((el) => !el.classList.contains('is-over-limit'));
 
-            const baseline = new Map(fields.map((el) => [el.dataset.field, readFieldValue(el)]));
+            const getKey = (el) => {
+                if (el.dataset.field) {
+                    return el.dataset.field;
+                }
+                if (el.dataset.cardIndex && el.dataset.cardRole) {
+                    return `card:${el.dataset.cardIndex}:${el.dataset.cardRole}`;
+                }
+                return Math.random().toString(36).slice(2);
+            };
 
-            const hasChanges = () => fields.some((el) => baseline.get(el.dataset.field) !== readFieldValue(el));
+            const baseline = new Map(allEditable().map((el) => [getKey(el), readFieldValue(el)]));
+
+            const hasChanges = () => allEditable().some((el) => baseline.get(getKey(el)) !== readFieldValue(el));
+
+            const getCards = () => {
+                const cards = [];
+                const cardNodes = Array.from(document.querySelectorAll('.card-editor'));
+                cardNodes.forEach((cardNode) => {
+                    const index = cardNode.dataset.cardIndex;
+                    const titleEl = cardNode.querySelector('[data-card-role="title"]');
+                    const bodyEl = cardNode.querySelector('[data-card-role="body"]');
+                    const title = titleEl ? readFieldValue(titleEl) : '';
+                    const body = bodyEl ? readFieldValue(bodyEl) : '';
+                    if (title.trim() === '' && body.trim() === '') {
+                        return;
+                    }
+                    cards.push({ title, body });
+                });
+                return cards;
+            };
+
+            const refreshCardIndexes = () => {
+                const cardNodes = Array.from(document.querySelectorAll('.card-editor'));
+                cardNodes.forEach((cardNode, index) => {
+                    cardNode.dataset.cardIndex = String(index);
+                    const editables = cardNode.querySelectorAll('[data-card-index]');
+                    editables.forEach((el) => {
+                        el.dataset.cardIndex = String(index);
+                    });
+                    const removeBtn = cardNode.querySelector('[data-remove-card]');
+                    if (removeBtn) {
+                        removeBtn.dataset.removeCard = String(index);
+                    }
+                });
+            };
+
+            const rebuildCardInputs = () => {
+                cardsInputs.innerHTML = '';
+                const cards = getCards();
+                cards.forEach((card, index) => {
+                    const titleInput = document.createElement('input');
+                    titleInput.type = 'hidden';
+                    titleInput.name = `cards[${index}][title]`;
+                    titleInput.value = card.title;
+                    cardsInputs.appendChild(titleInput);
+
+                    const bodyInput = document.createElement('input');
+                    bodyInput.type = 'hidden';
+                    bodyInput.name = `cards[${index}][body]`;
+                    bodyInput.value = card.body;
+                    cardsInputs.appendChild(bodyInput);
+                });
+            };
 
             const saveDraft = () => {
                 const values = {};
@@ -407,6 +478,7 @@
                 localStorage.setItem(storageKey, JSON.stringify({
                     savedAt: draftSavedAt,
                     values,
+                    cards: getCards(),
                 }));
             };
 
@@ -437,7 +509,7 @@
                     : 'No unsaved changes yet.';
             };
 
-            fields.forEach((element) => {
+            const bindEditable = (element) => {
                 updateCounter(element);
                 element.addEventListener('input', () => {
                     updateCounter(element);
@@ -449,7 +521,9 @@
                         event.preventDefault();
                     }
                 });
-            });
+            };
+
+            allEditable().forEach(bindEditable);
 
             const restoreDraftIfAny = () => {
                 const raw = localStorage.getItem(storageKey);
@@ -459,13 +533,17 @@
                 try {
                     const parsed = JSON.parse(raw);
                     const values = parsed?.values ?? {};
+                    const savedCards = parsed?.cards ?? [];
                     const differs = fields.some((element) => {
                         const field = element.dataset.field;
                         return typeof values[field] === 'string' && values[field] !== baseline.get(field);
                     });
+                    const cardsDiffer = Array.isArray(savedCards) && savedCards.length > 0;
                     if (!differs) {
-                        clearDraft();
-                        return;
+                        if (!cardsDiffer) {
+                            clearDraft();
+                            return;
+                        }
                     }
                     const savedAtText = parsed?.savedAt
                         ? new Date(parsed.savedAt).toLocaleString()
@@ -482,6 +560,32 @@
                             updateCounter(element);
                         }
                     });
+                    if (Array.isArray(savedCards) && savedCards.length > 0) {
+                        cardGrid.innerHTML = '';
+                        savedCards.forEach((card, index) => {
+                            const cardEl = document.createElement('article');
+                            cardEl.className = 'card card-editor';
+                            cardEl.dataset.cardIndex = String(index);
+                            cardEl.innerHTML = `
+                                <h4 class="editable" data-card-role="title" data-card-index="${index}" data-label="${fieldMeta?.card_title?.label ?? 'Card Title'}" data-max="120" contenteditable="true"></h4>
+                                <p class="editable" data-card-role="body" data-card-index="${index}" data-label="${fieldMeta?.card_body?.label ?? 'Card Body'}" data-max="600" data-multiline="true" contenteditable="true"></p>
+                                <div class="card-actions">
+                                    <button type="button" class="remove-card-btn" data-remove-card="${index}">${deleteCardLabel}</button>
+                                </div>
+                            `;
+                            cardGrid.appendChild(cardEl);
+                            const titleEl = cardEl.querySelector('[data-card-role="title"]');
+                            const bodyEl = cardEl.querySelector('[data-card-role="body"]');
+                            if (titleEl) {
+                                titleEl.innerText = card?.title ?? '';
+                            }
+                            if (bodyEl) {
+                                bodyEl.innerText = card?.body ?? '';
+                            }
+                        });
+                        refreshCardIndexes();
+                        allEditable().forEach(bindEditable);
+                    }
                     draftSavedAt = parsed?.savedAt ?? Date.now();
                 } catch (error) {
                     clearDraft();
@@ -495,6 +599,31 @@
                     element.innerText = baseline.get(element.dataset.field) ?? '';
                     updateCounter(element);
                 });
+                cardGrid.innerHTML = '';
+                const initialCards = @json($cards);
+                initialCards.forEach((card, index) => {
+                    const cardEl = document.createElement('article');
+                    cardEl.className = 'card card-editor';
+                    cardEl.dataset.cardIndex = String(index);
+                    cardEl.innerHTML = `
+                        <h4 class="editable" data-card-role="title" data-card-index="${index}" data-label="${fieldMeta?.card_title?.label ?? 'Card Title'}" data-max="120" contenteditable="true"></h4>
+                        <p class="editable" data-card-role="body" data-card-index="${index}" data-label="${fieldMeta?.card_body?.label ?? 'Card Body'}" data-max="600" data-multiline="true" contenteditable="true"></p>
+                        <div class="card-actions">
+                            <button type="button" class="remove-card-btn" data-remove-card="${index}">${deleteCardLabel}</button>
+                        </div>
+                    `;
+                    cardGrid.appendChild(cardEl);
+                    const titleEl = cardEl.querySelector('[data-card-role="title"]');
+                    const bodyEl = cardEl.querySelector('[data-card-role="body"]');
+                    if (titleEl) {
+                        titleEl.innerText = card?.title ?? '';
+                    }
+                    if (bodyEl) {
+                        bodyEl.innerText = card?.body ?? '';
+                    }
+                });
+                refreshCardIndexes();
+                allEditable().forEach(bindEditable);
                 clearDraft();
                 updateStatus();
             });
@@ -508,8 +637,48 @@
                         input.value = readFieldValue(element);
                     }
                 });
+                rebuildCardInputs();
                 clearDraft();
                 form.submit();
+            });
+
+            addCardButton.addEventListener('click', () => {
+                const currentCards = document.querySelectorAll('.card-editor').length;
+                if (currentCards >= 12) {
+                    window.alert(maxCardsMessage);
+                    return;
+                }
+                const index = currentCards;
+                const cardEl = document.createElement('article');
+                cardEl.className = 'card card-editor';
+                cardEl.dataset.cardIndex = String(index);
+                cardEl.innerHTML = `
+                    <h4 class="editable" data-card-role="title" data-card-index="${index}" data-label="${fieldMeta?.card_title?.label ?? 'Card Title'}" data-max="120" contenteditable="true">${newCardTitle}</h4>
+                    <p class="editable" data-card-role="body" data-card-index="${index}" data-label="${fieldMeta?.card_body?.label ?? 'Card Body'}" data-max="600" data-multiline="true" contenteditable="true">${newCardBody}</p>
+                    <div class="card-actions">
+                        <button type="button" class="remove-card-btn" data-remove-card="${index}">${deleteCardLabel}</button>
+                    </div>
+                `;
+                cardGrid.appendChild(cardEl);
+                cardEl.querySelectorAll('.editable').forEach(bindEditable);
+                refreshCardIndexes();
+                scheduleDraftSave();
+                updateStatus();
+            });
+
+            cardGrid.addEventListener('click', (event) => {
+                const target = event.target;
+                if (!target || !target.matches('[data-remove-card]')) {
+                    return;
+                }
+                const card = target.closest('.card-editor');
+                if (!card) {
+                    return;
+                }
+                card.remove();
+                refreshCardIndexes();
+                scheduleDraftSave();
+                updateStatus();
             });
 
             window.addEventListener('beforeunload', (event) => {
@@ -522,6 +691,15 @@
                 event.preventDefault();
                 event.returnValue = '';
             });
+
+            const saveAlert = document.getElementById('homepage-save-alert');
+            if (saveAlert) {
+                setTimeout(() => {
+                    saveAlert.style.opacity = '0';
+                    saveAlert.style.transition = 'opacity 300ms ease';
+                    setTimeout(() => saveAlert.remove(), 320);
+                }, 3200);
+            }
 
             updateStatus();
         })();

@@ -96,4 +96,135 @@ class PartRequestHandoffTest extends TestCase
 
         Notification::assertSentTo($inventoryManager, ServiceRequestUpdatedNotification::class);
     }
+
+    public function test_inventory_cannot_issue_more_than_requested_or_available(): void
+    {
+        $inventoryManager = User::factory()->create(['role' => 'inventory_manager']);
+        $mechanic = User::factory()->create(['role' => 'mechanic']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $mechanic->id,
+            'assigned_mechanic_id' => $mechanic->id,
+            'source' => 'walk_in',
+            'status' => 'in_progress',
+            'vehicle_plate' => 'INV-100',
+            'vehicle_model' => 'Corolla',
+            'issue_description' => 'Inventory test',
+        ]);
+
+        $serviceRequest->assignedMechanics()->attach([
+            $mechanic->id => [
+                'assigned_by' => $mechanic->id,
+                'is_lead' => true,
+                'assigned_at' => now(),
+            ],
+        ]);
+
+        $part = Part::query()->create([
+            'name' => 'Oil Filter',
+            'category' => 'Engine',
+            'sku' => 'ENG-00002',
+            'unit' => 'pcs',
+            'quantity_on_hand' => 2,
+            'reorder_level' => 1,
+            'unit_cost' => 120,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($mechanic)->post(route('service-requests.part-requests.store', $serviceRequest), [
+            'part_id' => $part->id,
+            'quantity_requested' => 1,
+        ])->assertSessionHas('status', 'part-requested');
+
+        $partRequest = PartRequest::query()->firstOrFail();
+
+        $this->actingAs($inventoryManager)
+            ->from(route('inventory.requests'))
+            ->patch(route('inventory.part-requests.issue', $partRequest), [
+                'quantity_issued' => 2,
+            ])
+            ->assertSessionHasErrors('part_request');
+
+        $this->actingAs($inventoryManager)
+            ->from(route('inventory.requests'))
+            ->patch(route('inventory.part-requests.issue', $partRequest), [
+                'quantity_issued' => 3,
+            ])
+            ->assertSessionHasErrors('part_request');
+
+        $partRequest->refresh();
+        $part->refresh();
+
+        $this->assertSame('pending', $partRequest->status);
+        $this->assertSame(2, $part->quantity_on_hand);
+    }
+
+    public function test_inventory_deny_requires_note_and_cannot_deny_after_issue(): void
+    {
+        $inventoryManager = User::factory()->create(['role' => 'inventory_manager']);
+        $mechanic = User::factory()->create(['role' => 'mechanic']);
+        $customer = User::factory()->create(['role' => 'customer']);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $mechanic->id,
+            'assigned_mechanic_id' => $mechanic->id,
+            'source' => 'walk_in',
+            'status' => 'in_progress',
+            'vehicle_plate' => 'INV-200',
+            'vehicle_model' => 'Yaris',
+            'issue_description' => 'Inventory deny test',
+        ]);
+
+        $serviceRequest->assignedMechanics()->attach([
+            $mechanic->id => [
+                'assigned_by' => $mechanic->id,
+                'is_lead' => true,
+                'assigned_at' => now(),
+            ],
+        ]);
+
+        $part = Part::query()->create([
+            'name' => 'Air Filter',
+            'category' => 'Engine',
+            'sku' => 'ENG-00003',
+            'unit' => 'pcs',
+            'quantity_on_hand' => 5,
+            'reorder_level' => 1,
+            'unit_cost' => 80,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($mechanic)->post(route('service-requests.part-requests.store', $serviceRequest), [
+            'part_id' => $part->id,
+            'quantity_requested' => 1,
+        ])->assertSessionHas('status', 'part-requested');
+
+        $partRequest = PartRequest::query()->firstOrFail();
+
+        $this->actingAs($inventoryManager)
+            ->from(route('inventory.requests'))
+            ->patch(route('inventory.part-requests.deny', $partRequest), [
+                'decision_note' => '',
+            ])
+            ->assertSessionHasErrors('decision_note');
+
+        $this->actingAs($inventoryManager)
+            ->patch(route('inventory.part-requests.issue', $partRequest), [
+                'quantity_issued' => 1,
+            ])
+            ->assertSessionHas('status', 'part-issued');
+
+        $this->actingAs($inventoryManager)
+            ->from(route('inventory.requests'))
+            ->patch(route('inventory.part-requests.deny', $partRequest), [
+                'decision_note' => 'Out of stock',
+            ])
+            ->assertSessionHasErrors('part_request');
+
+        $partRequest->refresh();
+        $this->assertSame('issued', $partRequest->status);
+    }
 }

@@ -8,8 +8,8 @@ use App\Models\PartStockMovement;
 use App\Models\ServiceRequestHistory;
 use App\Models\User;
 use App\Notifications\LowStockPartNotification;
-use App\Notifications\ServiceRequestUpdatedNotification;
 use App\Support\AuditLogger;
+use App\Support\NotificationHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -287,6 +287,12 @@ class InventoryController extends Controller
                 ]);
             }
 
+            if ($quantityIssued > (int) $lockedRequest->quantity_requested) {
+                throw ValidationException::withMessages([
+                    'part_request' => 'Issued quantity cannot exceed the requested quantity.',
+                ]);
+            }
+
             if ($part->quantity_on_hand < $quantityIssued) {
                 throw ValidationException::withMessages([
                     'part_request' => $part->name.' has only '.$part->quantity_on_hand.' '.$part->unit.' in stock.',
@@ -297,12 +303,14 @@ class InventoryController extends Controller
             $part->decrement('quantity_on_hand', $quantityIssued);
             $part->refresh();
 
+            $decisionNote = $validated['decision_note'] ?? null;
+
             $lockedRequest->update([
                 'status' => 'issued',
                 'quantity_issued' => $quantityIssued,
                 'handled_by' => $issuer->id,
                 'handled_at' => $issuedAt,
-                'decision_note' => $validated['decision_note'] ?? null,
+                'decision_note' => $decisionNote,
             ]);
 
             $lockedRequest->loadMissing(['requester', 'serviceRequest.assignedMechanics', 'serviceRequest.mechanic']);
@@ -338,7 +346,7 @@ class InventoryController extends Controller
                 'note' => 'Inventory issued '.$quantityIssued.' '.$part->unit.' of '.$part->name
                     .' to '.$receiverName
                     .' (issued by '.$issuerName.' at '.$issuedAt->format('Y-m-d H:i').')'
-                    .($validated['decision_note'] ? "\n".$validated['decision_note'] : ''),
+                    .($decisionNote ? "\n".$decisionNote : ''),
             ]);
 
             $recipients = collect([$lockedRequest->requester]);
@@ -348,12 +356,14 @@ class InventoryController extends Controller
                 $recipients->push($lockedRequest->serviceRequest->mechanic);
             }
 
-            Notification::send($recipients->filter()->unique('id'), new ServiceRequestUpdatedNotification(
-                $lockedRequest->service_request_id,
+            NotificationHelper::sendServiceUpdate(
+                $recipients->filter()->unique('id'),
+                (int) $lockedRequest->service_request_id,
+                'part_request.issued',
                 'Part Issued from Inventory',
                 'Inventory issued '.$quantityIssued.' '.$part->unit.' of '.$part->name
                     .' to '.$receiverName.' for request #'.$lockedRequest->service_request_id.'.'
-            ));
+            );
 
             $this->notifyLowStockTransition(
                 part: $part,
@@ -419,11 +429,13 @@ class InventoryController extends Controller
             $recipients->push($partRequest->serviceRequest->mechanic);
         }
 
-        Notification::send($recipients->filter()->unique('id'), new ServiceRequestUpdatedNotification(
-            $partRequest->service_request_id,
+        NotificationHelper::sendServiceUpdate(
+            $recipients->filter()->unique('id'),
+            (int) $partRequest->service_request_id,
+            'part_request.denied',
             'Part Request Denied',
             'Inventory denied a part request for request #'.$partRequest->service_request_id.'. See note for details.'
-        ));
+        );
 
         $this->auditLogger->log($request, 'part_request.denied', $partRequest, [
             'service_request_id' => $partRequest->service_request_id,

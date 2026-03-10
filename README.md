@@ -1,4 +1,4 @@
-# Web-Based Garage Management System (Web-GMS)
+# Rohobot Garage — Web-Based Garage Management System (Web-GMS)
 
 Final Year Project for the Department of Information Systems.
 
@@ -43,6 +43,19 @@ Not implemented in current code:
 - SMS gateway integration
 - Offline-first sync mode
 - Multi-branch coordination
+
+## Demo Credentials (Seeded)
+
+Seeded demo accounts are created by the database seeder. Update these in `.env` before running `php artisan migrate --seed`.
+
+- Admin: `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+- Receptionist: `RECEPTIONIST_EMAIL` / `RECEPTIONIST_PASSWORD`
+- Chief Mechanic: `CHIEF_MECHANIC_EMAIL` / `CHIEF_MECHANIC_PASSWORD`
+- Mechanic: `MECHANIC_EMAIL` / `MECHANIC_PASSWORD`
+- Inventory Manager: `INVENTORY_EMAIL` / `INVENTORY_PASSWORD`
+- Customer: `CUSTOMER_EMAIL` / `CUSTOMER_PASSWORD`
+
+The default values are listed in `.env.example`.
 
 ## Tech Stack
 
@@ -113,7 +126,7 @@ Run all tests:
 php artisan test
 ```
 
-Reference: as of March 6, 2026, the suite passes with `64` tests.
+Reference: as of March 10, 2026, the suite passes with `84` tests.
 
 ## Default Admin Seeder
 
@@ -125,6 +138,32 @@ Admin seed values are read from environment variables:
 - `ADMIN_PASSWORD`
 
 These are defined in `.env.example` and can be changed before running `php artisan migrate --seed`.
+
+## Module Walkthrough (Submission)
+
+- Admin: user management, reports export, audit logs, homepage editor, testimonials approval.
+- Receptionist: service request intake, approvals queue, invoice issue and payment confirmation.
+- Chief Mechanic: team assignment and request status oversight.
+- Mechanic: assigned requests, progress updates, part requests.
+- Inventory Manager: parts catalog, stock movements, issue/deny requests.
+- Customer: registration, vehicles, request tracking dashboard, feedback, receipt access.
+
+## Known Limits
+
+- Online payment gateway (Chapa) not integrated.
+- SMS notifications not integrated.
+- Single-branch scope only.
+
+## Screenshots Checklist
+
+Capture and include these in `docs/`:
+
+- Admin: dashboard, reports (with export), audit logs, homepage editor, testimonials moderation.
+- Receptionist: approvals queue, invoice issue/pay.
+- Chief Mechanic: assignments view, status updates.
+- Mechanic: assigned request details, part request.
+- Inventory Manager: inventory list, part requests, low stock alert.
+- Customer: dashboard with progress, requests list, feedback form, receipt view.
 
 ## Additional Documentation
 

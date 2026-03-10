@@ -3,6 +3,7 @@
         <div class="flex items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Reports') }}</h2>
             <div class="flex items-center gap-2 print:hidden">
+                <a href="{{ route('reports.export', ['period' => $period, 'date' => $anchorDate]) }}" class="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">{{ __('Export CSV') }}</a>
                 <button onclick="window.print()" class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">{{ __('Print') }}</button>
             </div>
         </div>

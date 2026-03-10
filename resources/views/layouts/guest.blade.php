@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
@@ -10,7 +10,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=plus+jakarta+sans:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -18,18 +18,19 @@
     <body class="font-sans text-gray-900 antialiased">
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100">
             <div class="w-full max-w-md px-6 mb-3">
-                <div class="flex items-center justify-end gap-2 text-sm">
-                    <span class="text-gray-600">{{ __('Language') }}</span>
+                <div class="flex items-center justify-end">
+                    <div class="lang-switch">
                     <form method="POST" action="{{ route('locale.switch') }}">
                         @csrf
                         <input type="hidden" name="locale" value="en">
-                        <button type="submit" class="rounded px-2 py-1 font-semibold {{ app()->getLocale() === 'en' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-200' }}">EN</button>
+                        <button type="submit" class="lang-btn {{ app()->getLocale() === 'en' ? 'is-active' : '' }}">EN</button>
                     </form>
                     <form method="POST" action="{{ route('locale.switch') }}">
                         @csrf
                         <input type="hidden" name="locale" value="am">
-                        <button type="submit" class="rounded px-2 py-1 font-semibold {{ app()->getLocale() === 'am' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-200' }}">አማ</button>
+                        <button type="submit" class="lang-btn {{ app()->getLocale() === 'am' ? 'is-active' : '' }}">አማ</button>
                     </form>
+                    </div>
                 </div>
             </div>
 
@@ -44,3 +45,5 @@
         </div>
     </body>
 </html>
+
+

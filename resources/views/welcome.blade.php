@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
@@ -6,6 +6,18 @@
     @php
         $content = $content ?? \App\Support\HomepageContent::defaults();
         $testimonials = $testimonials ?? collect();
+        $cards = $content['cards'] ?? [];
+        if (! is_array($cards) || $cards === []) {
+            $cards = [
+                ['title' => $content['card_1_title'] ?? '', 'body' => $content['card_1_body'] ?? ''],
+                ['title' => $content['card_2_title'] ?? '', 'body' => $content['card_2_body'] ?? ''],
+                ['title' => $content['card_3_title'] ?? '', 'body' => $content['card_3_body'] ?? ''],
+                ['title' => $content['card_4_title'] ?? '', 'body' => $content['card_4_body'] ?? ''],
+                ['title' => $content['card_5_title'] ?? '', 'body' => $content['card_5_body'] ?? ''],
+                ['title' => $content['card_6_title'] ?? '', 'body' => $content['card_6_body'] ?? ''],
+            ];
+        }
+        $cards = array_values(array_filter($cards, fn ($card) => trim((string) ($card['title'] ?? '')) !== '' || trim((string) ($card['body'] ?? '')) !== ''));
     @endphp
     <title>{{ $content['page_title'] }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
@@ -67,7 +79,7 @@
             letter-spacing: .01em;
         }
 
-        .lang {
+        .lang-switch {
             display: flex;
             align-items: center;
             gap: 6px;
@@ -77,21 +89,20 @@
             padding: 5px;
         }
 
-        .lang b {
-            margin: 0 7px 0 8px;
-            color: var(--muted);
-            text-transform: uppercase;
-            letter-spacing: .05em;
-            font-size: 11px;
-        }
-
-        .lang button {
+        .lang-btn {
             border: 0;
             border-radius: 8px;
             padding: 7px 10px;
             font-size: 12px;
             font-weight: 700;
             cursor: pointer;
+            background: #fff;
+            color: #334155;
+        }
+
+        .lang-btn.is-active {
+            background: var(--brand);
+            color: #fff;
         }
 
         .hero {
@@ -352,7 +363,7 @@
                 height: 30px !important;
             }
 
-            .lang {
+            .lang-switch {
                 width: auto;
                 gap: 4px;
                 padding: 4px;
@@ -360,11 +371,7 @@
                 margin-left: auto;
             }
 
-            .lang b {
-                display: none;
-            }
-
-            .lang button {
+            .lang-btn {
                 min-width: 44px;
                 padding: 7px 10px;
             }
@@ -424,17 +431,16 @@
                 <span>{{ $content['brand_name'] }}</span>
             </div>
 
-            <div class="lang">
-                <b>{{ __('Language') }}</b>
+            <div class="lang-switch">
                 <form method="POST" action="{{ route('locale.switch') }}" style="margin:0;">
                     @csrf
                     <input type="hidden" name="locale" value="en">
-                    <button type="submit" style="background: {{ app()->getLocale() === 'en' ? '#123b7a' : '#fff' }}; color: {{ app()->getLocale() === 'en' ? '#fff' : '#334155' }};">EN</button>
+                    <button type="submit" class="lang-btn {{ app()->getLocale() === 'en' ? 'is-active' : '' }}">EN</button>
                 </form>
                 <form method="POST" action="{{ route('locale.switch') }}" style="margin:0;">
                     @csrf
                     <input type="hidden" name="locale" value="am">
-                    <button type="submit" style="background: {{ app()->getLocale() === 'am' ? '#123b7a' : '#fff' }}; color: {{ app()->getLocale() === 'am' ? '#fff' : '#334155' }};">AM</button>
+                    <button type="submit" class="lang-btn {{ app()->getLocale() === 'am' ? 'is-active' : '' }}">አማ</button>
                 </form>
             </div>
         </div>
@@ -484,30 +490,12 @@
             <p class="section-sub">{{ $content['section_sub'] }}</p>
 
             <div class="grid">
-                <article class="card">
-                    <h4>{{ $content['card_1_title'] }}</h4>
-                    <p>{{ $content['card_1_body'] }}</p>
-                </article>
-                <article class="card">
-                    <h4>{{ $content['card_2_title'] }}</h4>
-                    <p>{{ $content['card_2_body'] }}</p>
-                </article>
-                <article class="card">
-                    <h4>{{ $content['card_3_title'] }}</h4>
-                    <p>{{ $content['card_3_body'] }}</p>
-                </article>
-                <article class="card">
-                    <h4>{{ $content['card_4_title'] }}</h4>
-                    <p>{{ $content['card_4_body'] }}</p>
-                </article>
-                <article class="card">
-                    <h4>{{ $content['card_5_title'] }}</h4>
-                    <p>{{ $content['card_5_body'] }}</p>
-                </article>
-                <article class="card">
-                    <h4>{{ $content['card_6_title'] }}</h4>
-                    <p>{{ $content['card_6_body'] }}</p>
-                </article>
+                @foreach ($cards as $card)
+                    <article class="card">
+                        <h4>{{ $card['title'] ?? '' }}</h4>
+                        <p>{{ $card['body'] ?? '' }}</p>
+                    </article>
+                @endforeach
             </div>
         </section>
 
@@ -520,7 +508,7 @@
                         <article class="testimonial-card">
                             <p>{{ $testimonial->comment }}</p>
                             <p class="testimonial-meta">
-                                {{ str_repeat('★', (int) $testimonial->rating) }}{{ str_repeat('☆', max(0, 5 - (int) $testimonial->rating)) }}
+                                {!! str_repeat('&#9733;', (int) $testimonial->rating) !!}{!! str_repeat('&#9734;', max(0, 5 - (int) $testimonial->rating)) !!}
                                 | {{ $testimonial->customer?->name ?? __('Customer') }}
                                 @if ($testimonial->serviceRequest?->vehicle_plate)
                                     | {{ $testimonial->serviceRequest->vehicle_plate }}
@@ -554,3 +542,4 @@
     </main>
 </body>
 </html>
+

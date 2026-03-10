@@ -12,7 +12,7 @@ use App\Models\ServiceRequestFeedback;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Notifications\ServiceCompletedEmailNotification;
-use App\Notifications\ServiceRequestUpdatedNotification;
+use App\Support\NotificationHelper;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -158,13 +158,14 @@ class ServiceRequestController extends Controller
                 'vehicle_model' => trim($vehicle->make.' '.$vehicle->model.' '.($vehicle->year ?? '')),
             ]);
 
-            $this->notifyRoleUsers(
-                ['receptionist', 'chief_mechanic'],
-                'New Service Request',
-                'A new online request #'.$serviceRequest->id.' has been submitted.',
-                $serviceRequest,
-                [$user->id]
-            );
+        $this->notifyRoleUsers(
+            ['receptionist', 'chief_mechanic'],
+            'service_request.created',
+            'New Service Request',
+            'A new online request #'.$serviceRequest->id.' has been submitted.',
+            $serviceRequest,
+            [$user->id]
+        );
         } else {
             $request->merge([
                 'new_customer_phone' => $this->normalizePhone($request->input('new_customer_phone')),
@@ -209,13 +210,14 @@ class ServiceRequestController extends Controller
                 'dropped_off_at' => ($validated['source'] ?? null) === 'walk_in' ? now() : null,
             ]);
 
-            $this->notifyRoleUsers(
-                ['chief_mechanic'],
-                'New Request Needs Review',
-                'Request #'.$serviceRequest->id.' is ready for assignment.',
-                $serviceRequest,
-                [$user->id]
-            );
+        $this->notifyRoleUsers(
+            ['chief_mechanic'],
+            'service_request.review_needed',
+            'New Request Needs Review',
+            'Request #'.$serviceRequest->id.' is ready for assignment.',
+            $serviceRequest,
+            [$user->id]
+        );
 
             $this->addHistory(
                 $serviceRequest->id,
@@ -430,6 +432,7 @@ class ServiceRequestController extends Controller
 
         $this->notifyRoleUsers(
             ['inventory_manager'],
+            'part_request.received',
             'Part Receipt Confirmed',
             $user->name.' confirmed receipt of '.$partRequest->quantity_issued.' '.$partUnit.' of '.$partName.' for request #'.$partRequest->service_request_id.'.',
             $partRequest->serviceRequest
@@ -489,6 +492,7 @@ class ServiceRequestController extends Controller
 
         $this->notifyRoleUsers(
             ['receptionist', 'chief_mechanic'],
+            'service_request.cancelled',
             'Request Cancelled',
             'Customer cancelled request #'.$serviceRequest->id.'.',
             $serviceRequest,
@@ -610,15 +614,18 @@ class ServiceRequestController extends Controller
             'Assigned team: '.$teamNames.' | Lead: '.($leadMechanic?->name ?? 'Unknown')
         );
 
-        Notification::send($teamMembers, new ServiceRequestUpdatedNotification(
+        NotificationHelper::sendServiceUpdate(
+            $teamMembers,
             $serviceRequest->id,
+            'service_request.assigned.team',
             'New Assigned Job',
             'You have been assigned to request #'.$serviceRequest->id.'. Lead: '.($leadMechanic?->name ?? 'Not set').'.'
-        ));
+        );
 
         if ($user->role === 'receptionist') {
             $this->notifyRoleUsers(
                 ['chief_mechanic'],
+                'service_request.assigned.forwarded',
                 'Request Forwarded to Team',
                 'Request #'.$serviceRequest->id.' assigned. Lead: '.($leadMechanic?->name ?? 'Not set').'.',
                 $serviceRequest,
@@ -635,11 +642,13 @@ class ServiceRequestController extends Controller
             );
         }
 
-        Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+        NotificationHelper::sendServiceUpdate(
+            [$serviceRequest->customer],
             $serviceRequest->id,
+            'service_request.assigned.customer',
             'Request Assigned',
             'Your request #'.$serviceRequest->id.' has been assigned. Lead mechanic: '.($leadMechanic?->name ?? 'Not set').'.'
-        ));
+        );
 
         $this->auditLogger->log($request, 'service_request.assigned', $serviceRequest, [
             'from_status' => $previousStatus,
@@ -944,11 +953,13 @@ class ServiceRequestController extends Controller
         $this->notifyStatusChange($serviceRequest, $currentStatus, $targetStatus);
 
         if ($issuedInvoice) {
-            Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+            NotificationHelper::sendServiceUpdate(
+                [$serviceRequest->customer],
                 $serviceRequest->id,
+                'invoice.issued',
                 'Invoice Issued',
                 'Invoice for request #'.$serviceRequest->id.' is ready. Total: ETB '.number_format((float) $issuedInvoice->total_amount, 2)
-            ));
+            );
 
             $this->auditLogger->log($request, 'invoice.issued', $issuedInvoice, [
                 'service_request_id' => $serviceRequest->id,
@@ -1036,7 +1047,7 @@ class ServiceRequestController extends Controller
         ]);
     }
 
-    private function notifyRoleUsers(array $roles, string $title, string $message, ServiceRequest $serviceRequest, array $excludeUserIds = []): void
+    private function notifyRoleUsers(array $roles, string $key, string $title, string $message, ServiceRequest $serviceRequest, array $excludeUserIds = []): void
     {
         $recipients = User::query()
             ->whereIn('role', $roles)
@@ -1045,11 +1056,13 @@ class ServiceRequestController extends Controller
             ->get();
 
         if ($recipients->isNotEmpty()) {
-            Notification::send($recipients, new ServiceRequestUpdatedNotification(
+            NotificationHelper::sendServiceUpdate(
+                $recipients,
                 $serviceRequest->id,
+                $key,
                 $title,
                 $message
-            ));
+            );
         }
     }
 
@@ -1097,41 +1110,49 @@ class ServiceRequestController extends Controller
                 $recipients = $recipients->merge($serviceRequest->assignedMechanics);
             }
 
-            Notification::send($recipients->unique('id'), new ServiceRequestUpdatedNotification(
+            NotificationHelper::sendServiceUpdate(
+                $recipients->unique('id'),
                 $serviceRequest->id,
+                'service_request.changes_required',
                 'Changes Required',
                 'Request #'.$serviceRequest->id.' needs changes before approval. Check receptionist note.'
-            ));
+            );
 
             return;
         }
 
         if ($toStatus === 'awaiting_dropoff') {
-            Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+            NotificationHelper::sendServiceUpdate(
+                [$serviceRequest->customer],
                 $serviceRequest->id,
+                'service_request.awaiting_dropoff',
                 'Bring Vehicle to Garage',
                 'Request #'.$serviceRequest->id.' has been accepted. Please bring your vehicle to the garage so work can start.'
-            ));
+            );
 
             return;
         }
 
         if ($toStatus === 'vehicle_received') {
-            Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+            NotificationHelper::sendServiceUpdate(
+                [$serviceRequest->customer],
                 $serviceRequest->id,
+                'service_request.vehicle_received',
                 'Vehicle Received',
                 'Your vehicle has been received by the garage. Assignment to mechanic is now in progress.'
-            ));
+            );
 
             return;
         }
 
         if ($toStatus === 'approved') {
-            Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+            NotificationHelper::sendServiceUpdate(
+                [$serviceRequest->customer],
                 $serviceRequest->id,
+                'service_request.approved',
                 'Service Completed and Ready',
                 'Your service request #'.$serviceRequest->id.' is approved and ready for payment/pickup.'
-            ));
+            );
 
             try {
                 Notification::send($serviceRequest->customer, new ServiceCompletedEmailNotification(
@@ -1147,11 +1168,13 @@ class ServiceRequestController extends Controller
         }
 
         if ($toStatus === 'closed') {
-            Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+            NotificationHelper::sendServiceUpdate(
+                [$serviceRequest->customer],
                 $serviceRequest->id,
+                'service_request.closed',
                 'Vehicle Picked Up',
                 'Request #'.$serviceRequest->id.' has been closed after pickup. Thank you.'
-            ));
+            );
 
             return;
         }
@@ -1159,11 +1182,13 @@ class ServiceRequestController extends Controller
         $title = 'Request Status Updated';
         $message = 'Request #'.$serviceRequest->id.' moved from '.str_replace('_', ' ', $fromStatus).' to '.str_replace('_', ' ', $toStatus).'.';
 
-        Notification::send($serviceRequest->customer, new ServiceRequestUpdatedNotification(
+        NotificationHelper::sendServiceUpdate(
+            [$serviceRequest->customer],
             $serviceRequest->id,
+            'service_request.status_updated',
             $title,
             $message
-        ));
+        );
 
         $staffRecipients = User::query()
             ->whereIn('role', ['receptionist', 'chief_mechanic'])
@@ -1174,11 +1199,13 @@ class ServiceRequestController extends Controller
             $staffRecipients = $staffRecipients->merge($serviceRequest->assignedMechanics);
         }
 
-        Notification::send($staffRecipients->unique('id'), new ServiceRequestUpdatedNotification(
+        NotificationHelper::sendServiceUpdate(
+            $staffRecipients->unique('id'),
             $serviceRequest->id,
+            'service_request.status_updated.staff',
             $title,
             $message
-        ));
+        );
     }
     private function canView(User $user, ServiceRequest $serviceRequest): bool
     {
