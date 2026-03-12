@@ -65,6 +65,13 @@ The default values are listed in `.env.example`.
 - Blade + Tailwind CSS + Alpine.js
 - PHPUnit for automated testing
 
+## Requirements
+
+- PHP 8.2+
+- Composer 2+
+- Node.js 18+ (npm included)
+- MySQL 8+
+
 ## Quick Start
 
 1. Clone repository and install dependencies:
@@ -111,6 +118,13 @@ Optional (one command local startup):
 composer run dev
 ```
 
+## Common Issues
+
+- Database connection fails: verify `DB_*` in `.env` and ensure MySQL is running.
+- `APP_KEY` missing: run `php artisan key:generate`.
+- Emails not sending: check `MAIL_*` and ensure the queue worker is running.
+- No notifications: run `php artisan queue:listen`.
+
 ## Homepage CMS (Admin)
 
 - Route: `Admin > Homepage Content`
@@ -138,6 +152,11 @@ Admin seed values are read from environment variables:
 - `ADMIN_PASSWORD`
 
 These are defined in `.env.example` and can be changed before running `php artisan migrate --seed`.
+
+## Security Note
+
+- Do not commit or share real `.env` credentials.
+- Each contributor should create their own `.env` with their own mail/payment credentials.
 
 ## Module Walkthrough (Submission)
 
