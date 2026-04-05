@@ -23,6 +23,9 @@ class Invoice extends Model
         'paid_at',
         'payment_method',
         'payment_reference',
+        'chapa_tx_ref',
+        'chapa_reference',
+        'chapa_paid_verified_at',
         'receipt_number',
         'receipt_issued_at',
         'notes',
@@ -37,6 +40,7 @@ class Invoice extends Model
             'total_amount' => 'decimal:2',
             'issued_at' => 'datetime',
             'paid_at' => 'datetime',
+            'chapa_paid_verified_at' => 'datetime',
             'receipt_issued_at' => 'datetime',
         ];
     }

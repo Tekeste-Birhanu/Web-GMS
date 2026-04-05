@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\HomepageContentController;
 use App\Http\Controllers\Admin\TestimonialModerationController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\ApprovalController;
+use App\Http\Controllers\ChapaPaymentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvoiceController;
@@ -19,6 +20,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomepageController::class)->name('homepage');
 Route::post('/locale', LocaleController::class)->name('locale.switch');
+Route::get('/payments/chapa/callback/{invoice}', [ChapaPaymentController::class, 'callback'])
+    ->whereNumber('invoice')
+    ->name('payments.chapa.callback');
+Route::post('/payments/chapa/webhook', [ChapaPaymentController::class, 'webhook'])
+    ->name('payments.chapa.webhook');
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -60,6 +66,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])->name('vehicles.edit');
         Route::patch('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
         Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');
+        Route::post('/payments/chapa/initialize/{invoice}', [ChapaPaymentController::class, 'initialize'])
+            ->whereNumber('invoice')
+            ->name('payments.chapa.initialize');
 
         Route::patch('/service-requests/{serviceRequest}/cancel', [ServiceRequestController::class, 'cancel'])
             ->whereNumber('serviceRequest')

@@ -35,6 +35,11 @@
                 $feedback = $serviceRequest->feedback;
                 $isCustomerOwner = $user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id;
                 $canSubmitFeedback = $isCustomerOwner && $serviceRequest->status === 'closed';
+                $chapaSecretKey = (string) config('services.chapa.secret_key');
+                $canPayWithChapa = $isCustomerOwner
+                    && $invoice
+                    && $invoice->status === 'issued'
+                    && $chapaSecretKey !== '';
 
                 $statusClasses = [
                     'pending' => 'bg-amber-100 text-amber-800',
@@ -220,12 +225,32 @@
                                     @if ($invoice->paid_at)
                                         <p>Paid: {{ $invoice->paid_at->format('Y-m-d H:i') }} @if($invoice->paymentReceiver) by {{ $invoice->paymentReceiver->name }} @endif</p>
                                         <p>Method: {{ str_replace('_', ' ', ucfirst($invoice->payment_method ?? '')) }} @if($invoice->payment_reference) ({{ $invoice->payment_reference }}) @endif</p>
+                                        @if ($invoice->chapa_paid_verified_at)
+                                            <p class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-700">
+                                                Verified by Chapa
+                                            </p>
+                                            <p>Verified At: {{ $invoice->chapa_paid_verified_at->format('Y-m-d H:i') }}</p>
+                                            @if ($invoice->chapa_tx_ref)
+                                                <p>Chapa Tx Ref: {{ $invoice->chapa_tx_ref }}</p>
+                                            @endif
+                                        @endif
                                     @endif
                                 </div>
                             @endif
 
                             @if ($errors->has('invoice'))
                                 <div class="rounded-md bg-red-50 p-2 text-sm text-red-700">{{ $errors->first('invoice') }}</div>
+                            @endif
+
+                            @if ($canPayWithChapa)
+                                <div class="space-y-2 border-t border-gray-200 pt-3">
+                                    <p class="text-xs font-semibold uppercase text-gray-500">Pay Online</p>
+                                    <p class="text-xs text-gray-500">You will be redirected to Chapa checkout. Payment is verified on our server before status changes.</p>
+                                    <form method="POST" action="{{ route('payments.chapa.initialize', $invoice) }}">
+                                        @csrf
+                                        <x-primary-button class="w-full justify-center">Pay with Chapa</x-primary-button>
+                                    </form>
+                                </div>
                             @endif
 
                             @if ($canIssueInvoice)
@@ -523,7 +548,7 @@
                         </div>
                     @endif
 
-                    @if (! $canAssignNow && ! $canCancelNow && $statusOptions === [] && ! $canIssueInvoice && ! $canMarkInvoicePaid)
+                    @if (! $canAssignNow && ! $canCancelNow && $statusOptions === [] && ! $canIssueInvoice && ! $canMarkInvoicePaid && ! $canPayWithChapa)
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                             <div class="p-6">
                                 <h3 class="font-semibold text-gray-800">No Available Action</h3>

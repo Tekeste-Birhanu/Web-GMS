@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetLocale::class,
         ]);
+        $middleware->validateCsrfTokens(except: [
+            'payments/chapa/webhook',
+        ]);
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,

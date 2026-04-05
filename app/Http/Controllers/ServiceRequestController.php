@@ -303,6 +303,18 @@ class ServiceRequestController extends Controller
             $partsForUsage = $partsForRequest;
         }
 
+        if (
+            $user->role === 'customer'
+            && (int) $serviceRequest->customer_id === (int) $user->id
+            && $serviceRequest->invoice
+            && $serviceRequest->invoice->status === 'issued'
+        ) {
+            $serviceRequest->invoice->forceFill([
+                'chapa_tx_ref' => 'INV-'.$serviceRequest->invoice->id.'-'.now()->format('YmdHis').'-'.str()->lower(str()->random(6)),
+            ])->save();
+            $serviceRequest->setRelation('invoice', $serviceRequest->invoice->fresh(['issuer', 'paymentReceiver']));
+        }
+
         return view('service-requests.show', [
             'serviceRequest' => $serviceRequest,
             'mechanics' => $mechanics,
