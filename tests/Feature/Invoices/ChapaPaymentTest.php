@@ -33,7 +33,17 @@ class ChapaPaymentTest extends TestCase
             ->post(route('payments.chapa.initialize', $invoice))
             ->assertRedirect('https://checkout.chapa.co/checkout/payment/ABC123');
 
-        $this->assertNotNull($invoice->fresh()->chapa_tx_ref);
+        $invoice->refresh();
+        $this->assertNotNull($invoice->chapa_tx_ref);
+
+        Http::assertSent(function ($request) use ($invoice): bool {
+            $callbackUrl = (string) data_get($request->data(), 'callback_url');
+            $returnUrl = (string) data_get($request->data(), 'return_url');
+
+            return str_contains($callbackUrl, 'tx_ref='.$invoice->chapa_tx_ref)
+                && str_contains($returnUrl, '/payments/chapa/callback/'.$invoice->id)
+                && str_contains($returnUrl, 'tx_ref='.$invoice->chapa_tx_ref);
+        });
     }
 
     public function test_callback_marks_invoice_paid_after_successful_verification(): void
@@ -42,6 +52,7 @@ class ChapaPaymentTest extends TestCase
         config()->set('services.chapa.base_url', 'https://api.chapa.co/v1');
 
         [$invoice, $customer] = $this->createIssuedInvoice();
+        $receptionist = User::factory()->create(['role' => 'receptionist', 'is_active' => true]);
 
         Http::fake([
             'https://api.chapa.co/v1/transaction/verify/TX-1001' => Http::response([
@@ -67,6 +78,39 @@ class ChapaPaymentTest extends TestCase
         $this->assertSame('TX-1001', $invoice->chapa_tx_ref);
         $this->assertSame('CHAPA-REF-1001', $invoice->payment_reference);
         $this->assertNotNull($invoice->receipt_number);
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $receptionist->id,
+            'notifiable_type' => User::class,
+        ]);
+    }
+
+    public function test_callback_uses_saved_invoice_tx_ref_when_query_tx_ref_is_missing(): void
+    {
+        config()->set('services.chapa.secret_key', 'CHASECK_TEST-123');
+        config()->set('services.chapa.base_url', 'https://api.chapa.co/v1');
+
+        [$invoice, $customer] = $this->createIssuedInvoice();
+        $invoice->update(['chapa_tx_ref' => 'TX-1002']);
+
+        Http::fake([
+            'https://api.chapa.co/v1/transaction/verify/TX-1002' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'status' => 'success',
+                    'amount' => (string) $invoice->total_amount,
+                    'currency' => 'ETB',
+                    'tx_ref' => 'TX-1002',
+                    'reference' => 'CHAPA-REF-1002',
+                    'payment_method' => 'telebirr',
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('payments.chapa.callback', $invoice))
+            ->assertRedirect(route('service-requests.show', $invoice->service_request_id));
+
+        $this->assertSame('paid', $invoice->fresh()->status);
     }
 
     public function test_webhook_marks_invoice_paid_when_signature_is_valid(): void
@@ -131,6 +175,49 @@ class ChapaPaymentTest extends TestCase
         ])->assertStatus(401);
 
         $this->assertSame('issued', $invoice->fresh()->status);
+    }
+
+    public function test_webhook_marks_invoice_paid_for_nested_data_payload_shape(): void
+    {
+        config()->set('services.chapa.secret_key', 'CHASECK_TEST-123');
+        config()->set('services.chapa.base_url', 'https://api.chapa.co/v1');
+        config()->set('services.chapa.webhook_secret', 'webhook-secret-123');
+
+        [$invoice] = $this->createIssuedInvoice();
+        $invoice->update(['chapa_tx_ref' => 'TX-4004']);
+
+        Http::fake([
+            'https://api.chapa.co/v1/transaction/verify/TX-4004' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    'status' => 'success',
+                    'amount' => (string) $invoice->total_amount,
+                    'currency' => 'ETB',
+                    'tx_ref' => 'TX-4004',
+                    'reference' => 'CHAPA-REF-4004',
+                    'payment_method' => 'telebirr',
+                ],
+            ], 200),
+        ]);
+
+        $payload = [
+            'event' => 'charge.success',
+            'data' => [
+                'tx_ref' => 'TX-4004',
+                'reference' => 'CHAPA-REF-4004',
+                'meta' => [
+                    'invoice_id' => (string) $invoice->id,
+                ],
+            ],
+        ];
+
+        $signature = hash_hmac('sha256', json_encode($payload, JSON_THROW_ON_ERROR), 'webhook-secret-123');
+
+        $this->postJson(route('payments.chapa.webhook'), $payload, [
+            'chapa-signature' => $signature,
+        ])->assertOk();
+
+        $this->assertSame('paid', $invoice->fresh()->status);
     }
 
     /**

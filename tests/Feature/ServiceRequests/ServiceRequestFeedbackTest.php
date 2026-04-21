@@ -14,6 +14,8 @@ class ServiceRequestFeedbackTest extends TestCase
     public function test_customer_can_submit_feedback_on_closed_request(): void
     {
         $customer = User::factory()->create(['role' => 'customer']);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $receptionist = User::factory()->create(['role' => 'receptionist', 'is_active' => true]);
 
         $serviceRequest = ServiceRequest::query()->create([
             'customer_id' => $customer->id,
@@ -52,6 +54,16 @@ class ServiceRequestFeedbackTest extends TestCase
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'service_request.feedback_submitted',
             'auditable_id' => $serviceRequest->id,
+        ]);
+
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $admin->id,
+            'notifiable_type' => User::class,
+        ]);
+
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $receptionist->id,
+            'notifiable_type' => User::class,
         ]);
     }
 
@@ -107,6 +119,41 @@ class ServiceRequestFeedbackTest extends TestCase
             ->assertForbidden();
 
         $this->assertDatabaseCount('service_request_feedback', 0);
+    }
+
+    public function test_customer_feedback_update_sends_updated_notification_to_admin_and_receptionist(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer']);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $receptionist = User::factory()->create(['role' => 'receptionist', 'is_active' => true]);
+
+        $serviceRequest = ServiceRequest::query()->create([
+            'customer_id' => $customer->id,
+            'created_by' => $customer->id,
+            'source' => 'online',
+            'status' => 'closed',
+            'vehicle_plate' => 'AA-10004',
+            'vehicle_model' => 'Mazda 3 2021',
+            'issue_description' => 'Engine check light',
+            'closed_at' => now(),
+        ]);
+
+        $this->actingAs($customer)->post(route('service-requests.feedback.submit', $serviceRequest), [
+            'rating' => 4,
+            'comment' => 'Initial feedback',
+        ])->assertRedirect();
+
+        $this->actingAs($customer)->post(route('service-requests.feedback.submit', $serviceRequest), [
+            'rating' => 5,
+            'comment' => 'Updated feedback after final check.',
+        ])->assertRedirect();
+
+        $this->assertTrue(
+            $admin->notifications()->where('data->key', 'service_request.feedback_updated')->exists()
+        );
+        $this->assertTrue(
+            $receptionist->notifications()->where('data->key', 'service_request.feedback_updated')->exists()
+        );
     }
 }
 

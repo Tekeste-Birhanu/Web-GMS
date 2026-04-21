@@ -1011,6 +1011,10 @@ class ServiceRequestController extends Controller
             'comment' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $feedbackExists = ServiceRequestFeedback::query()
+            ->where('service_request_id', $serviceRequest->id)
+            ->exists();
+
         $feedback = ServiceRequestFeedback::query()->updateOrCreate(
             ['service_request_id' => $serviceRequest->id],
             [
@@ -1024,6 +1028,16 @@ class ServiceRequestController extends Controller
             ]
         );
 
+        $notificationKey = $feedbackExists
+            ? 'service_request.feedback_updated'
+            : 'service_request.feedback_received';
+        $notificationTitle = $feedbackExists
+            ? 'Customer Feedback Updated'
+            : 'Customer Feedback Received';
+        $notificationMessage = $feedbackExists
+            ? 'Customer updated feedback for request #'.$serviceRequest->id.' (Rating: '.$feedback->rating.'/5).'
+            : 'Customer submitted feedback for request #'.$serviceRequest->id.' (Rating: '.$feedback->rating.'/5).';
+
         $this->addHistory(
             $serviceRequest->id,
             $user->id,
@@ -1033,10 +1047,19 @@ class ServiceRequestController extends Controller
             'Customer feedback: '.$feedback->rating.'/5'.(! empty($feedback->comment) ? "\n".$feedback->comment : '')
         );
 
+        $this->notifyRoleUsers(
+            ['admin', 'receptionist'],
+            $notificationKey,
+            $notificationTitle,
+            $notificationMessage,
+            $serviceRequest
+        );
+
         $this->auditLogger->log($request, 'service_request.feedback_submitted', $serviceRequest, [
             'feedback_id' => $feedback->id,
             'rating' => $feedback->rating,
             'has_comment' => ! empty($feedback->comment),
+            'is_update' => $feedbackExists,
         ]);
 
         return back()->with('status', 'feedback-submitted');

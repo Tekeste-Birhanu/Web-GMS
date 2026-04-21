@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Models\User;
 use App\Support\AuditLogger;
 use App\Support\NotificationHelper;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,7 @@ class ChapaPaymentController extends Controller
             'user_agent' => $request->userAgent(),
         ]);
 
-        $txRef = trim((string) ($request->input('tx_ref') ?? $request->input('trx_ref')));
+        $txRef = $this->extractTxRef($request->all(), (string) $invoice->chapa_tx_ref);
 
         if ($txRef === '') {
             return $this->callbackRedirect($request)->withErrors([
@@ -116,8 +117,9 @@ class ChapaPaymentController extends Controller
             'first_name' => $firstName !== '' ? $firstName : 'Customer',
             'last_name' => $lastName,
             'tx_ref' => $txRef,
-            'callback_url' => route('payments.chapa.callback', $invoice),
-            'return_url' => route('service-requests.show', $invoice->service_request_id),
+            'callback_url' => route('payments.chapa.callback', $invoice).'?tx_ref='.$txRef,
+            // Route browser return through callback too, so user return can verify payment even if webhook is delayed/unreachable.
+            'return_url' => route('payments.chapa.callback', $invoice).'?tx_ref='.$txRef,
             'customization' => [
                 'title' => $customTitle,
                 'description' => 'Service payment',
@@ -192,13 +194,13 @@ class ChapaPaymentController extends Controller
         }
 
         $payload = $request->json()->all();
-        $event = strtolower((string) ($payload['event'] ?? ''));
+        $event = strtolower((string) ($payload['event'] ?? data_get($payload, 'data.event', '')));
 
         if (! str_starts_with($event, 'charge.')) {
             return response()->json(['message' => 'Ignored.']);
         }
 
-        $txRef = trim((string) ($payload['tx_ref'] ?? $payload['trx_ref'] ?? ''));
+        $txRef = $this->extractTxRef($payload);
         if ($txRef === '') {
             return response()->json(['message' => 'Missing tx_ref.']);
         }
@@ -350,12 +352,12 @@ class ChapaPaymentController extends Controller
      */
     private function findInvoiceForWebhook(array $payload, string $txRef): ?Invoice
     {
-        $metaInvoiceId = $payload['meta']['invoice_id'] ?? null;
+        $metaInvoiceId = data_get($payload, 'meta.invoice_id') ?? data_get($payload, 'data.meta.invoice_id');
         if (is_numeric($metaInvoiceId)) {
             return Invoice::query()->find((int) $metaInvoiceId);
         }
 
-        $reference = $payload['reference'] ?? null;
+        $reference = $payload['reference'] ?? data_get($payload, 'data.reference');
 
         return Invoice::query()
             ->where('chapa_tx_ref', $txRef)
@@ -364,6 +366,22 @@ class ChapaPaymentController extends Controller
                     ->orWhere('payment_reference', $reference);
             })
             ->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function extractTxRef(array $payload, string $fallback = ''): string
+    {
+        $txRef = trim((string) (
+            $payload['tx_ref']
+            ?? $payload['trx_ref']
+            ?? data_get($payload, 'data.tx_ref')
+            ?? data_get($payload, 'data.trx_ref')
+            ?? $fallback
+        ));
+
+        return $txRef;
     }
 
     private function markInvoicePaid(
@@ -415,6 +433,21 @@ class ChapaPaymentController extends Controller
                     'invoice.paid',
                     'Payment Received',
                     'Payment for request #'.$serviceRequest->id.' was confirmed through Chapa.'
+                );
+
+                $receptionists = User::query()
+                    ->where('role', 'receptionist')
+                    ->where('is_active', true)
+                    ->get();
+
+                NotificationHelper::sendServiceUpdate(
+                    $receptionists,
+                    (int) $serviceRequest->id,
+                    'invoice.paid.gateway.reception',
+                    'Gateway Payment Confirmed',
+                    'Customer payment for request #'.$serviceRequest->id.' was verified via Chapa. '
+                    .'Amount: ETB '.number_format((float) $fresh->total_amount, 2)
+                    .'. Reference: '.$verifiedReference.'.'
                 );
             }
 

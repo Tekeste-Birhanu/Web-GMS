@@ -69,6 +69,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/payments/chapa/initialize/{invoice}', [ChapaPaymentController::class, 'initialize'])
             ->whereNumber('invoice')
             ->name('payments.chapa.initialize');
+        Route::post('/payments/offline/submit/{invoice}', [InvoiceController::class, 'submitCustomerPayment'])
+            ->whereNumber('invoice')
+            ->name('payments.offline.submit');
 
         Route::patch('/service-requests/{serviceRequest}/cancel', [ServiceRequestController::class, 'cancel'])
             ->whereNumber('serviceRequest')
@@ -100,6 +103,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/receipts/{invoice}', [InvoiceController::class, 'showReceipt'])
             ->whereNumber('invoice')
             ->name('receipts.show');
+        Route::get('/receipts/{invoice}/download', [InvoiceController::class, 'downloadReceipt'])
+            ->whereNumber('invoice')
+            ->name('receipts.download');
+    });
+
+    Route::middleware('role:customer,receptionist,chief_mechanic,admin')->group(function () {
+        Route::get('/payments/offline/proof/{invoice}', [InvoiceController::class, 'showCustomerPaymentProof'])
+            ->whereNumber('invoice')
+            ->name('payments.offline.proof.show');
     });
 
     Route::middleware('role:mechanic,chief_mechanic')->group(function () {
@@ -148,6 +160,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/service-requests/{serviceRequest}/invoice/pay', [InvoiceController::class, 'markPaid'])
             ->whereNumber('serviceRequest')
             ->name('service-requests.invoice.pay');
+        Route::patch('/payments/offline/approve/{invoice}', [InvoiceController::class, 'approveCustomerPayment'])
+            ->whereNumber('invoice')
+            ->name('payments.offline.approve');
+        Route::patch('/payments/offline/reject/{invoice}', [InvoiceController::class, 'rejectCustomerPayment'])
+            ->whereNumber('invoice')
+            ->name('payments.offline.reject');
     });
 });
 
