@@ -65,8 +65,9 @@
                                         tabindex="0"
                                         role="link"
                                         aria-label="{{ __('Open request #:id', ['id' => $request->id]) }}"
-                                        onclick="window.location='{{ route('service-requests.show', $request) }}'"
-                                        onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location='{{ route('service-requests.show', $request) }}'; }"
+                                        data-request-url="{{ route('service-requests.show', $request) }}"
+                                        onclick="window.location=this.dataset.requestUrl"
+                                        onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location=this.dataset.requestUrl; }"
                                     >
                                         <td class="px-4 py-3">#{{ $request->id }}</td>
                                         <td class="px-4 py-3">{{ $request->customer?->name }}</td>

@@ -19,18 +19,7 @@
         <div class="min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:px-6 bg-transparent">
             <div class="w-full max-w-md px-6 mb-3">
                 <div class="flex items-center justify-end">
-                    <div class="lang-switch">
-                    <form method="POST" action="{{ route('locale.switch') }}">
-                        @csrf
-                        <input type="hidden" name="locale" value="en">
-                        <button type="submit" class="lang-btn {{ app()->getLocale() === 'en' ? 'is-active' : '' }}">EN</button>
-                    </form>
-                    <form method="POST" action="{{ route('locale.switch') }}">
-                        @csrf
-                        <input type="hidden" name="locale" value="am">
-                        <button type="submit" class="lang-btn {{ app()->getLocale() === 'am' ? 'is-active' : '' }}">አማ</button>
-                    </form>
-                    </div>
+                    @include('components.lang-switch')
                 </div>
             </div>
 

@@ -27,19 +27,8 @@
                                 <div class="min-w-0 w-full sm:flex-1">
                                     {{ $header }}
                                 </div>
-                                <div class="hidden w-full justify-end sm:flex sm:w-auto">
-                                    <div class="lang-switch">
-                                        <form method="POST" action="{{ route('locale.switch') }}">
-                                            @csrf
-                                            <input type="hidden" name="locale" value="en">
-                                            <button type="submit" class="lang-btn {{ app()->getLocale() === 'en' ? 'is-active' : '' }}">EN</button>
-                                        </form>
-                                        <form method="POST" action="{{ route('locale.switch') }}">
-                                            @csrf
-                                            <input type="hidden" name="locale" value="am">
-                                            <button type="submit" class="lang-btn {{ app()->getLocale() === 'am' ? 'is-active' : '' }}">አማ</button>
-                                        </form>
-                                    </div>
+                                <div class="hidden lg:flex w-auto justify-end items-center gap-2" aria-label="Change language">
+                                    @include('components.lang-switch')
                                 </div>
                             </div>
                         </div>

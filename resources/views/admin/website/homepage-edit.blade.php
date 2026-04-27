@@ -364,9 +364,22 @@
         </div>
     </div>
 
+    <script type="application/json" id="homepage-editor-data">
+        {!! json_encode([
+            'fieldMeta' => $fieldMeta,
+            'maxCardsMessage' => __('You reached the maximum of 12 cards.'),
+            'newCardTitle' => __('New card title'),
+            'newCardBody' => __('Describe this value for customers.'),
+            'deleteCardLabel' => __('Delete Card'),
+            'cards' => $cards,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
+
     <script>
         (() => {
-            const fieldMeta = @json($fieldMeta);
+            const editorDataEl = document.getElementById('homepage-editor-data');
+            const editorData = editorDataEl ? JSON.parse(editorDataEl.textContent || '{}') : {};
+            const fieldMeta = editorData.fieldMeta ?? {};
             const fields = Array.from(document.querySelectorAll('.editable[data-field]'));
             const cardGrid = document.getElementById('cards-grid');
             const addCardButton = document.getElementById('add-card');
@@ -379,10 +392,10 @@
             let draftSavedAt = null;
             let draftTimer = null;
             let isSubmitting = false;
-            const maxCardsMessage = @json(__('You reached the maximum of 12 cards.'));
-            const newCardTitle = @json(__('New card title'));
-            const newCardBody = @json(__('Describe this value for customers.'));
-            const deleteCardLabel = @json(__('Delete Card'));
+            const maxCardsMessage = editorData.maxCardsMessage ?? 'You reached the maximum of 12 cards.';
+            const newCardTitle = editorData.newCardTitle ?? 'New card title';
+            const newCardBody = editorData.newCardBody ?? 'Describe this value for customers.';
+            const deleteCardLabel = editorData.deleteCardLabel ?? 'Delete Card';
 
             const readFieldValue = (element) => {
                 const isMultiline = element.dataset.multiline === 'true';
@@ -600,7 +613,7 @@
                     updateCounter(element);
                 });
                 cardGrid.innerHTML = '';
-                const initialCards = @json($cards);
+                const initialCards = editorData.cards ?? [];
                 initialCards.forEach((card, index) => {
                     const cardEl = document.createElement('article');
                     cardEl.className = 'card card-editor';

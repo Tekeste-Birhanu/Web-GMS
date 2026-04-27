@@ -133,25 +133,14 @@
 
 <nav x-data="{ open: false }" class="print:hidden">
     <div class="lg:hidden border-b border-slate-200/90 shell-surface backdrop-blur supports-[backdrop-filter]:bg-white/75">
-        <div class="flex h-16 items-center justify-between px-4 sm:px-6">
-            <a href="{{ $homeRoute }}" class="flex items-center gap-2">
-                <x-application-logo class="h-8 w-auto" />
+            <div class="flex h-16 items-center justify-between px-4 sm:px-6">
+            <a href="{{ $homeRoute }}" class="flex items-center gap-2" aria-label="{{ config('app.name', 'Rohobot Garage') }}">
+                <x-application-logo class="h-6 w-auto sm:h-8" />
                 <span class="text-[0.95rem] font-bold tracking-tight text-slate-900">Rohobot Garage</span>
             </a>
 
             <div class="flex items-center gap-2">
-                <div class="lang-switch">
-                    <form method="POST" action="{{ route('locale.switch') }}">
-                        @csrf
-                        <input type="hidden" name="locale" value="en">
-                        <button type="submit" class="lang-btn {{ app()->getLocale() === 'en' ? 'is-active' : '' }}">EN</button>
-                    </form>
-                    <form method="POST" action="{{ route('locale.switch') }}">
-                        @csrf
-                        <input type="hidden" name="locale" value="am">
-                        <button type="submit" class="lang-btn {{ app()->getLocale() === 'am' ? 'is-active' : '' }}">አማ</button>
-                    </form>
-                </div>
+                @include('components.lang-switch')
 
                 <button @click="open = true" class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-2 text-slate-700 shadow-sm hover:bg-slate-100" aria-label="{{ __('Open menu') }}">
                     <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -167,9 +156,9 @@
         <aside class="shell-sidebar absolute left-0 top-0 h-full w-72 text-slate-100 shadow-2xl">
             <div class="flex h-20 items-center justify-between border-b border-slate-500/50 px-4">
                 <a href="{{ $homeRoute }}" class="flex items-center gap-2">
-                    <x-application-logo class="h-8 w-auto" />
+                    <x-application-logo class="h-6 w-auto sm:h-8" />
                     <div>
-                        <span class="text-[0.98rem] font-bold tracking-tight text-slate-100">Rohobot Garage</span>
+                        <span class="text-[0.98rem] sm:text-[1.0rem] font-bold tracking-tight text-slate-100">Rohobot Garage</span>
                         <p class="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">Hawassa</p>
                     </div>
                 </a>

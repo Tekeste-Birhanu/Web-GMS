@@ -85,8 +85,10 @@
                                     </div>
                                     <div class="relative h-3 overflow-hidden rounded-full bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 ring-1 ring-slate-200/80">
                                         <div
+                                            x-data
+                                            x-init="$el.style.width = $el.dataset.progress + '%'"
+                                            data-progress="{{ $progress }}"
                                             class="relative h-3 rounded-full bg-gradient-to-r from-slate-700 via-teal-500 to-amber-500 shadow-[0_0_14px_rgba(13,148,136,0.35)] transition-all duration-700"
-                                            style="width: {{ $progress }}%"
                                         >
                                             <span class="absolute inset-0 animate-pulse bg-[linear-gradient(110deg,transparent,rgba(255,255,255,0.55),transparent)]"></span>
                                         </div>
@@ -105,7 +107,7 @@
                                     </a>
 
                                     @if (in_array($requestItem->status, ['pending', 'awaiting_dropoff'], true))
-                                        <form method="POST" action="{{ route('service-requests.cancel', $requestItem) }}" onsubmit="return confirm('{{ __('Cancel this request?') }}')">
+                                        <form method="POST" action="{{ route('service-requests.cancel', $requestItem) }}" data-confirm-message="{{ __('Cancel this request?') }}" onsubmit="return confirm(this.dataset.confirmMessage)">
                                             @csrf
                                             @method('PATCH')
                                             <button type="submit" class="inline-flex items-center rounded-md border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
