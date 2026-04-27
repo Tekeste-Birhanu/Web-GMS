@@ -15,10 +15,10 @@
                     @php
                         $statusClasses = [
                             'pending' => 'bg-amber-100 text-amber-800',
-                            'awaiting_dropoff' => 'bg-sky-100 text-sky-800',
-                    'vehicle_received' => 'bg-cyan-100 text-cyan-800',
-                            'assigned' => 'bg-blue-100 text-blue-800',
-                            'in_progress' => 'bg-indigo-100 text-indigo-800',
+                                'awaiting_dropoff' => 'bg-amber-100 text-amber-800',
+                            'vehicle_received' => 'bg-slate-200 text-slate-800',
+                                'assigned' => 'bg-teal-100 text-teal-800',
+                            'in_progress' => 'bg-teal-100 text-teal-800',
                             'pending_approval' => 'bg-yellow-100 text-yellow-800',
                             'changes_required' => 'bg-rose-100 text-rose-700',
                             'closed' => 'bg-gray-200 text-gray-700',
@@ -77,7 +77,7 @@
                                         <td class="px-4 py-3">{{ $request->mechanic?->name ?? '-' }}</td>
                                         <td class="px-4 py-3 text-sm text-gray-600">{{ $request->created_at?->format('Y-m-d H:i') }}</td>
                                         <td class="px-4 py-3 text-right">
-                                            <a class="text-sm font-semibold text-indigo-600 hover:text-indigo-800" href="{{ route('service-requests.show', $request) }}">{{ __('View') }}</a>
+                                            <a class="text-sm font-semibold text-teal-600 hover:text-teal-800" href="{{ route('service-requests.show', $request) }}">{{ __('View') }}</a>
                                         </td>
                                     </tr>
                                 @empty

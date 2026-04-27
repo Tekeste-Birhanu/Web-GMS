@@ -1,545 +1,218 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    @php
-        $content = $content ?? \App\Support\HomepageContent::defaults();
-        $testimonials = $testimonials ?? collect();
-        $cards = $content['cards'] ?? [];
-        if (! is_array($cards) || $cards === []) {
-            $cards = [
-                ['title' => $content['card_1_title'] ?? '', 'body' => $content['card_1_body'] ?? ''],
-                ['title' => $content['card_2_title'] ?? '', 'body' => $content['card_2_body'] ?? ''],
-                ['title' => $content['card_3_title'] ?? '', 'body' => $content['card_3_body'] ?? ''],
-                ['title' => $content['card_4_title'] ?? '', 'body' => $content['card_4_body'] ?? ''],
-                ['title' => $content['card_5_title'] ?? '', 'body' => $content['card_5_body'] ?? ''],
-                ['title' => $content['card_6_title'] ?? '', 'body' => $content['card_6_body'] ?? ''],
-            ];
-        }
-        $cards = array_values(array_filter($cards, fn ($card) => trim((string) ($card['title'] ?? '')) !== '' || trim((string) ($card['body'] ?? '')) !== ''));
-    @endphp
-    <title>{{ $content['page_title'] }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>Rohobot Garage | Garage Management System</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=plus+jakarta+sans:400,500,600,700,800&display=swap" rel="stylesheet" />
-    <style>
-        :root {
-            --bg: #f4f7fb;
-            --surface: #ffffff;
-            --surface-soft: #f8fafc;
-            --ink: #0f172a;
-            --muted: #475569;
-            --line: #d7dee8;
-            --brand: #123b7a;
-            --brand-strong: #0e2f60;
-        }
+    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800,900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
 
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            color: var(--ink);
-            background:
-                radial-gradient(circle at 12% 5%, #dbeafe 0%, transparent 34%),
-                radial-gradient(circle at 88% 6%, #e2e8f0 0%, transparent 28%),
-                linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
-        }
-
-        .container {
-            max-width: 1160px;
-            margin: 0 auto;
-            padding: 0 24px;
-        }
-
-        .nav {
-            position: sticky;
-            top: 0;
-            z-index: 20;
-            backdrop-filter: blur(10px);
-            background: rgba(248, 251, 255, .9);
-            border-bottom: 1px solid var(--line);
-        }
-
-        .nav-inner {
-            min-height: 74px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-weight: 800;
-            font-size: 1.1rem;
-            letter-spacing: .01em;
-        }
-
-        .lang-switch {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            background: var(--surface);
-            padding: 5px;
-        }
-
-        .lang-btn {
-            border: 0;
-            border-radius: 8px;
-            padding: 7px 10px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            background: #fff;
-            color: #334155;
-        }
-
-        .lang-btn.is-active {
-            background: var(--brand);
-            color: #fff;
-        }
-
-        .hero {
-            padding: 72px 0 46px;
-            display: grid;
-            grid-template-columns: 1.1fr .9fr;
-            gap: 24px;
-            align-items: center;
-        }
-
-        .badge {
-            display: inline-block;
-            border: 1px solid #bfdbfe;
-            background: #eff6ff;
-            color: var(--brand);
-            border-radius: 999px;
-            padding: 7px 12px;
-            font-size: 12px;
-            font-weight: 800;
-            letter-spacing: .06em;
-            text-transform: uppercase;
-        }
-
-        h1 {
-            margin: 18px 0 14px;
-            font-size: clamp(2.15rem, 4.4vw, 3.7rem);
-            line-height: 1.05;
-            letter-spacing: -0.03em;
-        }
-
-        .lead {
-            margin: 0;
-            color: var(--muted);
-            font-size: 1.05rem;
-            line-height: 1.8;
-            max-width: 58ch;
-        }
-
-        .cta {
-            margin-top: 30px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-            border-radius: 12px;
-            padding: 13px 18px;
-            font-size: .95rem;
-            font-weight: 800;
-            border: 1px solid transparent;
-            transition: all .16s ease;
-        }
-
-        .btn-main {
-            background: var(--brand);
-            color: #fff;
-        }
-        .btn-main:hover { background: var(--brand-strong); }
-
-        .btn-alt {
-            background: var(--surface);
-            color: var(--ink);
-            border-color: var(--line);
-        }
-        .btn-alt:hover { background: var(--surface-soft); }
-
-        .metrics {
-            margin-top: 24px;
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 10px;
-        }
-
-        .metric {
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            background: var(--surface);
-            padding: 12px;
-        }
-
-        .metric strong {
-            display: block;
-            font-size: 1.2rem;
-            color: var(--brand);
-        }
-
-        .metric span {
-            font-size: .8rem;
-            color: var(--muted);
-            text-transform: uppercase;
-            letter-spacing: .04em;
-            font-weight: 700;
-        }
-
-        .panel {
-            border: 1px solid var(--line);
-            border-radius: 18px;
-            background: var(--surface);
-            padding: 20px;
-            box-shadow: 0 20px 44px rgba(15, 23, 42, .08);
-        }
-
-        .panel h3 {
-            margin: 0 0 10px;
-            font-size: 1.18rem;
-        }
-
-        .panel p {
-            margin: 0;
-            color: var(--muted);
-            line-height: 1.7;
-            font-size: .95rem;
-        }
-
-        .panel-list {
-            margin: 16px 0 0;
-            padding: 0;
-            list-style: none;
-            display: grid;
-            gap: 10px;
-        }
-
-        .panel-list li {
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            background: var(--surface-soft);
-            padding: 10px 12px;
-            font-size: .9rem;
-            color: #334155;
-            font-weight: 600;
-        }
-
-        .section-title {
-            margin: 0;
-            font-size: 1.45rem;
-            letter-spacing: -0.01em;
-        }
-
-        .section-sub {
-            margin: 8px 0 0;
-            color: var(--muted);
-            line-height: 1.7;
-        }
-
-        .grid {
-            margin-top: 18px;
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 12px;
-        }
-
-        .card {
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            background: var(--surface);
-            padding: 16px;
-        }
-
-        .card h4 {
-            margin: 0 0 8px;
-            font-size: 1rem;
-        }
-
-        .card p {
-            margin: 0;
-            color: var(--muted);
-            font-size: .93rem;
-            line-height: 1.65;
-        }
-
-        .testimonials {
-            margin-top: 24px;
-        }
-
-        .testimonial-grid {
-            margin-top: 14px;
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 12px;
-        }
-
-        .testimonial-card {
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            background: var(--surface);
-            padding: 16px;
-        }
-
-        .testimonial-meta {
-            margin-top: 10px;
-            font-size: .82rem;
-            color: var(--muted);
-        }
-
-        .final {
-            margin-top: 20px;
-            border: 1px solid #bfdbfe;
-            border-radius: 16px;
-            background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
-            padding: 20px;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .final h3 {
-            margin: 0 0 5px;
-            font-size: 1.24rem;
-        }
-
-        .final p {
-            margin: 0;
-            color: #334155;
-            font-size: .94rem;
-        }
-
-        footer {
-            margin-top: 24px;
-            padding: 16px 0 26px;
-            border-top: 1px solid var(--line);
-            color: var(--muted);
-            font-size: .9rem;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 10px;
-        }
-
-        @media (max-width: 980px) {
-            .hero { grid-template-columns: 1fr; }
-            .grid { grid-template-columns: 1fr 1fr; }
-            .testimonial-grid { grid-template-columns: 1fr 1fr; }
-        }
-
-        @media (max-width: 700px) {
-            .container { padding: 0 16px; }
-
-            .nav-inner {
-                min-height: auto;
-                padding: 10px 0;
-                gap: 8px;
-                align-items: center;
-            }
-
-            .brand {
-                font-size: .98rem;
-                gap: 10px;
-            }
-
-            .brand svg {
-                height: 30px !important;
-            }
-
-            .lang-switch {
-                width: auto;
-                gap: 4px;
-                padding: 4px;
-                border-radius: 10px;
-                margin-left: auto;
-            }
-
-            .lang-btn {
-                min-width: 44px;
-                padding: 7px 10px;
-            }
-
-            .hero {
-                padding-top: 34px;
-                gap: 18px;
-            }
-
-            h1 {
-                margin: 14px 0 12px;
-                font-size: clamp(2rem, 9vw, 2.6rem);
-                line-height: 1.08;
-            }
-
-            .lead {
-                font-size: 1rem;
-                line-height: 1.7;
-            }
-
-            .cta {
-                width: 100%;
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 10px;
-            }
-
-            .cta .btn {
-                width: 100%;
-                padding: 12px 14px;
-            }
-
-            .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .metrics .metric:last-child { grid-column: 1 / -1; }
-            .grid { grid-template-columns: 1fr; }
-            .testimonial-grid { grid-template-columns: 1fr; }
-
-            .panel {
-                padding: 16px;
-            }
-
-            .final {
-                padding: 16px;
-            }
-
-            .final .cta {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
-    <header class="nav">
-        <div class="container nav-inner">
-            <div class="brand">
-                <x-application-logo style="height: 34px; width: auto;" />
-                <span>{{ $content['brand_name'] }}</span>
+<body class="bg-[#f6faf9] text-[#181c1c] selection:bg-[#008080] selection:text-white" style="font-family: 'Inter', sans-serif;">
+    <nav class="fixed left-0 top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+            <a href="{{ route('homepage') }}" class="text-xl font-black tracking-tighter text-slate-900">
+                Rohobot Garage
+            </a>
+
+            <div class="hidden items-center gap-8 text-sm font-medium tracking-wide md:flex">
+                <a class="border-b-2 border-teal-600 pb-1 text-teal-600" href="{{ route('homepage') }}">Home</a>
+                <a class="text-slate-600 transition-colors duration-200 hover:text-slate-900" href="#requests">Services</a>
+                <a class="text-slate-600 transition-colors duration-200 hover:text-slate-900" href="#overview">About Us</a>
+                <a class="text-slate-600 transition-colors duration-200 hover:text-slate-900" href="#reports">Contact</a>
             </div>
 
-            <div class="lang-switch">
-                <form method="POST" action="{{ route('locale.switch') }}" style="margin:0;">
-                    @csrf
-                    <input type="hidden" name="locale" value="en">
-                    <button type="submit" class="lang-btn {{ app()->getLocale() === 'en' ? 'is-active' : '' }}">EN</button>
-                </form>
-                <form method="POST" action="{{ route('locale.switch') }}" style="margin:0;">
-                    @csrf
-                    <input type="hidden" name="locale" value="am">
-                    <button type="submit" class="lang-btn {{ app()->getLocale() === 'am' ? 'is-active' : '' }}">አማ</button>
-                </form>
-            </div>
-        </div>
-    </header>
-
-    <main class="container">
-        <section class="hero">
-            <div>
-                <span class="badge">{{ $content['location_badge'] }}</span>
-                <h1>{{ $content['hero_title'] }}</h1>
-                <p class="lead">
-                    {{ $content['hero_lead'] }}
-                </p>
-
-                <div class="cta">
-                    @if (Route::has('login'))
-                        <a href="{{ route('login') }}" class="btn btn-main">{{ __('Login') }}</a>
-                    @endif
-                    @if (Route::has('register'))
-                        <a href="{{ route('register') }}" class="btn btn-alt">{{ __('Register') }}</a>
-                    @endif
-                </div>
-
-                <div class="metrics">
-                    <div class="metric"><strong>{{ $content['metric_1_value'] }}</strong><span>{{ $content['metric_1_label'] }}</span></div>
-                    <div class="metric"><strong>{{ $content['metric_2_value'] }}</strong><span>{{ $content['metric_2_label'] }}</span></div>
-                    <div class="metric"><strong>{{ $content['metric_3_value'] }}</strong><span>{{ $content['metric_3_label'] }}</span></div>
-                </div>
-            </div>
-
-            <aside class="panel">
-                <h3>{{ $content['panel_title'] }}</h3>
-                <p>
-                    {{ $content['panel_body'] }}
-                </p>
-                <ul class="panel-list">
-                    <li>{{ $content['panel_item_1'] }}</li>
-                    <li>{{ $content['panel_item_2'] }}</li>
-                    <li>{{ $content['panel_item_3'] }}</li>
-                    <li>{{ $content['panel_item_4'] }}</li>
-                </ul>
-            </aside>
-        </section>
-
-        <section>
-            <h2 class="section-title">{{ $content['section_title'] }}</h2>
-            <p class="section-sub">{{ $content['section_sub'] }}</p>
-
-            <div class="grid">
-                @foreach ($cards as $card)
-                    <article class="card">
-                        <h4>{{ $card['title'] ?? '' }}</h4>
-                        <p>{{ $card['body'] ?? '' }}</p>
-                    </article>
-                @endforeach
-            </div>
-        </section>
-
-        @if ($testimonials->isNotEmpty())
-            <section class="testimonials">
-                <h2 class="section-title">{{ __('Customer Testimonials') }}</h2>
-                <p class="section-sub">{{ __('Published feedback approved by admin.') }}</p>
-                <div class="testimonial-grid">
-                    @foreach ($testimonials as $testimonial)
-                        <article class="testimonial-card">
-                            <p>{{ $testimonial->comment }}</p>
-                            <p class="testimonial-meta">
-                                {!! str_repeat('&#9733;', (int) $testimonial->rating) !!}{!! str_repeat('&#9734;', max(0, 5 - (int) $testimonial->rating)) !!}
-                                | {{ $testimonial->customer?->name ?? __('Customer') }}
-                                @if ($testimonial->serviceRequest?->vehicle_plate)
-                                    | {{ $testimonial->serviceRequest->vehicle_plate }}
-                                @endif
-                            </p>
-                        </article>
-                    @endforeach
-                </div>
-            </section>
-        @endif
-
-        <section class="final">
-            <div>
-                <h3>{{ $content['final_title'] }}</h3>
-                <p>{{ $content['final_sub'] }}</p>
-            </div>
-            <div class="cta" style="margin-top:0;">
+            <div class="flex items-center gap-3 sm:gap-4">
                 @if (Route::has('login'))
-                    <a href="{{ route('login') }}" class="btn btn-main">Get Started</a>
+                    <a href="{{ route('login') }}" class="text-sm font-medium text-slate-600 transition-colors duration-200 hover:text-slate-900">Login</a>
                 @endif
                 @if (Route::has('register'))
-                    <a href="{{ route('register') }}" class="btn btn-alt">Create Account</a>
+                    <a href="{{ route('register') }}" class="rounded-lg bg-[#006565] px-5 py-2 text-sm font-bold text-white transition-all hover:bg-[#008080] active:scale-95">Get Started</a>
                 @endif
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-16">
+        <section id="overview" class="relative flex min-h-[82vh] items-center overflow-hidden">
+            <div class="absolute inset-0 z-0">
+                <img
+                    alt="High-end Automotive Repair"
+                    class="h-full w-full object-cover"
+                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuBak3YV32x_srRFzH0Zw5zeCuY7rK8Scl2BjjeNANQYruliKRAyH64Pky8DH5W92DsX1SR1YdFaXgzpn2zJGFbKknLcAUMhtDjUUQWyllEjDKP3Mq22dzaowLyoTUg4xKpWFTN34Fr0UpC4Ah8dwomDJFKVOojW_BK80hfL41BOgxr1Hnb7fFWMM5GDYCEHGZn-a2mhp1es6_Aa_oF9sKEK2YIKMvVXmxEmv0gnGu2ZcmqttmneQwShxVD9cDOLFGm7buEdLvXtb0o"
+                >
+                <div class="absolute inset-0 bg-slate-900/60 backdrop-brightness-50"></div>
+            </div>
+
+            <div class="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="max-w-2xl text-white">
+                    <h1 class="mb-6 text-5xl font-black leading-tight tracking-tight md:text-6xl">
+                        Run service requests, inventory, and approvals from one dashboard.
+                    </h1>
+                    <p class="mb-8 max-w-xl text-xl leading-8 text-slate-100 opacity-90">
+                        Rohobot Garage connects reception, mechanics, inventory, and finance so every vehicle moves through intake, repair, billing, and handover with clear status updates.
+                    </p>
+                    <div class="flex flex-wrap gap-4">
+                        @if (Route::has('register'))
+                            <a href="{{ route('register') }}" class="rounded-xl bg-[#008080] px-8 py-4 text-lg font-bold text-white transition-all active:scale-95 hover:bg-[#006565]">Get Started</a>
+                        @endif
+                    </div>
+                </div>
             </div>
         </section>
 
-        <footer>
-            <span>{{ $content['footer_left'] }}</span>
-            <span>{{ $content['footer_right'] }}</span>
-        </footer>
+        <section id="requests" class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+            <div class="mb-12 text-center md:text-left">
+                <p class="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Core Modules</p>
+                <h2 class="text-3xl font-black text-slate-900 md:text-4xl">Our Services</h2>
+            </div>
+
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+                <article class="group rounded-xl border border-slate-200 bg-white p-8 transition-all hover:border-[#008080]">
+                    <div class="mb-6 flex h-12 w-12 items-center justify-center rounded-lg bg-slate-50 text-[#006565] transition-all group-hover:bg-[#008080] group-hover:text-white">
+                        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">engineering</span>
+                    </div>
+                    <h3 class="mb-4 text-xl font-semibold text-slate-900">Repair & Maintenance</h3>
+                    <ul class="mt-2 space-y-2 text-sm text-slate-600">
+                        <li>Oil changes & fluid services</li>
+                        <li>Brake, suspension & wheel work</li>
+                        <li>Engine diagnostics & tune-ups</li>
+                        <li>Electrical, AC & battery services</li>
+                        <li>Scheduled maintenance packages</li>
+                    </ul>
+                </article>
+
+                <article class="group rounded-xl border border-slate-200 bg-white p-8 transition-all hover:border-[#008080]">
+                    <div class="mb-6 flex h-12 w-12 items-center justify-center rounded-lg bg-slate-50 text-[#006565] transition-all group-hover:bg-[#008080] group-hover:text-white">
+                        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">query_stats</span>
+                    </div>
+                    <h3 class="mb-4 text-xl font-semibold text-slate-900">Job Tracking & Scheduling</h3>
+                    <ul class="mt-2 space-y-2 text-sm text-slate-600">
+                        <li>Vehicle check-in & service logging</li>
+                        <li>Technician assignment & estimated timelines</li>
+                        <li>Repair progress tracking & approvals</li>
+                        <li>Customer updates & pickup scheduling</li>
+                    </ul>
+                </article>
+
+                <article class="group rounded-xl border border-slate-200 bg-white p-8 transition-all hover:border-[#008080]">
+                    <div class="mb-6 flex h-12 w-12 items-center justify-center rounded-lg bg-slate-50 text-[#006565] transition-all group-hover:bg-[#008080] group-hover:text-white">
+                        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">analytics</span>
+                    </div>
+                    <h3 class="mb-4 text-xl font-semibold text-slate-900">Parts & Billing</h3>
+                    <ul class="mt-2 space-y-2 text-sm text-slate-600">
+                        <li>Parts inventory & low-stock alerts</li>
+                        <li>Purchase orders & supplier tracking</li>
+                        <li>Invoice creation & payment tracking</li>
+                        <li>Daily summaries & audit-friendly records</li>
+                    </ul>
+                </article>
+            </div>
+        </section>
+
+        <section id="tracking" class="overflow-hidden bg-slate-900 py-20 text-white sm:py-24 lg:py-24">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col items-center gap-12 lg:flex-row lg:gap-16">
+                    <div class="relative lg:w-1/2">
+                        <div class="absolute -left-12 -top-12 h-64 w-64 rounded-full bg-[#006565]/20 blur-3xl"></div>
+                        <img
+                            alt="Industrial Dashboard"
+                            class="relative z-10 rounded-2xl border border-slate-800 shadow-2xl"
+                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDET636T93TGA-aQh6sRod5aAhgP7RLLVgCYQJGqGvKMsXgHfOHz8hioDfZXnokGCs6qwuXEhdc_rvL3sC_E741mB0eDp5o-aeASXfovz4PsvaYRDfKScPovJ-qYpJndPuqN03WsbZB4I2Yc2iwohPEx8E1oQldklBQokiSovfUHrxVbMWSYqYV30mhKpw4EC_lHi9mnscq3JS8vRxLZAu7W7aCmrpYanF3_3ua7vD3LHMcNgsL2AFocC9FIPgxUzu97WqRREE8Eo"
+                        >
+                    </div>
+
+                    <div class="space-y-12 lg:w-1/2">
+                        <div>
+                            <p class="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#93f2f2]">Workflow Visibility</p>
+                            <h2 class="mb-6 text-4xl font-black">Built around role-based garage operations</h2>
+                            <p class="max-w-2xl text-base leading-8 text-slate-400 md:text-lg">
+                                Receptionists, mechanics, inventory managers, and finance staff each get the views they need to keep requests moving and avoid manual handoff errors.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-8 border-t border-slate-800 pt-8">
+                            <div>
+                                <div class="mb-1 text-3xl font-bold text-[#008080] md:text-[2rem]">40%</div>
+                                <div class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Role Views</div>
+                            </div>
+                            <div>
+                                <div class="mb-1 text-3xl font-bold text-[#008080] md:text-[2rem]">24/7</div>
+                                <div class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Live Status Updates</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="reports" class="bg-slate-50 py-20 sm:py-24">
+            <div class="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+                <h2 class="mb-12 text-3xl font-black text-slate-900">Why the system stays organized</h2>
+                <div class="grid grid-cols-1 gap-10 md:grid-cols-3">
+                    <div class="flex flex-col items-center">
+                        <div class="mb-4 text-[#008080]">
+                            <span class="material-symbols-outlined text-5xl" aria-hidden="true">lock</span>
+                        </div>
+                        <h3 class="mb-2 text-xl font-semibold text-slate-900">Audit Trail</h3>
+                        <p class="max-w-xs text-sm leading-6 text-slate-600">Track changes across requests, approvals, invoices, and stock movements for accountability.</p>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div class="mb-4 text-[#008080]">
+                            <span class="material-symbols-outlined text-5xl" aria-hidden="true">cloud_done</span>
+                        </div>
+                        <h3 class="mb-2 text-xl font-semibold text-slate-900">Notifications</h3>
+                        <p class="max-w-xs text-sm leading-6 text-slate-600">Keep teams updated when a request changes status, parts are issued, or approvals are ready.</p>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <div class="mb-4 text-[#008080]">
+                            <span class="material-symbols-outlined text-5xl" aria-hidden="true">verified_user</span>
+                        </div>
+                        <h3 class="mb-2 text-xl font-semibold text-slate-900">Role Access</h3>
+                        <p class="max-w-xs text-sm leading-6 text-slate-600">Control what reception, mechanics, inventory, and admin users can see and update.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="relative overflow-hidden bg-white py-20 sm:py-24">
+            <div class="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+                <h2 class="mb-8 text-4xl font-black leading-tight text-slate-900 md:text-5xl">
+                    Ready to manage your garage in one system?
+                </h2>
+                <p class="mb-12 text-lg text-slate-600 md:text-xl">
+                    Use a single workflow for requests, inventory, approvals, invoices, and service history.
+                </p>
+                <div class="flex flex-col justify-center gap-6 sm:flex-row">
+                    @if (Route::has('login'))
+                        <a href="{{ route('login') }}" class="rounded-xl bg-[#006565] px-10 py-4 text-lg font-bold text-white transition-all hover:-translate-y-1 hover:shadow-xl">Open Dashboard</a>
+                    @endif
+                </div>
+            </div>
+            <div class="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-transparent via-[#006565] to-transparent opacity-20"></div>
+        </section>
     </main>
+
+    <footer class="border-t border-slate-800 bg-slate-900 py-12">
+        <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 sm:px-6 md:flex-row lg:px-8">
+            <div>
+                <span class="mb-4 block text-lg font-bold text-white">Rohobot Garage</span>
+                <p class="text-xs uppercase tracking-widest text-slate-400">
+                    © 2024 Rohobot Garage Management System. Requests, inventory, approvals, and reports.
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-6 text-xs uppercase tracking-widest sm:gap-8">
+                <a class="text-slate-400 transition-colors hover:text-teal-400 hover:underline" href="#">Terms</a>
+                <a class="text-slate-400 transition-colors hover:text-teal-400 hover:underline" href="#">Privacy</a>
+                <a class="text-slate-400 transition-colors hover:text-teal-400 hover:underline" href="#">Support</a>
+            </div>
+        </div>
+    </footer>
 </body>
 </html>
-

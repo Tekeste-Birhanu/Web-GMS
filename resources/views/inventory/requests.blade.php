@@ -68,11 +68,11 @@
                                                 <div class="grid grid-cols-2 gap-2">
                                                     <div>
                                                         <label class="block text-xs text-gray-500 mb-1">{{ __('Issue Qty') }}</label>
-                                                        <input type="number" min="1" name="quantity_issued" value="{{ $partRequest->quantity_requested }}" class="block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" required>
+                                                        <input type="number" min="1" name="quantity_issued" value="{{ $partRequest->quantity_requested }}" class="block w-full rounded-md border-gray-300 text-sm focus:border-teal-500 focus:ring-teal-500" required>
                                                     </div>
                                                     <div>
                                                         <label class="block text-xs text-gray-500 mb-1">{{ __('Optional note') }}</label>
-                                                        <input type="text" name="decision_note" class="block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder="{{ __('Issued from stock') }}">
+                                                        <input type="text" name="decision_note" class="block w-full rounded-md border-gray-300 text-sm focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Issued from stock') }}">
                                                     </div>
                                                 </div>
                                                 <button type="submit" class="inline-flex w-full justify-center rounded-md bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700">{{ __('Issue Part') }}</button>

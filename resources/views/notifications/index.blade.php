@@ -30,7 +30,7 @@
                                 $message = __($notification->data['message_key'], $notification->data['message_params'] ?? []);
                             }
                         @endphp
-                        <a href="{{ $notification->data['url'] ?? '#' }}" class="block rounded-md border p-4 {{ $notification->read_at ? 'border-gray-200 bg-white' : 'border-indigo-200 bg-indigo-50' }}">
+                        <a href="{{ $notification->data['url'] ?? '#' }}" class="block rounded-md border p-4 {{ $notification->read_at ? 'border-gray-200 bg-white' : 'border-teal-200 bg-teal-50' }}">
                             <p class="font-semibold text-gray-800">{{ $title }}</p>
                             <p class="text-sm text-gray-700 mt-1">{{ $message }}</p>
                             <p class="text-xs text-gray-500 mt-2">{{ $notification->created_at->diffForHumans() }}</p>

@@ -46,7 +46,7 @@
 
         <div class="flex items-center justify-between mt-4 gap-3">
             @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
+                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500" href="{{ route('password.request') }}">
                     {{ __('Forgot your password?') }}
                 </a>
             @else
@@ -55,7 +55,7 @@
 
             <div class="flex items-center gap-3">
                 @if (Route::has('register'))
-                    <a class="underline text-base font-semibold text-gray-700 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('register') }}">
+                    <a class="underline text-base font-semibold text-gray-700 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500" href="{{ route('register') }}">
                         {{ __('Register') }}
                     </a>
                 @endif

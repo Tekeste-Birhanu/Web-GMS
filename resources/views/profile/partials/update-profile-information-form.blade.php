@@ -36,7 +36,7 @@
                 @endif
                 <div class="space-y-2">
                     <input type="hidden" name="remove_profile_photo" id="remove_profile_photo" value="0">
-                    <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full rounded-md border-gray-300 text-sm focus:border-teal-500 focus:ring-teal-500">
                     <x-input-error class="mt-1" :messages="$errors->get('profile_photo')" />
 
                     @if ($user->profile_photo_path)
@@ -91,7 +91,7 @@
                     <p class="text-sm mt-2 text-gray-800">
                         {{ __('Your email address is unverified.') }}
 
-                        <button form="send-verification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        <button form="send-verification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500">
                             {{ __('Click here to re-send the verification email.') }}
                         </button>
                     </p>

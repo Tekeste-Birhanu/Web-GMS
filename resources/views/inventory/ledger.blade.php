@@ -57,7 +57,7 @@
                                     <td class="px-4 py-3 text-sm text-gray-700">{{ $movement->quantity_after }}</td>
                                     <td class="px-4 py-3 text-sm text-gray-700">
                                         @if ($movement->service_request_id)
-                                            <a href="{{ route('service-requests.show', $movement->service_request_id) }}" class="font-semibold text-indigo-600 hover:text-indigo-800">#{{ $movement->service_request_id }}</a>
+                                            <a href="{{ route('service-requests.show', $movement->service_request_id) }}" class="font-semibold text-teal-600 hover:text-teal-800">#{{ $movement->service_request_id }}</a>
                                         @else
                                             -
                                         @endif

@@ -13,7 +13,7 @@
                     <a
                         href="{{ route('admin.audit-logs.index', array_merge(request()->query(), ['print' => 1])) }}"
                         target="_blank"
-                        class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                        class="inline-flex items-center rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
                     >
                         Print
                     </a>
@@ -93,7 +93,7 @@
                         </div>
                         <div>
                             <x-input-label for="action" :value="__('Action')" />
-                            <select id="action" name="action" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                            <select id="action" name="action" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500">
                                 <option value="">All actions</option>
                                 @foreach ($actions as $action)
                                     <option value="{{ $action }}" @selected($selectedAction === $action)>{{ $actionLabels[$action] ?? $action }}</option>

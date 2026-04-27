@@ -4,7 +4,7 @@
             <h2 class="font-semibold text-lg sm:text-xl text-gray-800 leading-tight break-all">{{ __('Receipt') }} {{ $invoice->receipt_number }}</h2>
             <div class="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:items-center print:hidden">
                 <a href="{{ route('service-requests.show', $serviceRequest) }}" class="w-full rounded-md border border-gray-300 px-3 py-2 text-center text-sm text-gray-700 hover:bg-gray-50 sm:w-auto">{{ __('Back to request') }}</a>
-                <button onclick="window.print()" class="inline-flex w-full items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 sm:w-auto">{{ __('Print Receipt') }}</button>
+                <button onclick="window.print()" class="inline-flex w-full items-center justify-center rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 sm:w-auto">{{ __('Print Receipt') }}</button>
             </div>
         </div>
     </x-slot>

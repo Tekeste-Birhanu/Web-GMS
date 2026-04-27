@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex items-center justify-between">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Request') }} #{{ $serviceRequest->id }}</h2>
-            <a href="{{ route('service-requests.index') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">{{ __('Back to list') }}</a>
+            <a href="{{ route('service-requests.index') }}" class="text-sm font-semibold text-teal-600 hover:text-teal-800">{{ __('Back to list') }}</a>
         </div>
     </x-slot>
 
@@ -60,10 +60,10 @@
 
                 $statusClasses = [
                     'pending' => 'bg-amber-100 text-amber-800',
-                    'awaiting_dropoff' => 'bg-sky-100 text-sky-800',
-                    'vehicle_received' => 'bg-cyan-100 text-cyan-800',
-                    'assigned' => 'bg-blue-100 text-blue-800',
-                    'in_progress' => 'bg-indigo-100 text-indigo-800',
+                    'awaiting_dropoff' => 'bg-amber-100 text-amber-800',
+                    'vehicle_received' => 'bg-slate-200 text-slate-800',
+                    'assigned' => 'bg-teal-100 text-teal-800',
+                    'in_progress' => 'bg-teal-100 text-teal-800',
                     'pending_approval' => 'bg-yellow-100 text-yellow-800',
                     'changes_required' => 'bg-rose-100 text-rose-700',
                     'approved' => 'bg-emerald-100 text-emerald-800',
@@ -278,7 +278,7 @@
                                         @endif
                                         @if ($invoice->customer_payment_proof_path)
                                             <p>
-                                                <a href="{{ route('payments.offline.proof.show', $invoice) }}" class="font-semibold text-indigo-600 hover:text-indigo-800">
+                                                <a href="{{ route('payments.offline.proof.show', $invoice) }}" class="font-semibold text-teal-600 hover:text-teal-800">
                                                     {{ __('View uploaded proof') }}
                                                 </a>
                                             </p>
@@ -293,7 +293,7 @@
                                     <div class="mt-3 flex gap-2 border-t border-gray-200 pt-3">
                                         <a
                                             href="{{ route('receipts.show', $invoice) }}"
-                                            class="inline-flex items-center rounded-md border border-indigo-300 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
+                                            class="inline-flex items-center rounded-md border border-teal-300 px-3 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50"
                                         >
                                             {{ __('View Receipt') }}
                                         </a>
@@ -323,7 +323,7 @@
                                     <p class="text-xs text-gray-500">{{ __('Pay via bank transfer, mobile money, or other channel, then upload your receipt screenshot/PDF for receptionist approval.') }}</p>
                                     <div>
                                         <label class="block text-xs text-gray-500 mb-1">{{ __('Payment Method') }}</label>
-                                        <select name="payment_method" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                        <select name="payment_method" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
                                             <option value="">{{ __('Select method') }}</option>
                                             <option value="bank_transfer" @selected(old('payment_method') === 'bank_transfer')>{{ __('Bank Transfer') }}</option>
                                             <option value="mobile_money" @selected(old('payment_method') === 'mobile_money')>{{ __('Mobile Money') }}</option>
@@ -333,12 +333,12 @@
                                     </div>
                                     <div>
                                         <label class="block text-xs text-gray-500 mb-1">{{ __('Transfer Reference (Optional)') }}</label>
-                                        <input type="text" name="payment_reference" value="{{ old('payment_reference', $invoice->customer_payment_reference) }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="{{ __('Transaction ID / slip number') }}">
+                                        <input type="text" name="payment_reference" value="{{ old('payment_reference', $invoice->customer_payment_reference) }}" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Transaction ID / slip number') }}">
                                         <x-input-error class="mt-1" :messages="$errors->get('payment_reference')" />
                                     </div>
                                     <div>
                                         <label class="block text-xs text-gray-500 mb-1">{{ __('Receipt Proof (Image/PDF)') }}</label>
-                                        <input type="file" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf" class="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100" required>
+                                        <input type="file" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf" class="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-teal-700 hover:file:bg-teal-100" required>
                                         <x-input-error class="mt-1" :messages="$errors->get('payment_proof')" />
                                     </div>
                                     <x-primary-button class="w-full justify-center">{{ __('Submit Payment Proof') }}</x-primary-button>
@@ -350,17 +350,17 @@
                                     @csrf
                                     <div>
                                         <label class="block text-xs text-gray-500 mb-1">{{ __('Labor Amount (ETB)') }}</label>
-                                        <input type="number" min="0" step="0.01" name="labor_amount" value="{{ old('labor_amount', $invoice?->labor_amount ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                        <input type="number" min="0" step="0.01" name="labor_amount" value="{{ old('labor_amount', $invoice?->labor_amount ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
                                         <x-input-error class="mt-1" :messages="$errors->get('labor_amount')" />
                                     </div>
                                     <div>
                                         <label class="block text-xs text-gray-500 mb-1">{{ __('Other Charges (ETB)') }}</label>
-                                        <input type="number" min="0" step="0.01" name="other_charges" value="{{ old('other_charges', $invoice?->other_charges ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                                        <input type="number" min="0" step="0.01" name="other_charges" value="{{ old('other_charges', $invoice?->other_charges ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500">
                                         <x-input-error class="mt-1" :messages="$errors->get('other_charges')" />
                                     </div>
                                     <div>
                                         <label class="block text-xs text-gray-500 mb-1">{{ __('Invoice Note (Optional)') }}</label>
-                                        <textarea name="notes" rows="2" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">{{ old('notes', $invoice?->notes) }}</textarea>
+                                        <textarea name="notes" rows="2" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500">{{ old('notes', $invoice?->notes) }}</textarea>
                                         <x-input-error class="mt-1" :messages="$errors->get('notes')" />
                                     </div>
                                     <x-primary-button class="w-full justify-center">{{ $invoice ? 'Update Invoice' : 'Issue Invoice' }}</x-primary-button>
@@ -373,7 +373,7 @@
                                     @method('PATCH')
                                     <div>
                                         <label class="block text-xs text-gray-500 mb-1">{{ __('Payment Method') }}</label>
-                                        <select name="payment_method" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                        <select name="payment_method" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
                                             <option value="">{{ __('Select method') }}</option>
                                             <option value="cash" @selected(old('payment_method') === 'cash')>{{ __('Cash') }}</option>
                                             <option value="bank_transfer" @selected(old('payment_method') === 'bank_transfer')>{{ __('Bank Transfer') }}</option>
@@ -384,7 +384,7 @@
                                     </div>
                                     <div>
                                         <label class="block text-xs text-gray-500 mb-1">{{ __('Reference (Optional)') }}</label>
-                                        <input type="text" name="payment_reference" value="{{ old('payment_reference') }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="{{ __('Receipt no / note') }}">
+                                        <input type="text" name="payment_reference" value="{{ old('payment_reference') }}" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Receipt no / note') }}">
                                         <x-input-error class="mt-1" :messages="$errors->get('payment_reference')" />
                                     </div>
                                     <x-primary-button class="w-full justify-center">{{ __('Mark as Paid (Manual)') }}</x-primary-button>
@@ -395,7 +395,7 @@
                                 <div class="space-y-3 border-t border-gray-200 pt-3">
                                     <p class="text-xs font-semibold uppercase text-gray-500">{{ __('Customer Transfer Review') }}</p>
                                     <p class="text-xs text-gray-500">{{ __('Customer submitted proof and is waiting for verification.') }}</p>
-                                    <a href="{{ route('payments.offline.proof.show', $invoice) }}" class="inline-flex w-full items-center justify-center rounded-md border border-indigo-300 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
+                                    <a href="{{ route('payments.offline.proof.show', $invoice) }}" class="inline-flex w-full items-center justify-center rounded-md border border-teal-300 px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50">
                                         {{ __('Open Uploaded Proof') }}
                                     </a>
                                     <form method="POST" action="{{ route('payments.offline.approve', $invoice) }}">
@@ -408,7 +408,7 @@
                                         @method('PATCH')
                                         <div>
                                             <label class="block text-xs text-gray-500 mb-1">{{ __('Rejection Reason') }}</label>
-                                            <textarea name="rejection_reason" rows="2" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="{{ __('Why this proof is rejected') }}">{{ old('rejection_reason') }}</textarea>
+                                            <textarea name="rejection_reason" rows="2" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Why this proof is rejected') }}">{{ old('rejection_reason') }}</textarea>
                                             <x-input-error class="mt-1" :messages="$errors->get('rejection_reason')" />
                                         </div>
                                         <button type="submit" class="inline-flex w-full justify-center rounded-md bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700">
@@ -440,7 +440,7 @@
                                         @csrf
                                         <div>
                                             <label class="block text-xs text-gray-500 mb-1">{{ __('Rating') }}</label>
-                                            <select name="rating" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                            <select name="rating" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
                                                 <option value="">{{ __('Select rating') }}</option>
                                                 @for ($i = 5; $i >= 1; $i--)
                                                     <option value="{{ $i }}" @selected((string) old('rating', (string) ($feedback?->rating ?? '')) === (string) $i)>{{ $i }} / 5</option>
@@ -451,7 +451,7 @@
 
                                         <div>
                                             <label class="block text-xs text-gray-500 mb-1">{{ __('Comment (Optional)') }}</label>
-                                            <textarea name="comment" rows="3" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="{{ __('Share your service experience') }}">{{ old('comment', $feedback?->comment) }}</textarea>
+                                            <textarea name="comment" rows="3" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Share your service experience') }}">{{ old('comment', $feedback?->comment) }}</textarea>
                                             <x-input-error class="mt-1" :messages="$errors->get('comment')" />
                                         </div>
 
@@ -476,7 +476,7 @@
                                 <form method="POST" action="{{ route('service-requests.cancel', $serviceRequest) }}" class="mt-4 space-y-3">
                                     @csrf
                                     @method('PATCH')
-                                    <textarea name="cancel_note" rows="3" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="{{ __('Optional reason for cancellation') }}">{{ old('cancel_note') }}</textarea>
+                                    <textarea name="cancel_note" rows="3" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Optional reason for cancellation') }}">{{ old('cancel_note') }}</textarea>
                                     <x-input-error class="mt-2" :messages="$errors->get('cancel_note')" />
 
                                     <button type="submit" class="inline-flex w-full justify-center rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700" data-confirm="{{ __('Are you sure you want to cancel this request?') }}" onclick="return confirm(this.dataset.confirm)">
@@ -512,11 +512,11 @@
                                             @forelse ($mechanics as $mechanic)
                                                 <label class="flex items-center justify-between gap-3 rounded-md border border-gray-100 px-3 py-2">
                                                     <span class="flex items-center gap-3">
-                                                        <input type="checkbox" name="assigned_mechanic_ids[]" value="{{ $mechanic->id }}" x-model="selectedTeamIds" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                                        <input type="checkbox" name="assigned_mechanic_ids[]" value="{{ $mechanic->id }}" x-model="selectedTeamIds" class="rounded border-gray-300 text-teal-600 focus:ring-teal-500">
                                                         <span class="text-sm text-gray-800">{{ $mechanic->name }} <span class="text-xs text-gray-500">({{ __('Open:') }} {{ $mechanic->open_tasks_count ?? 0 }})</span></span>
                                                     </span>
                                                     <span x-show="selectedTeamIds.length > 1 && selectedTeamIds.includes('{{ $mechanic->id }}')" class="flex items-center gap-2 text-xs text-gray-600">
-                                                        <input type="radio" name="lead_mechanic_id" value="{{ $mechanic->id }}" x-model="leadId" x-bind:required="selectedTeamIds.length > 1" class="border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                                        <input type="radio" name="lead_mechanic_id" value="{{ $mechanic->id }}" x-model="leadId" x-bind:required="selectedTeamIds.length > 1" class="border-gray-300 text-teal-600 focus:ring-teal-500">
                                                         Lead
                                                     </span>
                                                 </label>
@@ -545,7 +545,7 @@
                                 <form method="POST" action="{{ route('service-requests.update-status', $serviceRequest) }}" class="mt-4 space-y-3">
                                     @csrf
                                     @method('PATCH')
-                                    <select name="status" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                    <select name="status" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
                                         <option value="">{{ __('Select new status') }}</option>
                                         @foreach ($statusOptions as $value => $label)
                                             <option value="{{ $value }}" @selected(old('status') === $value)>{{ $label }}</option>
@@ -553,7 +553,7 @@
                                     </select>
                                     <x-input-error class="mt-2" :messages="$errors->get('status')" />
 
-                                    <textarea name="note" rows="3" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="{{ __('Optional note') }}">{{ old('note') }}</textarea>
+                                    <textarea name="note" rows="3" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Optional note') }}">{{ old('note') }}</textarea>
                                     <x-input-error class="mt-2" :messages="$errors->get('note')" />
 
                                     @if ($isApprovalReviewer && $serviceRequest->status === 'pending_approval')
@@ -561,17 +561,17 @@
                                             <p class="text-xs font-semibold uppercase text-gray-500">{{ __('Invoice Details (for approval)') }}</p>
                                             <div>
                                                 <label class="mb-1 block text-xs text-gray-500">{{ __('Labor Amount (ETB)') }} <span class="text-red-600">*</span></label>
-                                                <input type="number" min="0" step="0.01" name="labor_amount" value="{{ old('labor_amount', $invoice?->labor_amount ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="0.00">
+                                                <input type="number" min="0" step="0.01" name="labor_amount" value="{{ old('labor_amount', $invoice?->labor_amount ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="0.00">
                                                 <x-input-error class="mt-1" :messages="$errors->get('labor_amount')" />
                                             </div>
                                             <div>
                                                 <label class="mb-1 block text-xs text-gray-500">{{ __('Other Charges (ETB)') }}</label>
-                                                <input type="number" min="0" step="0.01" name="other_charges" value="{{ old('other_charges', $invoice?->other_charges ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="0.00">
+                                                <input type="number" min="0" step="0.01" name="other_charges" value="{{ old('other_charges', $invoice?->other_charges ?? 0) }}" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="0.00">
                                                 <x-input-error class="mt-1" :messages="$errors->get('other_charges')" />
                                             </div>
                                             <div>
                                                 <label class="mb-1 block text-xs text-gray-500">{{ __('Invoice Note (Optional)') }}</label>
-                                                <textarea name="invoice_notes" rows="2" class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" placeholder="{{ __('Optional invoice note') }}">{{ old('invoice_notes', $invoice?->notes) }}</textarea>
+                                                <textarea name="invoice_notes" rows="2" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Optional invoice note') }}">{{ old('invoice_notes', $invoice?->notes) }}</textarea>
                                                 <x-input-error class="mt-1" :messages="$errors->get('invoice_notes')" />
                                             </div>
                                         </div>
@@ -613,7 +613,7 @@
                                                         <div class="col-span-7">
                                                             <label class="mb-1 block text-xs text-gray-500">{{ __('Part') }}</label>
                                                             <select
-                                                                class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                                                class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500"
                                                                 :name="`part_usages[${i}][part_id]`"
                                                                 x-model="row.part_id"
                                                             >
@@ -630,7 +630,7 @@
                                                                 type="number"
                                                                 min="1"
                                                                 step="1"
-                                                                class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                                                                class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500"
                                                                 :name="`part_usages[${i}][quantity]`"
                                                                 x-model="row.quantity"
                                                                 :max="row.part_id ? selectedStock(row.part_id) : null"
@@ -692,7 +692,7 @@
                                             {{ $history->from_status ? \Illuminate\Support\Str::headline($history->from_status) : __('Start') }}
                                         </span>
                                         <span class="text-slate-400">&rarr;</span>
-                                        <span class="rounded-full bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700">
+                                        <span class="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-700">
                                             {{ $history->to_status ? \Illuminate\Support\Str::headline($history->to_status) : __('Current') }}
                                         </span>
                                     </div>

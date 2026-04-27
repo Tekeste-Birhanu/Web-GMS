@@ -172,7 +172,7 @@
                                                         </span>
                                                     </td>
                                                     <td class="px-4 py-3 text-right" onclick="event.stopPropagation();">
-                                                        <a href="{{ route('admin.users.edit', $rowUser) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">
+                                                        <a href="{{ route('admin.users.edit', $rowUser) }}" class="text-sm font-semibold text-teal-600 hover:text-teal-800">
                                                             Edit
                                                         </a>
 

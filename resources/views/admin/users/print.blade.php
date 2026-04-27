@@ -16,7 +16,7 @@
 <body class="bg-gray-100 text-gray-900">
     <div class="mx-auto max-w-4xl p-6">
         <div class="mb-4 flex items-center justify-between no-print">
-            <a href="{{ route('admin.users.show', $user) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">Back</a>
+            <a href="{{ route('admin.users.show', $user) }}" class="text-sm font-semibold text-teal-600 hover:text-teal-800">Back</a>
             <button onclick="window.print()" class="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">Print</button>
         </div>
 

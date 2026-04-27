@@ -3,8 +3,8 @@
         <div class="flex items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Reports') }}</h2>
             <div class="flex items-center gap-2 print:hidden">
-                <a href="{{ route('reports.export', ['period' => $period, 'date' => $anchorDate]) }}" class="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">{{ __('Export CSV') }}</a>
-                <button onclick="window.print()" class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">{{ __('Print') }}</button>
+                <a href="{{ route('reports.export', ['period' => $period, 'date' => $anchorDate]) }}" class="inline-flex items-center rounded-md border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-100">{{ __('Export CSV') }}</a>
+                <button onclick="window.print()" class="inline-flex items-center rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">{{ __('Print') }}</button>
             </div>
         </div>
     </x-slot>
@@ -42,7 +42,7 @@
                 <form method="GET" action="{{ route('reports.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
                     <div>
                         <x-input-label for="period" :value="__('Period')" />
-                        <select id="period" name="period" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                        <select id="period" name="period" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500">
                             <option value="daily" @selected($period === 'daily')>{{ __('Daily') }}</option>
                             <option value="weekly" @selected($period === 'weekly')>{{ __('Weekly') }}</option>
                             <option value="monthly" @selected($period === 'monthly')>{{ __('Monthly') }}</option>
@@ -75,7 +75,7 @@
 
                 <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
                     <p class="text-xs uppercase text-gray-500">{{ __('Closed Jobs') }}</p>
-                    <p class="mt-1 text-2xl font-bold text-indigo-700">{{ number_format($closedJobs) }}</p>
+                    <p class="mt-1 text-2xl font-bold text-teal-700">{{ number_format($closedJobs) }}</p>
                 </div>
                 <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
                     <p class="text-xs uppercase text-gray-500">{{ __('Invoices Issued') }}</p>
@@ -88,7 +88,7 @@
                         <p class="text-2xl font-bold text-gray-400 payment-mask" x-show="!showAmount">ETB ******</p>
                         <button
                             type="button"
-                            class="inline-flex h-8 w-8 items-center justify-center rounded-md text-indigo-600 hover:bg-indigo-50 hover:text-indigo-800 payment-toggle"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-md text-teal-600 hover:bg-teal-50 hover:text-teal-800 payment-toggle"
                             @click="showAmount = !showAmount"
                             :title="showAmount ? '{{ __('Hide amount') }}' : '{{ __('Show amount') }}'"
                             :aria-label="showAmount ? '{{ __('Hide amount') }}' : '{{ __('Show amount') }}'"
@@ -122,7 +122,7 @@
                             @forelse ($closedRequests as $requestItem)
                                 <div class="rounded-md border border-gray-200 p-3 text-sm">
                                     <div class="flex items-center justify-between gap-2">
-                                        <a href="{{ route('service-requests.show', $requestItem) }}" class="font-semibold text-indigo-600 hover:text-indigo-800 print:text-gray-900 print:no-underline">Request #{{ $requestItem->id }}</a>
+                                        <a href="{{ route('service-requests.show', $requestItem) }}" class="font-semibold text-teal-600 hover:text-teal-800 print:text-gray-900 print:no-underline">Request #{{ $requestItem->id }}</a>
                                         <span class="inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">{{ str_replace('_', ' ', ucfirst($requestItem->status)) }}</span>
                                     </div>
                                     <p class="mt-1 text-gray-700">{{ $requestItem->customer?->name }} | {{ $requestItem->vehicle_plate }}</p>
@@ -143,7 +143,7 @@
                             @forelse ($paidInvoices as $invoice)
                                 <div class="rounded-md border border-gray-200 p-3 text-sm">
                                     <div class="flex items-center justify-between gap-2">
-                                        <a href="{{ route('receipts.show', $invoice) }}" class="font-semibold text-indigo-600 hover:text-indigo-800 print:text-gray-900 print:no-underline">{{ $invoice->receipt_number ?? __('Receipt') }}</a>
+                                        <a href="{{ route('receipts.show', $invoice) }}" class="font-semibold text-teal-600 hover:text-teal-800 print:text-gray-900 print:no-underline">{{ $invoice->receipt_number ?? __('Receipt') }}</a>
                                         <span class="font-semibold text-gray-900">ETB {{ number_format((float) $invoice->total_amount, 2) }}</span>
                                     </div>
                                     <p class="mt-1 text-gray-700">Request #{{ $invoice->service_request_id }} | {{ $invoice->serviceRequest?->customer?->name }} | {{ $invoice->serviceRequest?->vehicle_plate }}</p>
@@ -164,7 +164,7 @@
                         @forelse ($recentFeedback as $feedbackItem)
                             <div class="rounded-md border border-gray-200 p-3 text-sm">
                                 <div class="flex items-center justify-between gap-2">
-                                    <a href="{{ route('service-requests.show', $feedbackItem->serviceRequest) }}" class="font-semibold text-indigo-600 hover:text-indigo-800 print:text-gray-900 print:no-underline">Request #{{ $feedbackItem->service_request_id }}</a>
+                                    <a href="{{ route('service-requests.show', $feedbackItem->serviceRequest) }}" class="font-semibold text-teal-600 hover:text-teal-800 print:text-gray-900 print:no-underline">Request #{{ $feedbackItem->service_request_id }}</a>
                                     <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ $feedbackItem->rating }}/5</span>
                                 </div>
                                 <p class="mt-1 text-gray-700">{{ $feedbackItem->customer?->name ?? '-' }} | {{ $feedbackItem->serviceRequest?->vehicle_plate ?? '-' }}</p>

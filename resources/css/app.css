@@ -4,18 +4,23 @@
 
 @layer base {
     :root {
-        --brand-50: #eff6ff;
-        --brand-100: #dbeafe;
-        --brand-500: #2563eb;
-        --brand-600: #1d4ed8;
-        --brand-700: #1e40af;
+        --brand-50: #ecfeff;
+        --brand-100: #cffafe;
+        --brand-500: #0d9488;
+        --brand-600: #0f766e;
+        --brand-700: #115e59;
+        --accent-500: #d97706;
+        --accent-600: #b45309;
+        --ink-950: #081018;
         --ink-900: #0f172a;
         --ink-700: #334155;
         --ink-500: #64748b;
+        --line-100: #f1f5f9;
         --line-200: #e2e8f0;
         --line-300: #cbd5e1;
         --surface-0: #ffffff;
         --surface-50: #f8fafc;
+        --surface-100: #eef2f7;
     }
 
     html {
@@ -27,23 +32,67 @@
         font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
         color: var(--ink-900);
         background:
-            radial-gradient(circle at 10% 0%, #f1f5f9 0%, transparent 40%),
-            radial-gradient(circle at 95% 5%, #e0f2fe 0%, transparent 35%),
+            radial-gradient(circle at 0% 0%, #f8fafc 0%, transparent 42%),
+            radial-gradient(circle at 100% 0%, #ecfeff 0%, transparent 36%),
+            linear-gradient(180deg, #f8fafc 0%, #f4f7fb 52%, #f1f5f9 100%),
             var(--surface-50);
     }
 
+    ::selection {
+        background: #99f6e4;
+        color: var(--ink-950);
+    }
+
     th {
-        letter-spacing: 0.04em;
+        letter-spacing: 0.055em;
+    }
+
+    [type='text'],
+    [type='email'],
+    [type='url'],
+    [type='password'],
+    [type='number'],
+    [type='date'],
+    [type='datetime-local'],
+    [type='month'],
+    [type='search'],
+    [type='tel'],
+    [type='time'],
+    [type='week'],
+    [multiple],
+    textarea,
+    select {
+        @apply border-slate-300 rounded-md shadow-sm;
+    }
+
+    [type='text']:focus,
+    [type='email']:focus,
+    [type='url']:focus,
+    [type='password']:focus,
+    [type='number']:focus,
+    [type='date']:focus,
+    [type='datetime-local']:focus,
+    [type='month']:focus,
+    [type='search']:focus,
+    [type='tel']:focus,
+    [type='time']:focus,
+    [type='week']:focus,
+    [multiple]:focus,
+    textarea:focus,
+    select:focus {
+        --tw-ring-color: rgba(13, 148, 136, 0.22);
+        --tw-ring-offset-width: 0px;
+        @apply border-teal-600;
     }
 }
 
 @layer components {
     .wc-panel {
-        @apply bg-white border border-slate-200/80 shadow-sm rounded-xl;
+        @apply bg-white border border-slate-200 shadow-sm rounded-xl;
     }
 
     .wc-link {
-        @apply text-blue-700 hover:text-blue-900 transition-colors duration-150;
+        @apply text-teal-600 hover:text-teal-700 transition-colors duration-150;
     }
 
     .wc-muted {
@@ -51,14 +100,22 @@
     }
 
     .lang-switch {
-        @apply inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-sm;
+        @apply inline-flex items-center gap-1 rounded-md border border-slate-300 bg-slate-50/80 px-2 py-1 text-sm;
     }
 
     .lang-btn {
-        @apply rounded px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100;
+        @apply rounded px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-white;
     }
 
     .lang-btn.is-active {
-        @apply bg-blue-700 text-white hover:bg-blue-700;
+        @apply bg-teal-600 text-white hover:bg-teal-700;
+    }
+
+    .shell-surface {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(248, 250, 252, 0.92));
+    }
+
+    .shell-sidebar {
+        background: linear-gradient(180deg, #1e293b 0%, #243246 54%, #2b3a50 100%);
     }
 }

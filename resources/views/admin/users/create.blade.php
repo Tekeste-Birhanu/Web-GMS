@@ -38,14 +38,14 @@
 
                         <div>
                             <x-input-label for="profile_photo" :value="__('Profile Photo')" />
-                            <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500" required />
+                            <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-teal-500 focus:ring-teal-500" required />
                             <p class="mt-1 text-xs text-gray-500">JPG, PNG, WEBP up to 5MB</p>
                             <x-input-error class="mt-2" :messages="$errors->get('profile_photo')" />
                         </div>
 
                         <div>
                             <x-input-label for="role" :value="__('Role')" />
-                            <select id="role" name="role" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                            <select id="role" name="role" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
                                 <option value="">Select role</option>
                                 @foreach ($roles as $role)
                                     <option value="{{ $role }}" @selected(old('role') === $role)>

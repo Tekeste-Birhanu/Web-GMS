@@ -8,7 +8,7 @@
 
 <div>
     <x-input-label for="category" :value="__('Category')" />
-    <select id="category" name="category" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+    <select id="category" name="category" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
         <option value="">Select category</option>
         @foreach ($categories as $category)
             <option value="{{ $category }}" @selected(old('category', $part?->category) === $category)>{{ $category }}</option>
@@ -54,6 +54,6 @@
 
 <div class="flex items-center gap-2">
     <input type="hidden" name="is_active" value="0">
-    <input id="is_active" name="is_active" type="checkbox" value="1" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" @checked(old('is_active', $part?->is_active ?? true))>
+    <input id="is_active" name="is_active" type="checkbox" value="1" class="rounded border-gray-300 text-teal-600 shadow-sm focus:ring-teal-500" @checked(old('is_active', $part?->is_active ?? true))>
     <x-input-label for="is_active" :value="__('Active Part')" />
 </div>

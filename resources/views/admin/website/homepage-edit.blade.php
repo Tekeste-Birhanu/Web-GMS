@@ -261,7 +261,7 @@
                 <p id="editor-status" class="editor-status">{{ __('No unsaved changes yet.') }}</p>
                 <div class="editor-actions">
                     <button id="discard-changes" type="button" class="inline-flex items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ __('Discard') }}</button>
-                    <button id="save-content" type="button" class="inline-flex items-center rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed" disabled>{{ __('Save & Publish') }}</button>
+                    <button id="save-content" type="button" class="inline-flex items-center rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed" disabled>{{ __('Save & Publish') }}</button>
                 </div>
             </div>
 

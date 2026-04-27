@@ -47,7 +47,7 @@
                         @forelse ($feedbackItems as $feedback)
                             <tr>
                                 <td class="px-4 py-3 text-sm text-slate-700">
-                                    <a href="{{ route('service-requests.show', $feedback->serviceRequest) }}" class="font-semibold text-indigo-600 hover:text-indigo-800">
+                                    <a href="{{ route('service-requests.show', $feedback->serviceRequest) }}" class="font-semibold text-teal-600 hover:text-teal-800">
                                         #{{ $feedback->service_request_id }}
                                     </a>
                                     <p class="text-xs text-slate-500">{{ $feedback->serviceRequest?->vehicle_plate ?? '-' }}</p>
@@ -78,7 +78,7 @@
                                         <form method="POST" action="{{ route('admin.testimonials.approve', $feedback) }}" class="inline">
                                             @csrf
                                             @method('PATCH')
-                                            <button type="submit" class="inline-flex items-center rounded-md bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800">
+                                                <button type="submit" class="inline-flex items-center rounded-md bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700">
                                                 {{ __('Approve') }}
                                             </button>
                                         </form>

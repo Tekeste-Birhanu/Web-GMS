@@ -10,13 +10,13 @@
             type="password"
             x-bind:type="showPassword ? 'text' : 'password'"
             @disabled($disabled)
-            {{ $attributes->except('type')->merge(['class' => 'border-slate-300 focus:border-blue-500 focus:ring-blue-500 rounded-md shadow-sm pr-10']) }}
+            {{ $attributes->except('type')->merge(['class' => 'rounded-md border-slate-300 text-slate-900 shadow-sm pr-10 placeholder:text-slate-400 focus:border-teal-600 focus:ring-teal-500/20']) }}
         >
 
         <button
             type="button"
             @click="showPassword = !showPassword"
-            class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-gray-700 focus:outline-none"
+            class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-700 focus:outline-none"
             x-bind:aria-label="showPassword ? 'Hide password' : 'Show password'"
             x-bind:title="showPassword ? 'Hide password' : 'Show password'"
         >
@@ -29,5 +29,5 @@
         </button>
     </div>
 @else
-    <input @disabled($disabled) {{ $attributes->merge(['class' => 'border-slate-300 focus:border-blue-500 focus:ring-blue-500 rounded-md shadow-sm']) }}>
+    <input @disabled($disabled) {{ $attributes->merge(['class' => 'rounded-md border-slate-300 text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-600 focus:ring-teal-500/20']) }}>
 @endif

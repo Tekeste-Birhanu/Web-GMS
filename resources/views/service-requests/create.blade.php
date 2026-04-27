@@ -20,9 +20,9 @@
                             <div>
                                 <div class="flex items-center justify-between">
                                     <x-input-label for="vehicle_id" :value="__('Select Vehicle')" />
-                                    <a href="{{ route('vehicles.create') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">{{ __('Add vehicle') }}</a>
+                                    <a href="{{ route('vehicles.create') }}" class="text-sm font-semibold text-teal-600 hover:text-teal-800">{{ __('Add vehicle') }}</a>
                                 </div>
-                                <select id="vehicle_id" name="vehicle_id" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                <select id="vehicle_id" name="vehicle_id" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
                                     <option value="">{{ __('Choose your vehicle') }}</option>
                                     @foreach ($vehicles as $vehicle)
                                         <option value="{{ $vehicle->id }}" @selected(old('vehicle_id') == $vehicle->id)>
@@ -51,7 +51,7 @@
 
                             <div>
                                 <x-input-label for="customer_id" :value="__('Customer (Select if existing)')" />
-                                <select id="customer_id" name="customer_id" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+                                <select id="customer_id" name="customer_id" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500">
                                     <option value="">{{ __('Customer not in list (create new below)') }}</option>
                                     @foreach ($customers as $customer)
                                         <option value="{{ $customer->id }}" @selected(old('customer_id') == $customer->id)>
@@ -99,7 +99,7 @@
 
                             <div>
                                 <x-input-label for="source" :value="__('Source')" />
-                                <select id="source" name="source" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
+                                <select id="source" name="source" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
                                     <option value="walk_in" @selected(old('source') === 'walk_in')>{{ __('Walk In') }}</option>
                                     <option value="online" @selected(old('source') === 'online')>{{ __('Online') }}</option>
                                 </select>
@@ -121,7 +121,7 @@
 
                         <div>
                             <x-input-label for="issue_description" :value="__('Issue Description')" />
-                            <textarea id="issue_description" name="issue_description" rows="5" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required placeholder="{{ __('Describe what is happening, when it started, and any warning signs.') }}">{{ old('issue_description') }}</textarea>
+                            <textarea id="issue_description" name="issue_description" rows="5" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required placeholder="{{ __('Describe what is happening, when it started, and any warning signs.') }}">{{ old('issue_description') }}</textarea>
                             <x-input-error class="mt-2" :messages="$errors->get('issue_description')" />
                         </div>
 

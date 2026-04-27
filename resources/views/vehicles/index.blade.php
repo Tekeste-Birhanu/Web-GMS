@@ -37,7 +37,7 @@
                                         <td class="px-4 py-3">{{ $vehicle->model }}</td>
                                         <td class="px-4 py-3">{{ $vehicle->year ?? '-' }}</td>
                                         <td class="px-4 py-3 text-right">
-                                            <a href="{{ route('vehicles.edit', $vehicle) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">{{ __('Edit') }}</a>
+                                            <a href="{{ route('vehicles.edit', $vehicle) }}" class="text-sm font-semibold text-teal-600 hover:text-teal-800">{{ __('Edit') }}</a>
                                             <form method="POST" action="{{ route('vehicles.destroy', $vehicle) }}" class="inline-block ms-3" onsubmit="return confirm('{{ __('Delete this vehicle?') }}');">
                                                 @csrf
                                                 @method('DELETE')

@@ -36,7 +36,7 @@
 
                         <div>
                             <x-input-label for="notes" :value="__('Notes (Optional)')" />
-                            <textarea id="notes" name="notes" rows="3" class="mt-1 block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">{{ old('notes') }}</textarea>
+                            <textarea id="notes" name="notes" rows="3" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500">{{ old('notes') }}</textarea>
                             <x-input-error class="mt-2" :messages="$errors->get('notes')" />
                         </div>
 
