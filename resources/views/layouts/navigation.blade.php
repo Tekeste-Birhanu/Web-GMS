@@ -159,7 +159,6 @@
                     <x-application-logo class="h-6 w-auto shrink-0 sm:h-8" />
                     <div class="min-w-0">
                         <span class="block truncate text-[0.98rem] font-bold tracking-tight text-slate-100 sm:text-[1.0rem]">{{ $brandName }}</span>
-                        <p class="truncate text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{{ __('Hawassa') }}</p>
                     </div>
                 </a>
                 <button type="button" @click="open = false" class="shrink-0 rounded-md border border-slate-400/40 bg-white/10 p-2 text-slate-200" aria-label="{{ __('Close menu') }}">
@@ -215,7 +214,6 @@
                 <x-application-logo class="h-8 w-auto shrink-0" />
                 <div class="min-w-0">
                     <span class="block truncate text-[1.05rem] font-bold tracking-tight text-slate-100">{{ $brandName }}</span>
-                    <p class="truncate text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{{ __('Hawassa') }}</p>
                 </div>
             </a>
         </div>
