@@ -1,11 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ $brandName }}</title>
         <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
         <!-- Fonts -->
@@ -26,7 +26,7 @@
             <div class="w-full sm:max-w-md mt-4 px-7 py-7 bg-white/95 border border-slate-200 shadow-[0_14px_36px_rgba(15,23,42,0.08)] overflow-hidden sm:rounded-xl">
                 <div class="mb-5 text-center">
                     <a href="/" class="text-xl font-bold tracking-tight text-slate-900">
-                        Rohobot Garage
+                        {{ $brandName }}
                     </a>
                     <p class="mt-1 text-xs uppercase tracking-[0.2em] text-slate-500">Garage Management System</p>
                 </div>

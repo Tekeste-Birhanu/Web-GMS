@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ServiceRequestFeedback;
-use App\Support\HomepageContent;
+use App\Support\WebsiteContent;
 use Illuminate\View\View;
 
 class HomepageController extends Controller
@@ -18,7 +18,7 @@ class HomepageController extends Controller
             ->get();
 
         return view('welcome', [
-            'content' => HomepageContent::get(),
+            'content' => WebsiteContent::get(),
             'testimonials' => $testimonials,
         ]);
     }

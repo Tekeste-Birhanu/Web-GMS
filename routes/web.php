@@ -7,11 +7,11 @@ use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\ChapaPaymentController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomepageController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\HomepageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceRequestController;
@@ -27,7 +27,6 @@ Route::post('/payments/chapa/webhook', [ChapaPaymentController::class, 'webhook'
     ->name('payments.chapa.webhook');
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
-
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -50,6 +49,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
 
     Route::get('/website/homepage', [HomepageContentController::class, 'edit'])->name('website.homepage.edit');
     Route::put('/website/homepage', [HomepageContentController::class, 'update'])->name('website.homepage.update');
+
     Route::get('/testimonials', [TestimonialModerationController::class, 'index'])->name('testimonials.index');
     Route::patch('/testimonials/{feedback}/approve', [TestimonialModerationController::class, 'approve'])->name('testimonials.approve');
     Route::patch('/testimonials/{feedback}/unapprove', [TestimonialModerationController::class, 'unapprove'])->name('testimonials.unapprove');
@@ -170,8 +170,3 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
-
-
-
-
-

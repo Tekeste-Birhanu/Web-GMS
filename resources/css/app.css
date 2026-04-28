@@ -100,7 +100,7 @@
     }
 
     .lang-switch {
-        @apply inline-flex items-center gap-1 rounded-md border border-slate-300 bg-slate-50/80 px-2 py-1 text-sm;
+        @apply inline-flex items-center gap-1 rounded-md border border-slate-300 bg-slate-50/80 px-2 py-1 text-sm leading-none;
     }
 
     .lang-btn {

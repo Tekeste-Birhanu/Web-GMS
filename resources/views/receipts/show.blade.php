@@ -33,7 +33,7 @@
                 <div class="p-4 sm:p-8 space-y-6">
                     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between border-b border-gray-200 pb-4">
                         <div>
-                            <h3 class="text-xl sm:text-2xl font-bold text-gray-900">Rohobot Garage</h3>
+                            <h3 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $brandName }}</h3>
                             <p class="text-sm text-gray-600 mt-1">{{ $invoice->chapa_paid_verified_at ? __('Gateway Payment Receipt') : __('Manual Payment Receipt') }}</p>
                         </div>
                         <div class="text-left sm:text-right text-sm text-gray-700 space-y-1">

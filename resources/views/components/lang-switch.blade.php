@@ -1,4 +1,4 @@
-<div class="lang-switch mr-4 sm:mr-6" role="group" aria-label="{{ __('Language') }}">
+<div class="lang-switch shrink-0 self-center" role="group" aria-label="{{ __('Language') }}">
     <form method="POST" action="{{ route('locale.switch') }}" class="inline">
         @csrf
         <input type="hidden" name="locale" value="en">

@@ -1,4 +1,4 @@
-﻿@php
+@php
     $user = auth()->user();
     $unreadNotificationsCount = $user?->unreadNotifications()->count() ?? 0;
 
@@ -89,7 +89,7 @@
 
     if ($user->role === 'admin') {
         $links[] = [
-            'label' => __('Homepage'),
+            'label' => __('Website'),
             'icon' => 'homepage',
             'href' => route('admin.website.homepage.edit'),
             'patterns' => ['admin.website.homepage.*'],
@@ -133,16 +133,16 @@
 
 <nav x-data="{ open: false }" class="print:hidden">
     <div class="lg:hidden border-b border-slate-200/90 shell-surface backdrop-blur supports-[backdrop-filter]:bg-white/75">
-            <div class="flex h-16 items-center justify-between px-4 sm:px-6">
-            <a href="{{ $homeRoute }}" class="flex items-center gap-2" aria-label="{{ config('app.name', 'Rohobot Garage') }}">
-                <x-application-logo class="h-6 w-auto sm:h-8" />
-                <span class="text-[0.95rem] font-bold tracking-tight text-slate-900">Rohobot Garage</span>
+        <div class="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+            <a href="{{ $homeRoute }}" class="flex min-w-0 flex-1 items-center gap-2" aria-label="{{ $brandName }}">
+                <x-application-logo class="h-6 w-auto shrink-0 sm:h-8" />
+                <span class="truncate text-[0.95rem] font-bold tracking-tight text-slate-900">{{ $brandName }}</span>
             </a>
 
-            <div class="flex items-center gap-2">
+            <div class="flex shrink-0 items-center gap-2">
                 @include('components.lang-switch')
 
-                <button @click="open = true" class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-2 text-slate-700 shadow-sm hover:bg-slate-100" aria-label="{{ __('Open menu') }}">
+                <button type="button" @click="open = true" class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-2 text-slate-700 shadow-sm hover:bg-slate-100" aria-label="{{ __('Open menu') }}">
                     <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                     </svg>
@@ -154,22 +154,22 @@
     <div class="fixed inset-0 z-40 lg:hidden" x-show="open" x-cloak>
         <div class="absolute inset-0 bg-slate-900/45" @click="open = false"></div>
         <aside class="shell-sidebar absolute left-0 top-0 h-full w-72 text-slate-100 shadow-2xl">
-            <div class="flex h-20 items-center justify-between border-b border-slate-500/50 px-4">
-                <a href="{{ $homeRoute }}" class="flex items-center gap-2">
-                    <x-application-logo class="h-6 w-auto sm:h-8" />
-                    <div>
-                        <span class="text-[0.98rem] sm:text-[1.0rem] font-bold tracking-tight text-slate-100">Rohobot Garage</span>
-                        <p class="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">Hawassa</p>
+            <div class="flex h-20 min-h-20 items-center justify-between gap-2 border-b border-slate-500/50 px-4">
+                <a href="{{ $homeRoute }}" class="flex min-w-0 flex-1 items-center gap-2">
+                    <x-application-logo class="h-6 w-auto shrink-0 sm:h-8" />
+                    <div class="min-w-0">
+                        <span class="block truncate text-[0.98rem] font-bold tracking-tight text-slate-100 sm:text-[1.0rem]">{{ $brandName }}</span>
+                        <p class="truncate text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{{ __('Hawassa') }}</p>
                     </div>
                 </a>
-                <button @click="open = false" class="rounded-md border border-slate-400/40 bg-white/10 p-2 text-slate-200" aria-label="{{ __('Close menu') }}">
+                <button type="button" @click="open = false" class="shrink-0 rounded-md border border-slate-400/40 bg-white/10 p-2 text-slate-200" aria-label="{{ __('Close menu') }}">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
 
-            <div class="h-[calc(100%-4rem)] overflow-y-auto px-3 py-4">
+            <div class="h-[calc(100%-5rem)] overflow-y-auto px-3 py-4">
                 <div class="space-y-1">
                     @foreach ($links as $link)
                         @php $active = $isActive($link['patterns']); @endphp
@@ -210,12 +210,12 @@
     </div>
 
     <aside class="shell-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-500/50 lg:flex lg:flex-col">
-        <div class="flex h-20 items-center gap-2 border-b border-slate-500/50 px-4">
-            <a href="{{ $homeRoute }}" class="flex items-center gap-2">
-                <x-application-logo class="h-8 w-auto" />
-                <div>
-                    <span class="text-[1.05rem] font-bold tracking-tight text-slate-100">Rohobot Garage</span>
-                    <p class="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">Hawassa</p>
+        <div class="flex h-20 min-h-20 items-center gap-2 border-b border-slate-500/50 px-4">
+            <a href="{{ $homeRoute }}" class="flex min-w-0 flex-1 items-center gap-2">
+                <x-application-logo class="h-8 w-auto shrink-0" />
+                <div class="min-w-0">
+                    <span class="block truncate text-[1.05rem] font-bold tracking-tight text-slate-100">{{ $brandName }}</span>
+                    <p class="truncate text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{{ __('Hawassa') }}</p>
                 </div>
             </a>
         </div>

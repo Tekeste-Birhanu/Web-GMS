@@ -1,0 +1,470 @@
+@php
+    use Illuminate\Support\Str;
+    $c = $c ?? [];
+    $editable = $editable ?? false;
+    $heroUrl = (string) old('hero.image_url', data_get($c, 'hero.image_url', ''));
+    $heroSrc = ($heroUrl !== '' && Str::startsWith($heroUrl, ['http://', 'https://'])) ? $heroUrl : asset($heroUrl !== '' ? $heroUrl : 'images/logo.png');
+    $aboutPath = (string) old('about.image', data_get($c, 'about.image', 'images/about.png'));
+    $aboutSrc = Str::startsWith($aboutPath, ['http://', 'https://']) ? $aboutPath : asset($aboutPath);
+    $serviceCards = old('services.cards', data_get($c, 'services.cards', []));
+    $contactCards = old('contact.cards', data_get($c, 'contact.cards', []));
+    $brandShort = trim((string) data_get($c, 'brand_short', ''));
+    if ($brandShort === '') {
+        $brandShort = Str::of($brandName ?? '')->trim()->before(' ')->toString();
+    }
+    if ($brandShort === '') {
+        $brandShort = $brandName ?? config('app.name', 'Rohobot');
+    }
+@endphp
+
+{{-- Public marketing chrome only (admin preview omits nav — links are not edited here) --}}
+@unless ($editable)
+    <nav class="fixed left-0 top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <div class="mx-auto flex max-w-7xl flex-col px-4 sm:px-6 lg:px-8">
+            <div class="flex h-16 items-center justify-between gap-4 lg:justify-start lg:gap-8">
+            <a href="{{ route('homepage') }}" class="flex min-w-0 shrink-0 items-center gap-2 text-lg font-black tracking-tighter text-slate-900 sm:gap-3 sm:text-xl" aria-label="{{ $brandName }}">
+                <img src="{{ asset('images/logo.png') }}" alt="{{ $brandName }}" class="h-8 w-8 shrink-0 object-contain sm:h-10 sm:w-10 md:h-12 md:w-12" />
+                <span class="hidden truncate leading-none min-[390px]:inline-block sm:hidden">{{ $brandShort }}</span>
+                <span class="hidden truncate leading-none sm:inline-block">{{ $brandName }}</span>
+            </a>
+
+            <div class="hidden min-h-0 min-w-0 flex-1 items-center justify-center gap-6 text-sm font-medium tracking-wide lg:flex lg:gap-10">
+                <a data-nav-link data-nav-target="home" class="whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-slate-900" href="{{ route('homepage') }}#home">{{ __('Home') }}</a>
+                <a data-nav-link data-nav-target="services" class="whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-slate-900" href="#services">{{ __('Services') }}</a>
+                <a data-nav-link data-nav-target="about" class="whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-slate-900" href="#about">{{ __('About Us') }}</a>
+                <a data-nav-link data-nav-target="contact" class="whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-slate-900" href="#contact">{{ __('Contact') }}</a>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-2 border-slate-200 sm:gap-3 sm:border-l sm:ps-6 lg:gap-4">
+                <div class="hidden lg:flex lg:items-center lg:gap-4">
+                    @if (Route::has('login'))
+                        <a href="{{ route('login') }}" class="me-5 text-sm font-medium text-slate-600 transition-colors duration-200 hover:text-slate-900 sm:me-6">{{ __('Login') }}</a>
+                    @endif
+                    @if (Route::has('register'))
+                        <a href="{{ route('register') }}" class="rounded-lg bg-[#006565] px-4 py-2 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#008080] active:scale-95 sm:px-5">{{ __('Get Started') }}</a>
+                    @endif
+                </div>
+                @include('components.lang-switch')
+
+                <button type="button" class="lg:hidden inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+                    aria-label="{{ __('Open menu') }}" aria-expanded="false" data-marketing-nav-toggle>
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+            </div>
+            </div>
+
+            <div class="lg:hidden fixed inset-0 z-[60] hidden" data-marketing-nav-overlay>
+                <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" data-marketing-nav-close></div>
+                <div class="absolute left-0 right-0 top-0 border-b border-slate-200 bg-white shadow-lg">
+                    <div class="mx-auto max-w-7xl px-4 sm:px-6">
+                        <div class="flex h-16 items-center justify-between">
+                            <span class="text-sm font-semibold text-slate-800">{{ $brandName }}</span>
+                            <button type="button" class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+                                aria-label="{{ __('Close menu') }}" data-marketing-nav-close>
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="pb-4">
+                            <div class="flex flex-col gap-2 text-base font-semibold text-slate-800">
+                                <a data-nav-link data-nav-target="home" class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('homepage') }}#home">{{ __('Home') }}</a>
+                                <a data-nav-link data-nav-target="services" class="rounded-lg px-3 py-2 hover:bg-slate-50" href="#services">{{ __('Services') }}</a>
+                                <a data-nav-link data-nav-target="about" class="rounded-lg px-3 py-2 hover:bg-slate-50" href="#about">{{ __('About Us') }}</a>
+                                <a data-nav-link data-nav-target="contact" class="rounded-lg px-3 py-2 hover:bg-slate-50" href="#contact">{{ __('Contact') }}</a>
+                            </div>
+
+                            <div class="mt-4 flex flex-wrap gap-3 border-t border-slate-200 pt-4">
+                                @if (Route::has('login'))
+                                    <a href="{{ route('login') }}" class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">{{ __('Login') }}</a>
+                                @endif
+                                @if (Route::has('register'))
+                                    <a href="{{ route('register') }}" class="inline-flex items-center justify-center rounded-md bg-[#006565] px-4 py-2 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#008080] active:scale-95">{{ __('Get Started') }}</a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+@endunless
+
+<main class="{{ $editable ? 'pt-0' : 'pt-16' }}">
+    <section id="home" class="relative flex min-h-[84vh] items-center overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <img alt="" class="h-full w-full object-cover" src="{{ $heroSrc }}">
+            <div class="absolute inset-0 bg-slate-900/60 backdrop-brightness-50"></div>
+        </div>
+
+        @if ($editable)
+            <div class="absolute bottom-3 left-0 right-0 z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <label class="sr-only" for="hero_image_url_input">{{ __('Hero background image URL or path') }}</label>
+                <input id="hero_image_url_input" type="text" name="hero[image_url]" value="{{ old('hero.image_url', data_get($c, 'hero.image_url')) }}" required
+                    class="w-full rounded-lg border border-white/40 bg-slate-900/80 px-3 py-2 text-xs text-white placeholder-white/50 backdrop-blur focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40"
+                    placeholder="{{ __('Hero image: full URL or path under public/') }}">
+                @error('hero.image_url') <p class="mt-1 text-xs text-amber-200">{{ $message }}</p> @enderror
+            </div>
+        @endif
+
+        <div class="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl text-white">
+                @if ($editable)
+                    <input type="text" name="hero[title]" value="{{ old('hero.title', data_get($c, 'hero.title')) }}" required
+                        class="mb-6 block w-full rounded-md border border-white/35 bg-white/10 px-2 py-2 text-4xl font-black leading-tight tracking-tight text-white placeholder-white/45 focus:border-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-400/50 md:text-5xl">
+                    @error('hero.title') <p class="mb-2 text-sm text-amber-200">{{ $message }}</p> @enderror
+                    <textarea name="hero[lead]" rows="4" required
+                        class="mb-8 block max-w-xl w-full rounded-md border border-white/35 bg-white/10 px-2 py-2 text-xl leading-8 text-slate-100 placeholder-white/45 focus:border-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-400/50">{{ old('hero.lead', data_get($c, 'hero.lead')) }}</textarea>
+                    @error('hero.lead') <p class="mb-2 text-sm text-amber-200">{{ $message }}</p> @enderror
+                    <div class="flex flex-wrap gap-4">
+                        @if (Route::has('register'))
+                            <span class="inline-flex rounded-xl bg-[#008080]/80 px-8 py-4 text-lg font-bold text-white ring-1 ring-white/20">
+                                {{ __('Get Started') }}
+                            </span>
+                        @endif
+                    </div>
+                @else
+                    <h1 class="mb-6 text-4xl font-black leading-tight tracking-tight md:text-5xl">
+                        {{ data_get($c, 'hero.title') }}
+                    </h1>
+                    <p class="mb-8 max-w-xl text-xl leading-8 text-slate-100 opacity-90">
+                        {{ data_get($c, 'hero.lead') }}
+                    </p>
+                    <div class="flex flex-wrap gap-4">
+                        @if (Route::has('register'))
+                            <a href="{{ route('register') }}" class="rounded-xl bg-[#008080] px-8 py-4 text-lg font-bold text-white transition-all hover:bg-[#006565] active:scale-95">{{ __('Get Started') }}</a>
+                        @endif
+                    </div>
+                @endif
+            </div>
+        </div>
+    </section>
+
+    <section id="services" class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+        @if ($editable)
+            <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h2 class="min-w-0 flex-1 text-3xl font-black text-slate-900 md:text-4xl">{{ __('Services') }}</h2>
+                <button type="button" id="add-service-card" class="inline-flex shrink-0 items-center rounded-md border border-dashed border-teal-500/50 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-100">
+                    {{ __('Add service card') }}
+                </button>
+            </div>
+            @error('services.cards') <p class="mb-4 text-sm text-rose-600">{{ $message }}</p> @enderror
+        @else
+            <div class="mb-12 text-center md:text-left">
+                <h2 class="text-3xl font-black text-slate-900 md:text-4xl">{{ __('Services') }}</h2>
+            </div>
+        @endif
+
+        <div id="service-cards" class="flex w-full flex-wrap justify-center gap-6">
+            @foreach ($serviceCards as $index => $card)
+                @php
+                    $card = is_array($card) ? $card : [];
+                    $cardBullets = $card['bullets'] ?? [];
+                    $cardBulletsText = is_array($cardBullets) ? implode("\n", $cardBullets) : (string) $cardBullets;
+                @endphp
+                <article class="group relative w-full shrink-0 rounded-xl border border-slate-200 bg-white p-8 transition-all hover:border-[#008080] sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] @if($editable) ring-1 ring-teal-100 @endif" @if($editable) data-service-card-row @endif>
+                    @if ($editable)
+                        <button type="button" class="remove-service-card absolute right-3 top-3 text-xs font-bold uppercase tracking-wide text-rose-600 hover:text-rose-700" data-remove-service-card>{{ __('Remove') }}</button>
+                    @endif
+                    <div class="mb-6 flex h-12 w-12 items-center justify-center rounded-lg bg-slate-50 text-[#006565] transition-all group-hover:bg-[#008080] group-hover:text-white">
+                        @include('website.partials.marketing-icon', [
+                            'slug' => $card['icon'] ?? 'build',
+                            'variant' => 'service',
+                            'editable' => $editable,
+                        ])
+                    </div>
+                    @if ($editable)
+                        <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" for="service-icon-{{ $index }}">{{ __('Icon') }}</label>
+                        @include('website.partials.material-icon-select', [
+                            'variant' => 'service',
+                            'name' => 'services[cards]['.$index.'][icon]',
+                            'selected' => old('services.cards.'.$index.'.icon', $card['icon'] ?? 'build'),
+                            'selectClass' => 'mb-4 block w-full service-card-icon-select',
+                            'id' => 'service-icon-'.$index,
+                        ])
+                        @error('services.cards.'.$index.'.icon') <p class="mb-2 text-sm text-rose-600">{{ $message }}</p> @enderror
+                    @endif
+                    @if ($editable)
+                        <label class="mb-1 block text-xs font-semibold text-slate-500">{{ __('Card title') }}</label>
+                        <input name="services[cards][{{ $index }}][title]" type="text" value="{{ old('services.cards.'.$index.'.title', $card['title'] ?? '') }}" required
+                            class="mb-4 block w-full rounded-md border border-slate-300 text-xl font-semibold text-slate-900 shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                        @error('services.cards.'.$index.'.title') <p class="mb-2 text-sm text-rose-600">{{ $message }}</p> @enderror
+                        <label class="mb-1 block text-xs font-semibold text-slate-500">{{ __('Bullets (one per line)') }}</label>
+                        <textarea name="services[cards][{{ $index }}][bullets]" rows="6" placeholder="{{ __('One bullet per line') }}"
+                            class="block w-full rounded-md border border-slate-300 font-mono text-sm text-slate-700 shadow-sm focus:border-teal-500 focus:ring-teal-500">{{ $cardBulletsText }}</textarea>
+                        @error('services.cards.'.$index.'.bullets') <p class="mt-1 text-sm text-rose-600">{{ $message }}</p> @enderror
+                    @else
+                        <h3 class="mb-4 text-xl font-semibold text-slate-900">{{ $card['title'] ?? '' }}</h3>
+                        @if (! empty($card['bullets']) && is_array($card['bullets']))
+                            <ul class="mt-2 space-y-2 text-sm text-slate-600">
+                                @foreach ($card['bullets'] as $line)
+                                    <li>{{ $line }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    @endif
+                </article>
+            @endforeach
+        </div>
+    </section>
+
+    <section id="about" class="overflow-hidden bg-slate-900 py-20 text-white sm:py-24 lg:py-24">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col items-center gap-12 lg:flex-row lg:gap-16">
+                <div class="relative w-full lg:w-1/2">
+                    <div class="absolute -left-12 -top-12 hidden h-64 w-64 rounded-full bg-[#006565]/20 blur-3xl md:block"></div>
+                    @if ($editable)
+                        <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-400">{{ __('About image path or URL') }}</label>
+                        <input type="text" name="about[image]" value="{{ old('about.image', data_get($c, 'about.image')) }}" required
+                            class="mb-3 w-full rounded-md border border-slate-600 bg-slate-800 px-2 py-2 text-sm text-white focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
+                        @error('about.image') <p class="mb-2 text-sm text-amber-200">{{ $message }}</p> @enderror
+                    @endif
+                    <img alt="Garage photo" class="relative z-10 h-[360px] w-full rounded-2xl object-cover shadow-2xl md:h-[440px]" src="{{ $aboutSrc }}" loading="lazy">
+                </div>
+
+                <div class="w-full lg:w-1/2">
+                    <div>
+                        @if ($editable)
+                            <p class="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#93f2f2]">{{ __('About Us') }}</p>
+                            <input type="text" name="about[heading]" value="{{ old('about.heading', data_get($c, 'about.heading')) }}" required
+                                class="mb-6 block w-full rounded-md border border-slate-600 bg-slate-800/80 px-2 py-2 text-4xl font-black text-white focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
+                            <textarea name="about[body]" rows="5" required
+                                class="max-w-2xl w-full rounded-md border border-slate-600 bg-slate-800/80 px-2 py-2 text-base leading-8 text-slate-300 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40 md:text-lg">{{ old('about.body', data_get($c, 'about.body')) }}</textarea>
+                            @error('about.heading') <p class="mt-2 text-sm text-amber-200">{{ $message }}</p> @enderror
+                            @error('about.body') <p class="mt-2 text-sm text-amber-200">{{ $message }}</p> @enderror
+                        @else
+                            <p class="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#93f2f2]">{{ __('About Us') }}</p>
+                            <h2 class="mb-6 text-4xl font-black">{{ data_get($c, 'about.heading') }}</h2>
+                            <p class="max-w-2xl text-base leading-8 text-slate-400 md:text-lg">
+                                {{ data_get($c, 'about.body') }}
+                            </p>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact" class="bg-slate-50 py-20 sm:py-24">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="mx-auto max-w-3xl text-center">
+                @if ($editable)
+                    <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{{ __('Contact') }}</p>
+                    <input type="text" name="contact[heading]" value="{{ old('contact.heading', data_get($c, 'contact.heading')) }}" required
+                        class="mb-3 w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-3xl font-black text-slate-900 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-4xl">
+                    <textarea name="contact[intro]" rows="3" required
+                        class="mt-4 w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-base leading-7 text-slate-600 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-lg">{{ old('contact.intro', data_get($c, 'contact.intro')) }}</textarea>
+                    @error('contact.heading') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
+                    @error('contact.intro') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
+                @else
+                    <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{{ __('Contact') }}</p>
+                    <h2 class="text-3xl font-black text-slate-900 sm:text-4xl">{{ data_get($c, 'contact.heading') }}</h2>
+                    <p class="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
+                        {{ data_get($c, 'contact.intro') }}
+                    </p>
+                @endif
+            </div>
+
+            @if ($editable)
+                <div class="mx-auto mt-10 flex max-w-7xl flex-col items-stretch justify-end gap-3 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+                    <p class="flex-1 text-xs text-slate-500">{{ __('Add or remove contact cards. Optional link: mailto:, tel:, or https://') }}</p>
+                    <button type="button" id="add-contact-card" class="inline-flex shrink-0 items-center rounded-md border border-dashed border-teal-500/50 bg-white px-3 py-2 text-sm font-semibold text-teal-900 shadow-sm hover:bg-teal-50">
+                        {{ __('Add contact card') }}
+                    </button>
+                </div>
+                @error('contact.cards') <p class="mx-auto mt-2 max-w-7xl px-4 text-sm text-rose-600 sm:px-6 lg:px-8">{{ $message }}</p> @enderror
+            @endif
+
+            <div id="contact-cards" class="mx-auto flex max-w-7xl flex-wrap justify-center gap-6 px-4 sm:px-6 lg:px-8 @if($editable) mt-6 @else mt-12 @endif">
+                @foreach ($contactCards as $index => $card)
+                    @php
+                        $card = is_array($card) ? $card : [];
+                        $hrefVal = old('contact.cards.'.$index.'.href', $card['href'] ?? '');
+                    @endphp
+                    <div class="relative w-full shrink-0 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] @if($editable) ring-1 ring-teal-100 @endif" @if($editable) data-contact-card-row @endif>
+                        @if ($editable)
+                            <button type="button" class="absolute right-3 top-3 text-xs font-bold uppercase tracking-wide text-rose-600 hover:text-rose-700" data-remove-contact-card>{{ __('Remove') }}</button>
+                        @endif
+                        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-teal-50 text-[#008080]">
+                            @include('website.partials.marketing-icon', [
+                                'slug' => $card['icon'] ?? 'mail',
+                                'variant' => 'contact',
+                                'editable' => $editable,
+                            ])
+                        </div>
+                        @if ($editable)
+                        <label class="mb-1 block text-xs font-semibold text-slate-500" for="contact-icon-{{ $index }}">{{ __('Icon') }}</label>
+                        @include('website.partials.material-icon-select', [
+                            'variant' => 'contact',
+                            'name' => 'contact[cards]['.$index.'][icon]',
+                            'selected' => old('contact.cards.'.$index.'.icon', $card['icon'] ?? 'mail'),
+                            'selectClass' => 'contact-card-icon-select mb-3 w-full text-center',
+                            'id' => 'contact-icon-'.$index,
+                        ])
+                            @error('contact.cards.'.$index.'.icon') <p class="mb-2 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            <label class="mb-1 block text-xs font-semibold text-slate-500">{{ __('Card title') }}</label>
+                            <input type="text" name="contact[cards][{{ $index }}][title]" value="{{ old('contact.cards.'.$index.'.title', $card['title'] ?? '') }}" required
+                                class="mb-3 w-full rounded-md border border-slate-300 text-center text-xl font-semibold text-slate-900 focus:border-teal-500 focus:ring-teal-500">
+                            @error('contact.cards.'.$index.'.title') <p class="mb-2 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            <label class="mb-1 block text-xs font-semibold text-slate-500">{{ __('Text') }}</label>
+                            <textarea name="contact[cards][{{ $index }}][body]" rows="3" required
+                                class="mb-3 w-full rounded-md border border-slate-300 text-center text-sm text-slate-600 focus:border-teal-500 focus:ring-teal-500">{{ old('contact.cards.'.$index.'.body', $card['body'] ?? '') }}</textarea>
+                            @error('contact.cards.'.$index.'.body') <p class="mb-2 text-xs text-rose-600">{{ $message }}</p> @enderror
+                            <label class="mb-1 block text-xs font-semibold text-slate-500">{{ __('Link (optional)') }}</label>
+                            <input type="text" name="contact[cards][{{ $index }}][href]" value="{{ $hrefVal }}" placeholder="mailto:… tel:… https://…"
+                                class="w-full rounded-md border border-slate-200 text-center text-xs text-slate-600 focus:border-teal-500 focus:ring-teal-500">
+                            @error('contact.cards.'.$index.'.href') <p class="mt-2 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        @else
+                            <h3 class="mb-2 text-xl font-semibold text-slate-900">{{ $card['title'] ?? '' }}</h3>
+                            @php $h = trim((string) ($card['href'] ?? '')); @endphp
+                            @if ($h !== '')
+                                <a class="text-sm font-medium text-teal-700 hover:text-teal-800" href="{{ $h }}">{!! nl2br(e($card['body'] ?? '')) !!}</a>
+                            @else
+                                <p class="whitespace-pre-line text-sm text-slate-600">{{ $card['body'] ?? '' }}</p>
+                            @endif
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    <section class="relative overflow-hidden bg-white py-20 sm:py-24">
+        <div class="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+            @if ($editable)
+                <input type="text" name="cta[title]" value="{{ old('cta.title', data_get($c, 'cta.title')) }}" required
+                    class="mb-8 w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-4xl font-black leading-tight text-slate-900 shadow-sm focus:border-teal-500 focus:ring-teal-500 md:text-5xl">
+                <textarea name="cta[body]" rows="3" required
+                    class="mb-12 w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-lg text-slate-600 shadow-sm focus:border-teal-500 focus:ring-teal-500 md:text-xl">{{ old('cta.body', data_get($c, 'cta.body')) }}</textarea>
+                <div class="flex flex-col justify-center gap-6 sm:flex-row">
+                    @if (Route::has('login'))
+                        <span class="inline-flex rounded-xl bg-[#006565]/90 px-10 py-4 text-lg font-bold text-white ring-1 ring-slate-200">
+                            {{ __('Get Started') }}
+                        </span>
+                    @endif
+                </div>
+                @error('cta.title') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
+                @error('cta.body') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
+            @else
+                <h2 class="mb-8 text-4xl font-black leading-tight text-slate-900 md:text-5xl">
+                    {{ data_get($c, 'cta.title') }}
+                </h2>
+                <p class="mb-12 text-lg text-slate-600 md:text-xl">
+                    {{ data_get($c, 'cta.body') }}
+                </p>
+                <div class="flex flex-col justify-center gap-6 sm:flex-row">
+                    @if (Route::has('login'))
+                        <a href="{{ route('login') }}" class="rounded-xl bg-[#006565] px-10 py-4 text-lg font-bold text-white transition-all hover:-translate-y-1 hover:shadow-xl">{{ __('Get Started') }}</a>
+                    @endif
+                </div>
+            @endif
+        </div>
+        <div class="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-transparent via-[#006565] to-transparent opacity-20"></div>
+    </section>
+</main>
+
+<footer class="border-t border-slate-800 bg-slate-900 py-20 sm:py-24 lg:py-28">
+    <div class="mx-auto flex max-w-7xl flex-col items-center gap-12 px-4 text-center sm:gap-14 sm:px-6 lg:px-8">
+        <div class="mx-auto flex w-full max-w-xl flex-col items-center space-y-3 text-center">
+            @if ($editable)
+                <label class="sr-only" for="footer_brand">{{ __('Footer brand') }}</label>
+                <input id="footer_brand" type="text" name="footer[brand]" value="{{ old('footer.brand', data_get($c, 'footer.brand')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2.5 text-center text-lg font-bold text-white focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
+                @error('footer.brand') <p class="w-full text-center text-sm text-amber-200">{{ $message }}</p> @enderror
+                <label class="sr-only" for="footer_location">{{ __('Location') }}</label>
+                <input id="footer_location" type="text" name="footer[location]" value="{{ old('footer.location', data_get($c, 'footer.location')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-center text-sm text-slate-200 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
+                @error('footer.location') <p class="w-full text-center text-sm text-amber-200">{{ $message }}</p> @enderror
+                <label class="sr-only" for="footer_copyright_year">{{ __('Copyright year') }}</label>
+                <input id="footer_copyright_year" type="text" name="footer[copyright_year]" value="{{ old('footer.copyright_year', data_get($c, 'footer.copyright_year')) }}" required class="w-full max-w-xs rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-center text-sm text-slate-300 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40" placeholder="2026">
+                @error('footer.copyright_year') <p class="w-full text-center text-sm text-amber-200">{{ $message }}</p> @enderror
+                <label class="sr-only" for="footer_rights">{{ __('Rights line') }}</label>
+                <input id="footer_rights" type="text" name="footer[rights]" value="{{ old('footer.rights', data_get($c, 'footer.rights')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-center text-sm text-slate-400 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
+                @error('footer.rights') <p class="w-full text-center text-sm text-amber-200">{{ $message }}</p> @enderror
+                <div class="flex justify-center gap-3 py-1 text-slate-600" aria-hidden="true">
+                    <span>·</span><span>·</span><span>·</span>
+                </div>
+                <label class="sr-only" for="footer_developed_by">{{ __('Developed by') }}</label>
+                <input id="footer_developed_by" type="text" name="footer[developed_by]" value="{{ old('footer.developed_by', data_get($c, 'footer.developed_by')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-center text-sm text-slate-400 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
+                @error('footer.developed_by') <p class="w-full text-center text-sm text-amber-200">{{ $message }}</p> @enderror
+            @else
+                <span class="text-xl font-bold text-white sm:text-2xl">{{ data_get($c, 'footer.brand') }}</span>
+                <span class="text-base text-slate-300 sm:text-lg">{{ data_get($c, 'footer.location') }}</span>
+                <span class="text-sm text-slate-400 sm:text-base">© {{ data_get($c, 'footer.copyright_year') }}</span>
+                <span class="text-sm text-slate-400 sm:text-base">{{ data_get($c, 'footer.rights') }}</span>
+                <div class="flex justify-center gap-3 py-1 text-slate-600" aria-hidden="true">
+                    <span>·</span><span>·</span><span>·</span>
+                </div>
+                <span class="text-sm text-slate-400 sm:text-base">{{ data_get($c, 'footer.developed_by') }}</span>
+            @endif
+        </div>
+        <div class="flex flex-wrap justify-center gap-x-10 gap-y-4 text-xs uppercase tracking-widest sm:gap-x-12">
+            <a class="text-slate-400 transition-colors hover:text-teal-400 hover:underline" href="#">{{ __('Terms') }}</a>
+            <a class="text-slate-400 transition-colors hover:text-teal-400 hover:underline" href="#">{{ __('Privacy') }}</a>
+            <a class="text-slate-400 transition-colors hover:text-teal-400 hover:underline" href="#">{{ __('Support') }}</a>
+        </div>
+    </div>
+</footer>
+
+<script>
+    (() => {
+        const navLinks = Array.from(document.querySelectorAll('[data-nav-link]'));
+        const sectionIds = ['home', 'services', 'about', 'contact'];
+        const sections = sectionIds
+            .map((id) => document.getElementById(id))
+            .filter(Boolean);
+
+        const overlay = document.querySelector('[data-marketing-nav-overlay]');
+        const toggleBtn = document.querySelector('[data-marketing-nav-toggle]');
+        const closeEls = Array.from(document.querySelectorAll('[data-marketing-nav-close]'));
+        const setOverlayOpen = (open) => {
+            if (!overlay) return;
+            overlay.classList.toggle('hidden', !open);
+            overlay.classList.toggle('block', open);
+            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            document.documentElement.classList.toggle('overflow-hidden', open);
+        };
+
+        toggleBtn?.addEventListener('click', () => setOverlayOpen(true));
+        closeEls.forEach((el) => el.addEventListener('click', () => setOverlayOpen(false)));
+        overlay?.querySelectorAll('a[href^=\"#\"], a[href*=\"#home\"]').forEach((a) => {
+            a.addEventListener('click', () => setOverlayOpen(false));
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') setOverlayOpen(false);
+        });
+
+        const setActiveLink = (targetId) => {
+            navLinks.forEach((link) => {
+                const isActive = link.dataset.navTarget === targetId;
+                link.classList.toggle('border-b-2', isActive);
+                link.classList.toggle('border-teal-600', isActive);
+                link.classList.toggle('pb-1', isActive);
+                link.classList.toggle('text-teal-600', isActive);
+                link.classList.toggle('text-slate-600', !isActive);
+            });
+        };
+
+        const getActiveSection = () => {
+            const offset = window.scrollY + 112;
+            let activeId = 'home';
+
+            sections.forEach((section) => {
+                if (offset >= section.offsetTop) {
+                    activeId = section.id;
+                }
+            });
+
+            return activeId;
+        };
+
+        const syncActiveNav = () => {
+            setActiveLink(getActiveSection());
+        };
+
+        window.addEventListener('scroll', syncActiveNav, { passive: true });
+        window.addEventListener('hashchange', syncActiveNav);
+        window.addEventListener('load', syncActiveNav);
+        syncActiveNav();
+    })();
+</script>
