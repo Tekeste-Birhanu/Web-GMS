@@ -3,12 +3,13 @@
         <div class="flex items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Reports') }}</h2>
             <div class="flex items-center gap-2 print:hidden">
-                <a href="{{ route('reports.export', ['period' => $period, 'date' => $anchorDate]) }}" class="inline-flex items-center rounded-md border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-100">{{ __('Export CSV') }}</a>
+                <a href="{{ route('reports.export', ['start_date' => $startDate, 'end_date' => $endDate]) }}" class="inline-flex items-center rounded-md border border-teal-600 px-4 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50">{{ __('Export CSV') }}</a>
                 <button onclick="window.print()" class="inline-flex items-center rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">{{ __('Print') }}</button>
             </div>
         </div>
     </x-slot>
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         @media print {
             .report-card,
@@ -28,158 +29,691 @@
             .payment-amount {
                 display: inline !important;
             }
+
+            .chart-container {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+            margin: 1.5rem 0;
+        }
+
+        .kpi-card {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.15);
+        }
+
+        .kpi-positive {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .kpi-negative {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .summary-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .summary-card:hover {
+            border-color: #d1d5db;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transform: translateY(-1px);
+        }
+
+        .summary-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #10b981, #14b8a6, #0d9488);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .summary-card:hover::before {
+            opacity: 1;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+            border: 1px solid #f3f4f6;
+        }
+
+        .chart-card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #6b7280;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .preset-button {
+            transition: all 0.2s ease;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .preset-button:hover {
+            background-color: #f0fdf4;
+            border-color: #10b981;
+            color: #059669;
+            transform: translateY(-1px);
+        }
+
+        .preset-button:active {
+            transform: translateY(0);
+        }
+
+        .filter-section {
+            background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+            border: 1px solid #d1fae5;
+            border-radius: 16px;
+            box-shadow: 0 1px 3px 0 rgba(16, 185, 129, 0.1);
+        }
+
+        .date-input {
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            transition: all 0.2s ease;
+        }
+
+        .date-input:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        .progress-bar {
+            height: 8px;
+            border-radius: 4px;
+            background: #f3f4f6;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s ease;
+        }
+
+        .progress-fill.teal {
+            background: linear-gradient(90deg, #10b981, #059669);
+        }
+
+        .progress-fill.blue {
+            background: linear-gradient(90deg, #0ea5e9, #0284c7);
+        }
+
+        .progress-fill.amber {
+            background: linear-gradient(90deg, #f59e0b, #d97706);
+        }
+
+        .progress-fill.purple {
+            background: linear-gradient(90deg, #8b5cf6, #7c3aed);
+        }
+
+        .section-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 1rem;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
     </style>
 
-    <div class="py-8">
+    <div class="py-3">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
             <div class="hidden report-print-title">
                 <h1 class="text-2xl font-bold text-gray-900">{{ __('Reports') }}</h1>
-                <p class="text-sm text-gray-600 mt-1">{{ __(':period report from :start to :end', ['period' => ucfirst($period), 'start' => $rangeStart->format('Y-m-d H:i'), 'end' => $rangeEnd->format('Y-m-d H:i')]) }}</p>
+                <p class="text-sm text-gray-600 mt-1">{{ __('Report from :start to :end', ['start' => $rangeStart->format('Y-m-d H:i'), 'end' => $rangeEnd->format('Y-m-d H:i')]) }}</p>
             </div>
 
-            <div class="bg-white shadow-sm sm:rounded-lg p-6 print:hidden">
-                <form method="GET" action="{{ route('reports.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <div class="filter-section p-6 print:hidden">
+                <form method="GET" action="{{ route('reports.index') }}" id="reportFilter" class="space-y-6">
+                    <!-- Quick Presets -->
                     <div>
-                        <x-input-label for="period" :value="__('Period')" />
-                        <select id="period" name="period" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500">
-                            <option value="daily" @selected($period === 'daily')>{{ __('Daily') }}</option>
-                            <option value="weekly" @selected($period === 'weekly')>{{ __('Weekly') }}</option>
-                            <option value="monthly" @selected($period === 'monthly')>{{ __('Monthly') }}</option>
-                            <option value="yearly" @selected($period === 'yearly')>{{ __('Yearly') }}</option>
-                        </select>
+                        <p class="text-sm font-medium text-gray-700 mb-3">{{ __('Quick Date Ranges') }}</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="setDateRange('today')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                                {{ __('Today') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('yesterday')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                                {{ __('Yesterday') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('thisWeek')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                                {{ __('This Week') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('lastWeek')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                                {{ __('Last Week') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('thisMonth')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                                {{ __('This Month') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('lastMonth')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                                {{ __('Last Month') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('last30Days')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                                {{ __('Last 30 Days') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('last90Days')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                                {{ __('Last 90 Days') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('thisYear')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700 font-semibold">
+                                {{ __('This Year') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('lastYear')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700 font-semibold">
+                                {{ __('Last Year') }}
+                            </button>
+                        </div>
                     </div>
-                    <div>
-                        <x-input-label for="date" :value="__('Anchor Date')" />
-                        <x-text-input id="date" name="date" type="date" class="mt-1 block w-full" :value="$anchorDate" />
-                    </div>
-                    <div class="md:col-span-2 flex gap-2">
-                        <x-primary-button>{{ __('Apply') }}</x-primary-button>
-                        <a href="{{ route('reports.index') }}" class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">{{ __('Reset') }}</a>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                        <div>
+                            <x-input-label for="start_date" :value="__('Start Date')" class="text-sm font-medium text-gray-700" />
+                            <x-text-input id="start_date" name="start_date" type="date" class="mt-1 block w-full date-input" :value="$startDate" />
+                        </div>
+                        <div>
+                            <x-input-label for="end_date" :value="__('End Date')" class="text-sm font-medium text-gray-700" />
+                            <x-text-input id="end_date" name="end_date" type="date" class="mt-1 block w-full date-input" :value="$endDate" />
+                        </div>
+                        <div class="flex gap-3">
+                            <x-primary-button type="submit" class="px-6 py-2.5">{{ __('Apply') }}</x-primary-button>
+                            <a href="{{ route('reports.index') }}" class="inline-flex items-center rounded-lg border border-gray-300 px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">{{ __('Reset') }}</a>
+                        </div>
                     </div>
                 </form>
             </div>
 
-            <div class="text-sm text-gray-600">
-                {{ __('Showing') }} <span class="font-semibold">{{ ucfirst($period) }}</span> {{ __('report from') }}
-                <span class="font-semibold">{{ $rangeStart->format('Y-m-d H:i') }}</span>
-                {{ __('to') }}
-                <span class="font-semibold">{{ $rangeEnd->format('Y-m-d H:i') }}</span>
+            <div class="text-sm text-gray-600 mb-4">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                        {{ __('Showing report from') }}
+                        <span class="font-semibold">{{ $rangeStart->format('Y-m-d H:i') }}</span>
+                        {{ __('to') }}
+                        <span class="font-semibold">{{ $rangeEnd->format('Y-m-d H:i') }}</span>
+                    </div>
+                    <div class="text-xs text-gray-500">
+                        {{ __('Duration') }}: <span class="font-semibold">{{ $rangeStart->diffForHumans($rangeEnd, true) }}</span>
+                    </div>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
-                    <p class="text-xs uppercase text-gray-500">{{ __('Requests Created') }}</p>
-                    <p class="mt-1 text-2xl font-bold text-gray-900">{{ number_format($requestsCreated) }}</p>
+            <!-- KPI Comparison Section -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 fade-in">
+                <div class="kpi-card rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1">
+                            <p class="metric-label text-white/80">{{ __('New Requests') }}</p>
+                            <p class="metric-value text-white mt-2">{{ number_format($monthlyComparisonData['requests']['current']) }}</p>
+                            <p class="text-sm mt-2 {{ $monthlyComparisonData['requests']['change'] >= 0 ? 'text-green-200' : 'text-red-200' }}">
+                                <span class="inline-flex items-center">
+                                    {{ $monthlyComparisonData['requests']['change'] >= 0 ? '↑' : '↓' }}
+                                    {{ abs($monthlyComparisonData['requests']['change']) }}% {{ __('vs last month') }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="text-4xl opacity-30 ml-4">📈</div>
+                    </div>
                 </div>
 
-                <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
-                    <p class="text-xs uppercase text-gray-500">{{ __('Closed Jobs') }}</p>
-                    <p class="mt-1 text-2xl font-bold text-teal-700">{{ number_format($closedJobs) }}</p>
-                </div>
-                <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
-                    <p class="text-xs uppercase text-gray-500">{{ __('Invoices Issued') }}</p>
-                    <p class="mt-1 text-2xl font-bold text-gray-900">{{ number_format($invoicesIssued) }}</p>
-                </div>
-                <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card" x-data="{ showAmount: false }">
-                    <p class="text-xs uppercase text-gray-500">{{ __('Payments Received') }}</p>
-                    <div class="mt-1 flex items-center gap-2">
-                        <p class="text-2xl font-bold text-gray-900 payment-amount" x-show="showAmount">ETB {{ number_format($paymentsReceivedAmount, 2) }}</p>
-                        <p class="text-2xl font-bold text-gray-400 payment-mask" x-show="!showAmount">ETB ******</p>
-                        <button
-                            type="button"
-                            class="inline-flex h-8 w-8 items-center justify-center rounded-md text-teal-600 hover:bg-teal-50 hover:text-teal-800 payment-toggle"
-                            @click="showAmount = !showAmount"
-                            :title="showAmount ? '{{ __('Hide amount') }}' : '{{ __('Show amount') }}'"
-                            :aria-label="showAmount ? '{{ __('Hide amount') }}' : '{{ __('Show amount') }}'"
-                        >
-                            <svg x-show="!showAmount" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                <circle cx="12" cy="12" r="3"></circle>
-                            </svg>
-                            <svg x-show="showAmount" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
-                                <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.86"></path>
-                                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
-                                <line x1="1" y1="1" x2="23" y2="23"></line>
-                            </svg>
-                        </button>
+                <div class="kpi-card rounded-xl shadow-lg p-6" x-data="{ showRevenueAmount: false }">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1">
+                            <p class="metric-label text-white/80">{{ __('Revenue') }}</p>
+                            <div class="flex items-center gap-2 mt-2 min-h-[2.5rem]">
+                                <p class="metric-value text-white flex-shrink-0" x-show="showRevenueAmount">ETB {{ number_format($monthlyComparisonData['revenue']['current'], 0) }}</p>
+                                <p class="metric-value text-white/60 flex-shrink-0" x-show="!showRevenueAmount">ETB ******</p>
+                                <button
+                                    type="button"
+                                    class="inline-flex h-6 w-6 items-center justify-center rounded text-white/80 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
+                                    @click="showRevenueAmount = !showRevenueAmount"
+                                    :title="showRevenueAmount ? '{{ __('Hide amount') }}' : '{{ __('Show amount') }}'"
+                                >
+                                    <svg x-show="!showRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                    <svg x-show="showRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
+                                        <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.86"></path>
+                                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                            <p class="text-sm mt-2 {{ $monthlyComparisonData['revenue']['change'] >= 0 ? 'text-green-200' : 'text-red-200' }}">
+                                <span class="inline-flex items-center">
+                                    {{ $monthlyComparisonData['revenue']['change'] >= 0 ? '↑' : '↓' }}
+                                    {{ abs($monthlyComparisonData['revenue']['change']) }}% {{ __('vs last month') }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="text-4xl opacity-30 ml-4">💰</div>
                     </div>
-                    <p class="text-xs text-gray-500 mt-1">{{ __(':count paid invoices', ['count' => number_format($paymentsReceivedCount)]) }}</p>
                 </div>
-                <div class="bg-white shadow-sm sm:rounded-lg p-4 report-card">
-                    <p class="text-xs uppercase text-gray-500">{{ __('Customer Feedback') }}</p>
-                    <p class="mt-1 text-2xl font-bold text-amber-700">{{ number_format($feedbackCount) }}</p>
-                    <p class="text-xs text-gray-500 mt-1">{{ __('Avg rating') }}: {{ $feedbackCount > 0 ? number_format($averageRating, 1) : '0.0' }}/5</p>
+
+                <div class="kpi-card rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1">
+                            <p class="metric-label text-white/80">{{ __('Jobs Closed') }}</p>
+                            <p class="metric-value text-white mt-2">{{ number_format($monthlyComparisonData['closed']['current']) }}</p>
+                            <p class="text-sm mt-2 {{ $monthlyComparisonData['closed']['change'] >= 0 ? 'text-green-200' : 'text-red-200' }}">
+                                <span class="inline-flex items-center">
+                                    {{ $monthlyComparisonData['closed']['change'] >= 0 ? '↑' : '↓' }}
+                                    {{ abs($monthlyComparisonData['closed']['change']) }}% {{ __('vs last month') }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="text-4xl opacity-30 ml-4">✅</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1">
+                            <p class="metric-label text-white/80">{{ __('New Users') }}</p>
+                            <p class="metric-value text-white mt-2">{{ number_format($monthlyComparisonData['users']['current']) }}</p>
+                            <p class="text-sm mt-2 {{ $monthlyComparisonData['users']['change'] >= 0 ? 'text-green-200' : 'text-red-200' }}">
+                                <span class="inline-flex items-center">
+                                    {{ $monthlyComparisonData['users']['change'] >= 0 ? '↑' : '↓' }}
+                                    {{ abs($monthlyComparisonData['users']['change']) }}% {{ __('vs last month') }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="text-4xl opacity-30 ml-4">👥</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8 fade-in">
+                <div class="summary-card">
+                    <p class="metric-label">{{ __('Requests Created') }}</p>
+                    <p class="metric-value text-gray-900">{{ number_format($requestsCreated) }}</p>
+                </div>
+
+                <div class="summary-card">
+                    <p class="metric-label">{{ __('Closed Jobs') }}</p>
+                    <p class="metric-value text-teal-600">{{ number_format($closedJobs) }}</p>
+                </div>
+
+                <div class="summary-card">
+                    <p class="metric-label">{{ __('Invoices Issued') }}</p>
+                    <p class="metric-value text-gray-900">{{ number_format($invoicesIssued) }}</p>
+                </div>
+
+                
+                <div class="summary-card">
+                    <p class="metric-label">{{ __('Customer Feedback') }}</p>
+                    <p class="metric-value text-amber-600">{{ number_format($feedbackCount) }}</p>
+                    <p class="text-xs text-gray-500 mt-2">{{ __('Avg rating') }}: {{ $feedbackCount > 0 ? number_format($averageRating, 1) : '0.0' }}/5</p>
+                </div>
+
+                <div class="summary-card">
+                    <p class="metric-label">{{ __('New Users') }}</p>
+                    <p class="metric-value text-teal-600">{{ number_format($newUsers) }}</p>
+                    <p class="text-xs text-gray-500 mt-2">{{ __('User growth') }}</p>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <!-- Revenue Trend Chart -->
+                <div class="chart-card p-6 fade-in">
+                    <h3 class="section-title">{{ __('Revenue Trend') }}</h3>
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Service Request Status Distribution -->
+                <div class="chart-card p-6 fade-in">
+                    <h3 class="section-title">{{ __('Service Request Status') }}</h3>
+                    <div class="chart-container">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Customer Ratings Distribution -->
+                <div class="chart-card p-6 fade-in">
+                    <h3 class="section-title">{{ __('Customer Ratings Distribution') }}</h3>
+                    <div class="chart-container">
+                        <canvas id="ratingsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- User Registration Trend -->
+                <div class="chart-card p-6 fade-in">
+                    <h3 class="section-title">{{ __('User Registration Trend') }}</h3>
+                    <div class="chart-container">
+                        <canvas id="userRegistrationChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Performance Metrics -->
+                <div class="chart-card p-6 fade-in">
+                    <h3 class="section-title">{{ __('Performance Metrics') }}</h3>
+                    <div class="space-y-6">
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium text-gray-700">{{ __('Closure Rate') }}</span>
+                                <span class="font-bold text-gray-900">
+                                    {{ $requestsCreated > 0 ? round(($closedJobs / $requestsCreated) * 100, 1) : 0 }}%
+                                </span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill teal" style="width: {{ $requestsCreated > 0 ? min(($closedJobs / $requestsCreated) * 100, 100) : 0 }}%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium text-gray-700">{{ __('Payment Collection Rate') }}</span>
+                                <span class="font-bold text-gray-900">
+                                    {{ $invoicesIssued > 0 ? round(($paymentsReceivedCount / $invoicesIssued) * 100, 1) : 0 }}%
+                                </span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill blue" style="width: {{ $invoicesIssued > 0 ? min(($paymentsReceivedCount / $invoicesIssued) * 100, 100) : 0 }}%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium text-gray-700">{{ __('Customer Satisfaction') }}</span>
+                                <span class="font-bold text-gray-900">
+                                    {{ $feedbackCount > 0 ? round(($averageRating / 5) * 100, 1) : 0 }}%
+                                </span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill amber" style="width: {{ $feedbackCount > 0 ? min(($averageRating / 5) * 100, 100) : 0 }}%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium text-gray-700">{{ __('User Growth Rate') }}</span>
+                                <span class="font-bold text-gray-900">
+                                    {{ $newUsers > 0 ? round(($newUsers / max($requestsCreated, 1)) * 100, 1) : 0 }}%
+                                </span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill purple" style="width: {{ $newUsers > 0 ? min(($newUsers / max($requestsCreated, 1)) * 100, 100) : 0 }}%"></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg report-block">
-                    <div class="p-6">
-                        <h3 class="font-semibold text-gray-800">{{ __('Closed Jobs') }}</h3>
-                        <div class="mt-4 space-y-3">
-                            @forelse ($closedRequests as $requestItem)
-                                <div class="rounded-md border border-gray-200 p-3 text-sm">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <a href="{{ route('service-requests.show', $requestItem) }}" class="font-semibold text-teal-600 hover:text-teal-800 print:text-gray-900 print:no-underline">Request #{{ $requestItem->id }}</a>
-                                        <span class="inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">{{ str_replace('_', ' ', ucfirst($requestItem->status)) }}</span>
-                                    </div>
-                                    <p class="mt-1 text-gray-700">{{ $requestItem->customer?->name }} | {{ $requestItem->vehicle_plate }}</p>
-                                    <p class="text-xs text-gray-500">{{ __('Mechanic') }}: {{ $requestItem->mechanic?->name ?? '-' }}</p>
-                                    <p class="text-xs text-gray-500">{{ __('Updated') }}: {{ optional($requestItem->updated_at)->format('Y-m-d H:i') }}</p>
-                                </div>
-                            @empty
-                                <p class="text-sm text-gray-500">{{ __('No closed jobs in this period.') }}</p>
-                            @endforelse
-                        </div>
+                
+                
                     </div>
-                </div>
-
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg report-block">
-                    <div class="p-6">
-                        <h3 class="font-semibold text-gray-800">{{ __('Paid Invoices') }}</h3>
-                        <div class="mt-4 space-y-3">
-                            @forelse ($paidInvoices as $invoice)
-                                <div class="rounded-md border border-gray-200 p-3 text-sm">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <a href="{{ route('receipts.show', $invoice) }}" class="font-semibold text-teal-600 hover:text-teal-800 print:text-gray-900 print:no-underline">{{ $invoice->receipt_number ?? __('Receipt') }}</a>
-                                        <span class="font-semibold text-gray-900">ETB {{ number_format((float) $invoice->total_amount, 2) }}</span>
-                                    </div>
-                                    <p class="mt-1 text-gray-700">Request #{{ $invoice->service_request_id }} | {{ $invoice->serviceRequest?->customer?->name }} | {{ $invoice->serviceRequest?->vehicle_plate }}</p>
-                                    <p class="text-xs text-gray-500">{{ __('Paid') }}: {{ optional($invoice->paid_at)->format('Y-m-d H:i') }} @if($invoice->paymentReceiver) {{ __('by') }} {{ $invoice->paymentReceiver->name }} @endif</p>
-                                </div>
-                            @empty
-                                <p class="text-sm text-gray-500">{{ __('No paid invoices in this period.') }}</p>
-                            @endforelse
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg report-block">
-                <div class="p-6">
-                    <h3 class="font-semibold text-gray-800">{{ __('Recent Customer Feedback') }}</h3>
-                    <div class="mt-4 space-y-3">
-                        @forelse ($recentFeedback as $feedbackItem)
-                            <div class="rounded-md border border-gray-200 p-3 text-sm">
-                                <div class="flex items-center justify-between gap-2">
-                                    <a href="{{ route('service-requests.show', $feedbackItem->serviceRequest) }}" class="font-semibold text-teal-600 hover:text-teal-800 print:text-gray-900 print:no-underline">Request #{{ $feedbackItem->service_request_id }}</a>
-                                    <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ $feedbackItem->rating }}/5</span>
-                                </div>
-                                <p class="mt-1 text-gray-700">{{ $feedbackItem->customer?->name ?? '-' }} | {{ $feedbackItem->serviceRequest?->vehicle_plate ?? '-' }}</p>
-                                @if ($feedbackItem->comment)
-                                    <p class="mt-1 text-gray-600 whitespace-pre-wrap">{{ $feedbackItem->comment }}</p>
-                                @endif
-                                <p class="text-xs text-gray-500 mt-1">{{ optional($feedbackItem->created_at)->format('Y-m-d H:i') }}</p>
-                            </div>
-                        @empty
-                            <p class="text-sm text-gray-500">{{ __('No customer feedback in this period.') }}</p>
-                        @endforelse
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
+
+    <script>
+        // Set date range based on preset
+        function setDateRange(preset) {
+            const today = new Date();
+            const startDateInput = document.getElementById('start_date');
+            const endDateInput = document.getElementById('end_date');
+            
+            let startDate, endDate;
+            
+            switch(preset) {
+                case 'today':
+                    startDate = new Date(today);
+                    endDate = new Date(today);
+                    break;
+                case 'yesterday':
+                    startDate = new Date(today);
+                    startDate.setDate(startDate.getDate() - 1);
+                    endDate = new Date(startDate);
+                    break;
+                case 'thisWeek':
+                    startDate = new Date(today);
+                    startDate.setDate(startDate.getDate() - today.getDay());
+                    endDate = new Date(today);
+                    break;
+                case 'lastWeek':
+                    startDate = new Date(today);
+                    startDate.setDate(startDate.getDate() - today.getDay() - 7);
+                    endDate = new Date(today);
+                    endDate.setDate(endDate.getDate() - today.getDay() - 1);
+                    break;
+                case 'thisMonth':
+                    startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+                    endDate = new Date(today);
+                    break;
+                case 'lastMonth':
+                    startDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                    endDate = new Date(today.getFullYear(), today.getMonth(), 0);
+                    break;
+                case 'last30Days':
+                    startDate = new Date(today);
+                    startDate.setDate(startDate.getDate() - 30);
+                    endDate = new Date(today);
+                    break;
+                case 'last90Days':
+                    startDate = new Date(today);
+                    startDate.setDate(startDate.getDate() - 90);
+                    endDate = new Date(today);
+                    break;
+                case 'thisYear':
+                    startDate = new Date(today.getFullYear(), 0, 1); // January 1st of current year
+                    endDate = new Date(today);
+                    break;
+                case 'lastYear':
+                    startDate = new Date(today.getFullYear() - 1, 0, 1); // January 1st of last year
+                    endDate = new Date(today.getFullYear() - 1, 11, 31); // December 31st of last year
+                    break;
+            }
+            
+            startDateInput.value = startDate.toISOString().split('T')[0];
+            endDateInput.value = endDate.toISOString().split('T')[0];
+            
+            // Auto-submit form
+            document.getElementById('reportFilter').submit();
+        }
+        
+        // Revenue Trend Chart
+        const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+        new Chart(revenueCtx, {
+            type: 'line',
+            data: {
+                labels: @json($revenueChartData['labels']),
+                datasets: [{
+                    label: 'Revenue (ETB)',
+                    data: @json($revenueChartData['revenue']),
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }, {
+                    label: 'Transactions',
+                    data: @json($revenueChartData['count']),
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Revenue (ETB)'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Transactions'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        },
+                    },
+                }
+            }
+        });
+
+        // Service Request Status Distribution
+        const statusCtx = document.getElementById('statusChart').getContext('2d');
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: @json($statusDistributionData['labels']),
+                datasets: [{
+                    data: @json($statusDistributionData['data']),
+                    backgroundColor: @json($statusDistributionData['colors']),
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        // User Registration Trend Chart
+        const userRegistrationCtx = document.getElementById('userRegistrationChart').getContext('2d');
+        new Chart(userRegistrationCtx, {
+            type: 'line',
+            data: {
+                labels: @json($userRegistrationData['labels']),
+                datasets: [{
+                    label: 'New Users',
+                    data: @json($userRegistrationData['data']),
+                    borderColor: '#14b8a6',
+                    backgroundColor: 'rgba(20, 184, 166, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        },
+                        title: {
+                            display: true,
+                            text: 'Number of Users'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        // Customer Ratings Distribution
+        const ratingsCtx = document.getElementById('ratingsChart').getContext('2d');
+        new Chart(ratingsCtx, {
+            type: 'bar',
+            data: {
+                labels: @json($ratingsDistributionData['labels']),
+                datasets: [{
+                    label: 'Number of Ratings',
+                    data: @json($ratingsDistributionData['data']),
+                    backgroundColor: [
+                        '#ef4444',
+                        '#f59e0b',
+                        '#eab308',
+                        '#84cc16',
+                        '#10b981'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    </script>
 </x-app-layout>
 

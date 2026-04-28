@@ -5,17 +5,14 @@
                 {{ __('Users') }}
             </h2>
             <div class="flex items-center gap-2">
-                <a href="{{ route('service-requests.index') }}" class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-                    {{ __('Service Requests') }}
-                </a>
-                <a href="{{ route('admin.users.create') }}" class="inline-flex items-center rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">
+                <a href="{{ route('admin.users.create') }}" class="inline-flex items-center justify-center gap-2 rounded-md border border-transparent bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-150 ease-in-out hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:ring-offset-2 active:bg-teal-800">
                     {{ __('Add Staff') }}
                 </a>
             </div>
         </div>
     </x-slot>
 
-    <div class="py-8">
+    <div class="py-3">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
@@ -152,7 +149,7 @@
                                         </thead>
                                         <tbody class="divide-y divide-gray-100 bg-white">
                                             @forelse ($staffUsers as $rowUser)
-                                                <tr class="cursor-pointer hover:bg-gray-50" onclick="window.location='{{ route('admin.users.show', $rowUser) }}'">
+                                                <tr class="cursor-pointer hover:bg-gray-50" data-href="{{ route('admin.users.show', $rowUser) }}" onclick="window.location=this.dataset.href;">
                                                     <td class="px-4 py-3">
                                                         <div class="flex items-center gap-2">
                                                             @if ($rowUser->profile_photo_path)
@@ -215,7 +212,7 @@
                                         </thead>
                                         <tbody class="divide-y divide-gray-100 bg-white">
                                             @forelse ($customers as $customer)
-                                                <tr class="cursor-pointer hover:bg-gray-50" onclick="window.location='{{ route('admin.users.show', $customer) }}'">
+                                                <tr class="cursor-pointer hover:bg-gray-50" data-href="{{ route('admin.users.show', $customer) }}" onclick="window.location=this.dataset.href;">
                                                     <td class="px-4 py-3">
                                                         <div class="flex items-center gap-2">
                                                             @if ($customer->profile_photo_path)

@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestFeedback;
 use App\Models\ServiceRequestHistory;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,19 +16,16 @@ class ReportController extends Controller
 {
     public function index(Request $request): View
     {
-        $period = (string) $request->query('period', 'daily');
-        if (! in_array($period, ['daily', 'weekly', 'monthly', 'yearly'], true)) {
-            $period = 'daily';
-        }
-
-        $dateInput = (string) $request->query('date', now()->toDateString());
+        $startDate = (string) $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = (string) $request->query('end_date', now()->toDateString());
+        
         try {
-            $anchor = CarbonImmutable::parse($dateInput);
+            $start = CarbonImmutable::parse($startDate)->startOfDay();
+            $end = CarbonImmutable::parse($endDate)->endOfDay();
         } catch (\Throwable) {
-            $anchor = CarbonImmutable::now();
+            $start = now()->subDays(30)->startOfDay();
+            $end = now()->endOfDay();
         }
-
-        [$start, $end] = $this->resolveWindow($anchor, $period);
 
         $requestsCreated = ServiceRequest::query()
             ->whereBetween('created_at', [$start, $end])
@@ -63,6 +61,10 @@ class ReportController extends Controller
             ->whereBetween('created_at', [$start, $end])
             ->avg('rating');
 
+        $newUsers = User::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->count();
+
         $closedRequests = ServiceRequest::query()
             ->with(['customer:id,name', 'mechanic:id,name'])
             ->where('status', 'closed')
@@ -90,9 +92,16 @@ class ReportController extends Controller
             ->limit(20)
             ->get();
 
+        // Prepare chart data
+        $revenueChartData = $this->getRevenueChartData($start, $end);
+        $statusDistributionData = $this->getServiceRequestStatusDistribution($start, $end);
+        $ratingsDistributionData = $this->getRatingsDistribution($start, $end);
+        $userRegistrationData = $this->getUserRegistrationData($start, $end);
+        $monthlyComparisonData = $this->getMonthlyComparisonData($start, $end);
+
         return view('reports.index', [
-            'period' => $period,
-            'anchorDate' => $anchor->toDateString(),
+            'startDate' => $start->toDateString(),
+            'endDate' => $end->toDateString(),
             'rangeStart' => $start,
             'rangeEnd' => $end,
             'requestsCreated' => $requestsCreated,
@@ -102,27 +111,30 @@ class ReportController extends Controller
             'paymentsReceivedCount' => $paymentsReceivedCount,
             'feedbackCount' => $feedbackCount,
             'averageRating' => $averageRating,
+            'newUsers' => $newUsers,
             'closedRequests' => $closedRequests,
             'paidInvoices' => $paidInvoices,
             'recentFeedback' => $recentFeedback,
+            'revenueChartData' => $revenueChartData,
+            'statusDistributionData' => $statusDistributionData,
+            'ratingsDistributionData' => $ratingsDistributionData,
+            'userRegistrationData' => $userRegistrationData,
+            'monthlyComparisonData' => $monthlyComparisonData,
         ]);
     }
 
     public function exportCsv(Request $request): StreamedResponse
     {
-        $period = (string) $request->query('period', 'daily');
-        if (! in_array($period, ['daily', 'weekly', 'monthly', 'yearly'], true)) {
-            $period = 'daily';
-        }
-
-        $dateInput = (string) $request->query('date', now()->toDateString());
+        $startDate = (string) $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = (string) $request->query('end_date', now()->toDateString());
+        
         try {
-            $anchor = CarbonImmutable::parse($dateInput);
+            $start = CarbonImmutable::parse($startDate)->startOfDay();
+            $end = CarbonImmutable::parse($endDate)->endOfDay();
         } catch (\Throwable) {
-            $anchor = CarbonImmutable::now();
+            $start = now()->subDays(30)->startOfDay();
+            $end = now()->endOfDay();
         }
-
-        [$start, $end] = $this->resolveWindow($anchor, $period);
 
         $requestsCreated = ServiceRequest::query()
             ->whereBetween('created_at', [$start, $end])
@@ -185,10 +197,9 @@ class ReportController extends Controller
             ->limit(200)
             ->get();
 
-        $filename = 'reports-'.$period.'-'.$anchor->format('Ymd').'.csv';
+        $filename = 'reports-'.$start->format('Ymd').'-to-'.$end->format('Ymd').'.csv';
 
         return response()->streamDownload(function () use (
-            $period,
             $start,
             $end,
             $requestsCreated,
@@ -207,9 +218,9 @@ class ReportController extends Controller
                 return;
             }
 
-            fputcsv($handle, ['Report Period', ucfirst($period)]);
-            fputcsv($handle, ['Range Start', $start->format('Y-m-d H:i')]);
-            fputcsv($handle, ['Range End', $end->format('Y-m-d H:i')]);
+            fputcsv($handle, ['Report Range']);
+            fputcsv($handle, ['Start Date', $start->format('Y-m-d H:i')]);
+            fputcsv($handle, ['End Date', $end->format('Y-m-d H:i')]);
             fputcsv($handle, []);
 
             fputcsv($handle, ['Summary']);
@@ -280,5 +291,145 @@ class ReportController extends Controller
             'yearly' => [$anchor->startOfYear(), $anchor->endOfYear()],
             default => [$anchor->startOfDay(), $anchor->endOfDay()],
         };
+    }
+
+    /**
+     * Get revenue chart data for the specified date range
+     */
+    private function getRevenueChartData(CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $revenueData = Invoice::query()
+            ->where('status', 'paid')
+            ->whereNotNull('paid_at')
+            ->whereBetween('paid_at', [$start, $end])
+            ->selectRaw('DATE(paid_at) as date, SUM(total_amount) as revenue, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get();
+
+        return [
+            'labels' => $revenueData->pluck('date')->map(fn($date) => CarbonImmutable::parse($date)->format('M j')),
+            'revenue' => $revenueData->pluck('revenue')->map(fn($amount) => round((float) $amount, 2)),
+            'count' => $revenueData->pluck('count'),
+        ];
+    }
+
+    /**
+     * Get service request status distribution
+     */
+    private function getServiceRequestStatusDistribution(CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $statusData = ServiceRequest::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->selectRaw('status, COUNT(*) as count')
+            ->groupBy('status')
+            ->orderByDesc('count')
+            ->get();
+
+        return [
+            'labels' => $statusData->pluck('status')->map(fn($status) => ucfirst(str_replace('_', ' ', $status))),
+            'data' => $statusData->pluck('count'),
+            'colors' => ['#10b981', '#f59e0b', '#ef4444', '#6b7280', '#8b5cf6'],
+        ];
+    }
+
+    /**
+     * Get customer ratings distribution
+     */
+    private function getRatingsDistribution(CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $ratingsData = ServiceRequestFeedback::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->selectRaw('rating, COUNT(*) as count')
+            ->groupBy('rating')
+            ->orderBy('rating')
+            ->get();
+
+        // Fill in missing ratings with 0
+        $ratings = [];
+        for ($i = 1; $i <= 5; $i++) {
+            $rating = $ratingsData->firstWhere('rating', $i);
+            $ratings[$i] = $rating ? $rating->count : 0;
+        }
+
+        return [
+            'labels' => ['1 Star', '2 Stars', '3 Stars', '4 Stars', '5 Stars'],
+            'data' => array_values($ratings),
+        ];
+    }
+
+    /**
+     * Get user registration chart data for the specified date range
+     */
+    private function getUserRegistrationData(CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $userData = User::query()
+            ->whereBetween('created_at', [$start, $end])
+            ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get();
+
+        return [
+            'labels' => $userData->pluck('date')->map(fn($date) => CarbonImmutable::parse($date)->format('M j')),
+            'data' => $userData->pluck('count'),
+        ];
+    }
+
+    /**
+     * Get monthly comparison data for key metrics
+     */
+    private function getMonthlyComparisonData(CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $currentMonth = $start->format('Y-m');
+        $previousMonth = $start->subMonth()->format('Y-m');
+        
+        $currentStart = $start->startOfMonth();
+        $currentEnd = $start->endOfMonth();
+        $previousStart = $start->subMonth()->startOfMonth();
+        $previousEnd = $start->subMonth()->endOfMonth();
+
+        // Current month metrics
+        $currentRequests = ServiceRequest::whereBetween('created_at', [$currentStart, $currentEnd])->count();
+        $currentRevenue = Invoice::where('status', 'paid')
+            ->whereBetween('paid_at', [$currentStart, $currentEnd])
+            ->sum('total_amount');
+        $currentClosed = ServiceRequestHistory::where('to_status', 'closed')
+            ->whereBetween('created_at', [$currentStart, $currentEnd])
+            ->count();
+        $currentUsers = User::whereBetween('created_at', [$currentStart, $currentEnd])->count();
+
+        // Previous month metrics
+        $previousRequests = ServiceRequest::whereBetween('created_at', [$previousStart, $previousEnd])->count();
+        $previousRevenue = Invoice::where('status', 'paid')
+            ->whereBetween('paid_at', [$previousStart, $previousEnd])
+            ->sum('total_amount');
+        $previousClosed = ServiceRequestHistory::where('to_status', 'closed')
+            ->whereBetween('created_at', [$previousStart, $previousEnd])
+            ->count();
+        $previousUsers = User::whereBetween('created_at', [$previousStart, $previousEnd])->count();
+
+        return [
+            'requests' => [
+                'current' => $currentRequests,
+                'previous' => $previousRequests,
+                'change' => $previousRequests > 0 ? round((($currentRequests - $previousRequests) / $previousRequests) * 100, 1) : 0,
+            ],
+            'revenue' => [
+                'current' => (float) $currentRevenue,
+                'previous' => (float) $previousRevenue,
+                'change' => $previousRevenue > 0 ? round(((($currentRevenue - $previousRevenue) / $previousRevenue) * 100), 1) : 0,
+            ],
+            'closed' => [
+                'current' => $currentClosed,
+                'previous' => $previousClosed,
+                'change' => $previousClosed > 0 ? round((($currentClosed - $previousClosed) / $previousClosed) * 100, 1) : 0,
+            ],
+            'users' => [
+                'current' => $currentUsers,
+                'previous' => $previousUsers,
+                'change' => $previousUsers > 0 ? round((($currentUsers - $previousUsers) / $previousUsers) * 100, 1) : 0,
+            ],
+        ];
     }
 }

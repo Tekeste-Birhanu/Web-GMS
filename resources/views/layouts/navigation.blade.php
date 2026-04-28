@@ -110,6 +110,25 @@
         'badge' => $unreadNotificationsCount > 0 ? (string) $unreadNotificationsCount : null,
     ];
 
+    // Reorder links to preferred sequence without removing any entries.
+    // Desired order: dashboard, users, reports, audit-logs, homepage, reviews, notifications
+    $desiredOrder = ['dashboard', 'users', 'reports', 'audit-logs', 'homepage', 'reviews', 'notifications'];
+    $ordered = [];
+    foreach ($desiredOrder as $name) {
+        foreach ($links as $i => $link) {
+            if (($link['icon'] ?? '') === $name) {
+                $ordered[] = $link;
+                unset($links[$i]);
+                break;
+            }
+        }
+    }
+    // Append any links not explicitly listed in desiredOrder
+    foreach ($links as $link) {
+        $ordered[] = $link;
+    }
+    $links = array_values($ordered);
+
     $isActive = static fn(array $patterns): bool => collect($patterns)->contains(static fn(string $pattern): bool => request()->routeIs($pattern));
 
     $icon = static function (string $name): string {

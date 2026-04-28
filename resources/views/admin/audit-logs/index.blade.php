@@ -74,7 +74,7 @@
         }
     </style>
 
-    <div class="py-8">
+    <div class="py-3">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
             <div class="hidden audit-print-title">
                 <h1 class="text-2xl font-bold text-gray-900">Audit Logs</h1>
