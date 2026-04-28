@@ -10,7 +10,6 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
@@ -41,25 +40,25 @@ class ReportController extends Controller
             ->whereBetween('issued_at', [$start, $end])
             ->count();
 
-        $paymentsReceivedAmount = (float) Invoice::query()
+        // Optimized: Combine payment queries into single query
+        $paymentStats = Invoice::query()
             ->where('status', 'paid')
             ->whereNotNull('paid_at')
             ->whereBetween('paid_at', [$start, $end])
-            ->sum('total_amount');
+            ->selectRaw('SUM(total_amount) as amount, COUNT(*) as count')
+            ->first();
+        
+        $paymentsReceivedAmount = (float) $paymentStats->amount;
+        $paymentsReceivedCount = $paymentStats->count;
 
-        $paymentsReceivedCount = Invoice::query()
-            ->where('status', 'paid')
-            ->whereNotNull('paid_at')
-            ->whereBetween('paid_at', [$start, $end])
-            ->count();
-
-        $feedbackCount = ServiceRequestFeedback::query()
+        // Optimized: Combine feedback queries into single query
+        $feedbackStats = ServiceRequestFeedback::query()
             ->whereBetween('created_at', [$start, $end])
-            ->count();
-
-        $averageRating = (float) ServiceRequestFeedback::query()
-            ->whereBetween('created_at', [$start, $end])
-            ->avg('rating');
+            ->selectRaw('COUNT(*) as count, AVG(rating) as avg_rating')
+            ->first();
+        
+        $feedbackCount = $feedbackStats->count;
+        $averageRating = (float) $feedbackStats->avg_rating;
 
         $newUsers = User::query()
             ->whereBetween('created_at', [$start, $end])
@@ -97,6 +96,7 @@ class ReportController extends Controller
         $statusDistributionData = $this->getServiceRequestStatusDistribution($start, $end);
         $ratingsDistributionData = $this->getRatingsDistribution($start, $end);
         $userRegistrationData = $this->getUserRegistrationData($start, $end);
+        $totalSummaryData = $this->getTotalSummaryData();
         $monthlyComparisonData = $this->getMonthlyComparisonData($start, $end);
 
         return view('reports.index', [
@@ -119,167 +119,12 @@ class ReportController extends Controller
             'statusDistributionData' => $statusDistributionData,
             'ratingsDistributionData' => $ratingsDistributionData,
             'userRegistrationData' => $userRegistrationData,
+            'totalSummaryData' => $totalSummaryData,
             'monthlyComparisonData' => $monthlyComparisonData,
         ]);
     }
 
-    public function exportCsv(Request $request): StreamedResponse
-    {
-        $startDate = (string) $request->query('start_date', now()->subDays(30)->toDateString());
-        $endDate = (string) $request->query('end_date', now()->toDateString());
-        
-        try {
-            $start = CarbonImmutable::parse($startDate)->startOfDay();
-            $end = CarbonImmutable::parse($endDate)->endOfDay();
-        } catch (\Throwable) {
-            $start = now()->subDays(30)->startOfDay();
-            $end = now()->endOfDay();
-        }
-
-        $requestsCreated = ServiceRequest::query()
-            ->whereBetween('created_at', [$start, $end])
-            ->count();
-
-        $closedJobs = ServiceRequestHistory::query()
-            ->where('to_status', 'closed')
-            ->whereBetween('created_at', [$start, $end])
-            ->count();
-
-        $invoicesIssued = Invoice::query()
-            ->whereNotNull('issued_at')
-            ->whereBetween('issued_at', [$start, $end])
-            ->count();
-
-        $paymentsReceivedAmount = (float) Invoice::query()
-            ->where('status', 'paid')
-            ->whereNotNull('paid_at')
-            ->whereBetween('paid_at', [$start, $end])
-            ->sum('total_amount');
-
-        $paymentsReceivedCount = Invoice::query()
-            ->where('status', 'paid')
-            ->whereNotNull('paid_at')
-            ->whereBetween('paid_at', [$start, $end])
-            ->count();
-
-        $feedbackCount = ServiceRequestFeedback::query()
-            ->whereBetween('created_at', [$start, $end])
-            ->count();
-
-        $averageRating = (float) ServiceRequestFeedback::query()
-            ->whereBetween('created_at', [$start, $end])
-            ->avg('rating');
-
-        $closedRequests = ServiceRequest::query()
-            ->with(['customer:id,name', 'mechanic:id,name'])
-            ->where('status', 'closed')
-            ->where(function ($query) use ($start, $end): void {
-                $query->whereBetween('updated_at', [$start, $end])
-                    ->orWhereBetween('closed_at', [$start, $end]);
-            })
-            ->orderByDesc('updated_at')
-            ->limit(200)
-            ->get();
-
-        $paidInvoices = Invoice::query()
-            ->with(['serviceRequest:id,customer_id,vehicle_plate', 'serviceRequest.customer:id,name', 'paymentReceiver:id,name'])
-            ->where('status', 'paid')
-            ->whereNotNull('paid_at')
-            ->whereBetween('paid_at', [$start, $end])
-            ->orderByDesc('paid_at')
-            ->limit(200)
-            ->get();
-
-        $recentFeedback = ServiceRequestFeedback::query()
-            ->with(['serviceRequest:id,vehicle_plate', 'customer:id,name'])
-            ->whereBetween('created_at', [$start, $end])
-            ->orderByDesc('created_at')
-            ->limit(200)
-            ->get();
-
-        $filename = 'reports-'.$start->format('Ymd').'-to-'.$end->format('Ymd').'.csv';
-
-        return response()->streamDownload(function () use (
-            $start,
-            $end,
-            $requestsCreated,
-            $closedJobs,
-            $invoicesIssued,
-            $paymentsReceivedAmount,
-            $paymentsReceivedCount,
-            $feedbackCount,
-            $averageRating,
-            $closedRequests,
-            $paidInvoices,
-            $recentFeedback,
-        ): void {
-            $handle = fopen('php://output', 'w');
-            if (! $handle) {
-                return;
-            }
-
-            fputcsv($handle, ['Report Range']);
-            fputcsv($handle, ['Start Date', $start->format('Y-m-d H:i')]);
-            fputcsv($handle, ['End Date', $end->format('Y-m-d H:i')]);
-            fputcsv($handle, []);
-
-            fputcsv($handle, ['Summary']);
-            fputcsv($handle, ['Requests Created', $requestsCreated]);
-            fputcsv($handle, ['Closed Jobs', $closedJobs]);
-            fputcsv($handle, ['Invoices Issued', $invoicesIssued]);
-            fputcsv($handle, ['Payments Received (Count)', $paymentsReceivedCount]);
-            fputcsv($handle, ['Payments Received (ETB)', number_format($paymentsReceivedAmount, 2, '.', '')]);
-            fputcsv($handle, ['Customer Feedback Count', $feedbackCount]);
-            fputcsv($handle, ['Average Rating', $feedbackCount > 0 ? number_format($averageRating, 1, '.', '') : '0.0']);
-            fputcsv($handle, []);
-
-            fputcsv($handle, ['Closed Jobs']);
-            fputcsv($handle, ['Request ID', 'Customer', 'Vehicle', 'Mechanic', 'Updated At']);
-            foreach ($closedRequests as $requestItem) {
-                fputcsv($handle, [
-                    $requestItem->id,
-                    $requestItem->customer?->name ?? '',
-                    $requestItem->vehicle_plate ?? '',
-                    $requestItem->mechanic?->name ?? '',
-                    $requestItem->updated_at?->format('Y-m-d H:i') ?? '',
-                ]);
-            }
-            fputcsv($handle, []);
-
-            fputcsv($handle, ['Paid Invoices']);
-            fputcsv($handle, ['Receipt', 'Request ID', 'Customer', 'Vehicle', 'Amount (ETB)', 'Paid At', 'Received By']);
-            foreach ($paidInvoices as $invoice) {
-                fputcsv($handle, [
-                    $invoice->receipt_number ?? '',
-                    $invoice->service_request_id,
-                    $invoice->serviceRequest?->customer?->name ?? '',
-                    $invoice->serviceRequest?->vehicle_plate ?? '',
-                    number_format((float) $invoice->total_amount, 2, '.', ''),
-                    $invoice->paid_at?->format('Y-m-d H:i') ?? '',
-                    $invoice->paymentReceiver?->name ?? '',
-                ]);
-            }
-            fputcsv($handle, []);
-
-            fputcsv($handle, ['Recent Customer Feedback']);
-            fputcsv($handle, ['Request ID', 'Customer', 'Vehicle', 'Rating', 'Comment', 'Submitted At']);
-            foreach ($recentFeedback as $feedbackItem) {
-                fputcsv($handle, [
-                    $feedbackItem->service_request_id,
-                    $feedbackItem->customer?->name ?? '',
-                    $feedbackItem->serviceRequest?->vehicle_plate ?? '',
-                    $feedbackItem->rating,
-                    $feedbackItem->comment ?? '',
-                    $feedbackItem->created_at?->format('Y-m-d H:i') ?? '',
-                ]);
-            }
-
-            fclose($handle);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
-    }
-
+    
     /**
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
@@ -298,6 +143,7 @@ class ReportController extends Controller
      */
     private function getRevenueChartData(CarbonImmutable $start, CarbonImmutable $end): array
     {
+        // Optimized: Limit to prevent performance issues with large date ranges
         $revenueData = Invoice::query()
             ->where('status', 'paid')
             ->whereNotNull('paid_at')
@@ -305,6 +151,7 @@ class ReportController extends Controller
             ->selectRaw('DATE(paid_at) as date, SUM(total_amount) as revenue, COUNT(*) as count')
             ->groupBy('date')
             ->orderBy('date')
+            ->limit(100) // Maximum 100 data points
             ->get();
 
         return [
@@ -353,7 +200,13 @@ class ReportController extends Controller
         }
 
         return [
-            'labels' => ['1 Star', '2 Stars', '3 Stars', '4 Stars', '5 Stars'],
+            'labels' => [
+                __('1 Star'),
+                __('2 Stars'),
+                __('3 Stars'),
+                __('4 Stars'),
+                __('5 Stars')
+            ],
             'data' => array_values($ratings),
         ];
     }
@@ -363,16 +216,70 @@ class ReportController extends Controller
      */
     private function getUserRegistrationData(CarbonImmutable $start, CarbonImmutable $end): array
     {
+        // Optimized: Limit to prevent performance issues with large date ranges
         $userData = User::query()
             ->whereBetween('created_at', [$start, $end])
             ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
             ->groupBy('date')
             ->orderBy('date')
+            ->limit(100) // Maximum 100 data points
             ->get();
 
         return [
             'labels' => $userData->pluck('date')->map(fn($date) => CarbonImmutable::parse($date)->format('M j')),
             'data' => $userData->pluck('count'),
+        ];
+    }
+
+    /**
+     * Get total summary data (all-time metrics)
+     */
+    private function getTotalSummaryData(): array
+    {
+        // Total revenue (all-time)
+        $totalRevenue = Invoice::query()
+            ->where('status', 'paid')
+            ->whereNotNull('paid_at')
+            ->sum('total_amount');
+
+        // Total unique customers
+        $totalCustomers = ServiceRequest::query()
+            ->distinct('customer_id')
+            ->whereNotNull('customer_id')
+            ->count('customer_id');
+
+        // Total requests (all-time)
+        $totalRequests = ServiceRequest::query()->count();
+
+        // Overall customer rating
+        $overallRating = ServiceRequestFeedback::query()
+            ->avg('rating');
+
+        // Total users
+        $totalUsers = User::query()->count();
+
+        // Daily average requests
+        $firstRequest = ServiceRequest::query()->orderBy('created_at')->first();
+        $dailyAverageRequests = 0;
+        if ($firstRequest) {
+            $daysSinceFirst = $firstRequest->created_at->diffInDays(now()) ?: 1;
+            $dailyAverageRequests = $totalRequests / $daysSinceFirst;
+        }
+
+        // Completion rate
+        $totalClosedJobs = ServiceRequestHistory::query()
+            ->where('to_status', 'closed')
+            ->count();
+        $completionRate = $totalRequests > 0 ? ($totalClosedJobs / $totalRequests) * 100 : 0;
+
+        return [
+            'totalRevenue' => (float) $totalRevenue,
+            'totalCustomers' => $totalCustomers,
+            'totalRequests' => $totalRequests,
+            'overallRating' => (float) $overallRating ?: 0,
+            'totalUsers' => $totalUsers,
+            'dailyAverageRequests' => round($dailyAverageRequests, 1),
+            'completionRate' => round($completionRate, 1),
         ];
     }
 

@@ -3,7 +3,6 @@
         <div class="flex items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Reports') }}</h2>
             <div class="flex items-center gap-2 print:hidden">
-                <a href="{{ route('reports.export', ['start_date' => $startDate, 'end_date' => $endDate]) }}" class="inline-flex items-center rounded-md border border-teal-600 px-4 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50">{{ __('Export CSV') }}</a>
                 <button onclick="window.print()" class="inline-flex items-center rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">{{ __('Print') }}</button>
             </div>
         </div>
@@ -210,6 +209,74 @@
                 <p class="text-sm text-gray-600 mt-1">{{ __('Report from :start to :end', ['start' => $rangeStart->format('Y-m-d H:i'), 'end' => $rangeEnd->format('Y-m-d H:i')]) }}</p>
             </div>
 
+            <!-- Total Summary Section (All-Time Metrics) -->
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">{{ __('All-Time Summary') }}</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="summary-card bg-slate-50 border-slate-200" x-data="{ showTotalRevenueAmount: false }">
+                        <p class="metric-label text-gray-700">{{ __('Total Revenue') }}</p>
+                        <div class="flex items-center justify-between min-h-[2.5rem]">
+                            <p class="metric-value text-teal-600 flex-shrink-0" x-show="showTotalRevenueAmount">{{ __('ETB') }} {{ number_format($totalSummaryData['totalRevenue'], 2) }}</p>
+                            <p class="metric-value text-gray-400 flex-shrink-0" x-show="!showTotalRevenueAmount">{{ __('ETB') }} ******</p>
+                            <button
+                                type="button"
+                                class="inline-flex h-6 w-6 items-center justify-center rounded text-teal-600 hover:bg-teal-50 transition-colors flex-shrink-0"
+                                @click="showTotalRevenueAmount = !showTotalRevenueAmount"
+                                :title="showTotalRevenueAmount ? '{{ __('Hide amount') }}' : '{{ __('Show amount') }}'"
+                            >
+                                <svg x-show="!showTotalRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg x-show="showTotalRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
+                                    <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.86"></path>
+                                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">{{ __('All time') }}</p>
+                    </div>
+                    
+                    <div class="summary-card bg-slate-50 border-slate-200">
+                        <p class="metric-label text-gray-700">{{ __('Total Customers') }}</p>
+                        <p class="metric-value text-blue-600">{{ number_format($totalSummaryData['totalCustomers']) }}</p>
+                        <p class="text-xs text-gray-500 mt-2">{{ __('Unique customers') }}</p>
+                    </div>
+                    
+                    <div class="summary-card bg-slate-50 border-slate-200">
+                        <p class="metric-label text-gray-700">{{ __('Total Requests') }}</p>
+                        <p class="metric-value text-purple-600">{{ number_format($totalSummaryData['totalRequests']) }}</p>
+                        <p class="text-xs text-gray-500 mt-2">{{ __('All service requests') }}</p>
+                    </div>
+                    
+                    <div class="summary-card bg-slate-50 border-slate-200">
+                        <p class="metric-label text-gray-700">{{ __('Customer Rating') }}</p>
+                        <p class="metric-value text-amber-600">{{ number_format($totalSummaryData['overallRating'], 1) }}/5</p>
+                        <p class="text-xs text-gray-500 mt-2">{{ __('Overall average') }}</p>
+                    </div>
+                    
+                    <div class="summary-card bg-slate-50 border-slate-200">
+                        <p class="metric-label text-gray-700">{{ __('Daily Average') }}</p>
+                        <p class="metric-value text-orange-600">{{ number_format($totalSummaryData['dailyAverageRequests'], 1) }}</p>
+                        <p class="text-xs text-gray-500 mt-2">{{ __('Requests per day') }}</p>
+                    </div>
+                    
+                    <div class="summary-card bg-slate-50 border-slate-200">
+                        <p class="metric-label text-gray-700">{{ __('Completion Rate') }}</p>
+                        <p class="metric-value text-green-600">{{ number_format($totalSummaryData['completionRate'], 1) }}%</p>
+                        <p class="text-xs text-gray-500 mt-2">{{ __('Jobs completed') }}</p>
+                    </div>
+                    
+                    </div>
+            </div>
+
+            <!-- Filtered Period Summary Section -->
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">{{ __('Filtered Period Summary') }}</h3>
+            </div>
+
             <div class="filter-section p-6 print:hidden">
                 <form method="GET" action="{{ route('reports.index') }}" id="reportFilter" class="space-y-6">
                     <!-- Quick Presets -->
@@ -280,93 +347,6 @@
                 </div>
             </div>
 
-            <!-- KPI Comparison Section -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 fade-in">
-                <div class="kpi-card rounded-xl shadow-lg p-6">
-                    <div class="flex items-center justify-between">
-                        <div class="flex-1">
-                            <p class="metric-label text-white/80">{{ __('New Requests') }}</p>
-                            <p class="metric-value text-white mt-2">{{ number_format($monthlyComparisonData['requests']['current']) }}</p>
-                            <p class="text-sm mt-2 {{ $monthlyComparisonData['requests']['change'] >= 0 ? 'text-green-200' : 'text-red-200' }}">
-                                <span class="inline-flex items-center">
-                                    {{ $monthlyComparisonData['requests']['change'] >= 0 ? '↑' : '↓' }}
-                                    {{ abs($monthlyComparisonData['requests']['change']) }}% {{ __('vs last month') }}
-                                </span>
-                            </p>
-                        </div>
-                        <div class="text-4xl opacity-30 ml-4">📈</div>
-                    </div>
-                </div>
-
-                <div class="kpi-card rounded-xl shadow-lg p-6" x-data="{ showRevenueAmount: false }">
-                    <div class="flex items-center justify-between">
-                        <div class="flex-1">
-                            <p class="metric-label text-white/80">{{ __('Revenue') }}</p>
-                            <div class="flex items-center gap-2 mt-2 min-h-[2.5rem]">
-                                <p class="metric-value text-white flex-shrink-0" x-show="showRevenueAmount">ETB {{ number_format($monthlyComparisonData['revenue']['current'], 0) }}</p>
-                                <p class="metric-value text-white/60 flex-shrink-0" x-show="!showRevenueAmount">ETB ******</p>
-                                <button
-                                    type="button"
-                                    class="inline-flex h-6 w-6 items-center justify-center rounded text-white/80 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
-                                    @click="showRevenueAmount = !showRevenueAmount"
-                                    :title="showRevenueAmount ? '{{ __('Hide amount') }}' : '{{ __('Show amount') }}'"
-                                >
-                                    <svg x-show="!showRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                        <circle cx="12" cy="12" r="3"></circle>
-                                    </svg>
-                                    <svg x-show="showRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
-                                        <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.86"></path>
-                                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
-                                        <line x1="1" y1="1" x2="23" y2="23"></line>
-                                    </svg>
-                                </button>
-                            </div>
-                            <p class="text-sm mt-2 {{ $monthlyComparisonData['revenue']['change'] >= 0 ? 'text-green-200' : 'text-red-200' }}">
-                                <span class="inline-flex items-center">
-                                    {{ $monthlyComparisonData['revenue']['change'] >= 0 ? '↑' : '↓' }}
-                                    {{ abs($monthlyComparisonData['revenue']['change']) }}% {{ __('vs last month') }}
-                                </span>
-                            </p>
-                        </div>
-                        <div class="text-4xl opacity-30 ml-4">💰</div>
-                    </div>
-                </div>
-
-                <div class="kpi-card rounded-xl shadow-lg p-6">
-                    <div class="flex items-center justify-between">
-                        <div class="flex-1">
-                            <p class="metric-label text-white/80">{{ __('Jobs Closed') }}</p>
-                            <p class="metric-value text-white mt-2">{{ number_format($monthlyComparisonData['closed']['current']) }}</p>
-                            <p class="text-sm mt-2 {{ $monthlyComparisonData['closed']['change'] >= 0 ? 'text-green-200' : 'text-red-200' }}">
-                                <span class="inline-flex items-center">
-                                    {{ $monthlyComparisonData['closed']['change'] >= 0 ? '↑' : '↓' }}
-                                    {{ abs($monthlyComparisonData['closed']['change']) }}% {{ __('vs last month') }}
-                                </span>
-                            </p>
-                        </div>
-                        <div class="text-4xl opacity-30 ml-4">✅</div>
-                    </div>
-                </div>
-
-                <div class="kpi-card rounded-xl shadow-lg p-6">
-                    <div class="flex items-center justify-between">
-                        <div class="flex-1">
-                            <p class="metric-label text-white/80">{{ __('New Users') }}</p>
-                            <p class="metric-value text-white mt-2">{{ number_format($monthlyComparisonData['users']['current']) }}</p>
-                            <p class="text-sm mt-2 {{ $monthlyComparisonData['users']['change'] >= 0 ? 'text-green-200' : 'text-red-200' }}">
-                                <span class="inline-flex items-center">
-                                    {{ $monthlyComparisonData['users']['change'] >= 0 ? '↑' : '↓' }}
-                                    {{ abs($monthlyComparisonData['users']['change']) }}% {{ __('vs last month') }}
-                                </span>
-                            </p>
-                        </div>
-                        <div class="text-4xl opacity-30 ml-4">👥</div>
-                    </div>
-                </div>
-            </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8 fade-in">
                 <div class="summary-card">
                     <p class="metric-label">{{ __('Requests Created') }}</p>
@@ -378,16 +358,30 @@
                     <p class="metric-value text-teal-600">{{ number_format($closedJobs) }}</p>
                 </div>
 
-                <div class="summary-card">
-                    <p class="metric-label">{{ __('Invoices Issued') }}</p>
-                    <p class="metric-value text-gray-900">{{ number_format($invoicesIssued) }}</p>
-                </div>
-
-                
-                <div class="summary-card">
-                    <p class="metric-label">{{ __('Customer Feedback') }}</p>
-                    <p class="metric-value text-amber-600">{{ number_format($feedbackCount) }}</p>
-                    <p class="text-xs text-gray-500 mt-2">{{ __('Avg rating') }}: {{ $feedbackCount > 0 ? number_format($averageRating, 1) : '0.0' }}/5</p>
+                <div class="summary-card" x-data="{ showRevenueAmount: false }">
+                    <p class="metric-label">{{ __('Revenue') }}</p>
+                    <div class="flex items-center justify-between min-h-[2.5rem]">
+                        <p class="metric-value text-teal-600 flex-shrink-0" x-show="showRevenueAmount">{{ __('ETB') }} {{ number_format($paymentsReceivedAmount, 2) }}</p>
+                        <p class="metric-value text-gray-400 flex-shrink-0" x-show="!showRevenueAmount">{{ __('ETB') }} ******</p>
+                        <button
+                            type="button"
+                            class="inline-flex h-6 w-6 items-center justify-center rounded text-teal-600 hover:bg-teal-50 transition-colors flex-shrink-0"
+                            @click="showRevenueAmount = !showRevenueAmount"
+                            :title="showRevenueAmount ? '{{ __('Hide amount') }}' : '{{ __('Show amount') }}'"
+                        >
+                            <svg x-show="!showRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                            <svg x-show="showRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
+                                <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.86"></path>
+                                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                                <line x1="1" y1="1" x2="23" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">{{ __(':count paid invoices', ['count' => number_format($paymentsReceivedCount)]) }}</p>
                 </div>
 
                 <div class="summary-card">
@@ -566,14 +560,14 @@
             data: {
                 labels: @json($revenueChartData['labels']),
                 datasets: [{
-                    label: 'Revenue (ETB)',
+                    label: '{{ __('Revenue (:currency)', ['currency' => __('ETB')]) }}',
                     data: @json($revenueChartData['revenue']),
                     borderColor: '#10b981',
                     backgroundColor: 'rgba(16, 185, 129, 0.1)',
                     tension: 0.4,
                     fill: true
                 }, {
-                    label: 'Transactions',
+                    label: '{{ __('Transactions') }}',
                     data: @json($revenueChartData['count']),
                     borderColor: '#3b82f6',
                     backgroundColor: 'rgba(59, 130, 246, 0.1)',
@@ -596,7 +590,7 @@
                         position: 'left',
                         title: {
                             display: true,
-                            text: 'Revenue (ETB)'
+                            text: '{{ __('Revenue (:currency)', ['currency' => __('ETB')]) }}'
                         }
                     },
                     y1: {
@@ -605,7 +599,7 @@
                         position: 'right',
                         title: {
                             display: true,
-                            text: 'Transactions'
+                            text: '{{ __('Transactions') }}'
                         },
                         grid: {
                             drawOnChartArea: false,
@@ -646,7 +640,7 @@
             data: {
                 labels: @json($userRegistrationData['labels']),
                 datasets: [{
-                    label: 'New Users',
+                    label: '{{ __('New Users') }}',
                     data: @json($userRegistrationData['data']),
                     borderColor: '#14b8a6',
                     backgroundColor: 'rgba(20, 184, 166, 0.1)',
@@ -665,7 +659,7 @@
                         },
                         title: {
                             display: true,
-                            text: 'Number of Users'
+                            text: '{{ __('Number of Users') }}'
                         }
                     }
                 },
@@ -684,7 +678,7 @@
             data: {
                 labels: @json($ratingsDistributionData['labels']),
                 datasets: [{
-                    label: 'Number of Ratings',
+                    label: '{{ __('Number of Ratings') }}',
                     data: @json($ratingsDistributionData['data']),
                     backgroundColor: [
                         '#ef4444',

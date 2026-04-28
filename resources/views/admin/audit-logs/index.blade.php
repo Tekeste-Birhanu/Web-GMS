@@ -2,98 +2,26 @@
     <x-slot name="header">
         <div class="flex items-center justify-between gap-3">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Audit Logs</h2>
-            @if (! $isPrint)
-                <div class="flex items-center gap-2">
-                    <a
-                        href="{{ route('admin.audit-logs.export', request()->query()) }}"
-                        class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                    >
-                        Export CSV
-                    </a>
-                    <a
-                        href="{{ route('admin.audit-logs.index', array_merge(request()->query(), ['print' => 1])) }}"
-                        target="_blank"
-                        class="inline-flex items-center rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-                    >
-                        Print
-                    </a>
-                </div>
-            @endif
+            <div class="flex items-center gap-2">
+                <a
+                    href="{{ route('admin.audit-logs.export', request()->query()) }}"
+                    class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                    Export CSV
+                </a>
+            </div>
         </div>
     </x-slot>
 
-    <style>
-        @media print {
-            .audit-print-title {
-                display: block !important;
-            }
-
-            .audit-table-wrap {
-                overflow: visible !important;
-            }
-
-            .audit-table {
-                width: 100% !important;
-                table-layout: fixed !important;
-            }
-
-            .audit-table th,
-            .audit-table td {
-                padding: 0.2rem 0.35rem !important;
-                font-size: 0.625rem !important;
-                line-height: 1.25 !important;
-                vertical-align: top !important;
-            }
-
-            .audit-table th:nth-child(1),
-            .audit-table td:nth-child(1) { width: 14% !important; }
-
-            .audit-table th:nth-child(2),
-            .audit-table td:nth-child(2) { width: 19% !important; }
-
-            .audit-table th:nth-child(3),
-            .audit-table td:nth-child(3) { width: 14% !important; }
-
-            .audit-table th:nth-child(4),
-            .audit-table td:nth-child(4) { width: 9% !important; }
-
-            .audit-table th:nth-child(5),
-            .audit-table td:nth-child(5) { width: 14% !important; word-break: break-word !important; }
-
-            .audit-table th:nth-child(6),
-            .audit-table td:nth-child(6) { width: 30% !important; }
-
-            .audit-pre {
-                max-height: none !important;
-                overflow: visible !important;
-                white-space: pre-wrap !important;
-                word-break: break-word !important;
-                font-size: 0.5625rem !important;
-                line-height: 1.2 !important;
-            }
-        }
-    </style>
 
     <div class="py-3">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
-            <div class="hidden audit-print-title">
-                <h1 class="text-2xl font-bold text-gray-900">Audit Logs</h1>
-                <p class="text-sm text-gray-600 mt-1">
-                    Action: {{ $selectedAction !== '' ? ($actionLabels[$selectedAction] ?? $selectedAction) : 'All' }},
-                    Date: {{ $dateFrom !== '' ? $dateFrom : 'Any' }} to {{ $dateTo !== '' ? $dateTo : 'Any' }}
-                </p>
-            </div>
 
-            @if (! $isPrint)
-                <div class="bg-white shadow-sm sm:rounded-lg p-6 print:hidden">
-                    <form method="GET" action="{{ route('admin.audit-logs.index') }}" class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
-                        <div class="md:col-span-2">
-                            <x-input-label for="search" :value="__('Search')" />
-                            <x-text-input id="search" name="search" type="text" class="mt-1 block w-full" :value="$search" placeholder="Action, user, path, IP" />
-                        </div>
+            <div class="bg-white shadow-sm sm:rounded-lg p-6">
+                    <form method="GET" action="{{ route('admin.audit-logs.index') }}" class="flex flex-wrap items-end gap-4">
                         <div>
-                            <x-input-label for="action" :value="__('Action')" />
-                            <select id="action" name="action" class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500">
+                            <x-input-label for="action" :value="__('Action Type')" />
+                            <select id="action" name="action" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm">
                                 <option value="">All actions</option>
                                 @foreach ($actions as $action)
                                     <option value="{{ $action }}" @selected($selectedAction === $action)>{{ $actionLabels[$action] ?? $action }}</option>
@@ -101,26 +29,31 @@
                             </select>
                         </div>
                         <div>
-                            <x-input-label for="date_from" :value="__('From Date')" />
-                            <x-text-input id="date_from" name="date_from" type="date" class="mt-1 block w-full" :value="$dateFrom" />
-                        </div>
-                        <div>
-                            <x-input-label for="date_to" :value="__('To Date')" />
-                            <x-text-input id="date_to" name="date_to" type="date" class="mt-1 block w-full" :value="$dateTo" />
+                            <x-input-label for="date_range" :value="__('Date Range')" />
+                            <div class="mt-1 flex gap-2">
+                                <input id="date_from" name="date_from" type="date" class="w-32 rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $dateFrom }}" />
+                                <input id="date_to" name="date_to" type="date" class="w-32 rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $dateTo }}" />
+                            </div>
                         </div>
                         <div class="flex gap-2">
-                            <x-primary-button>Filter</x-primary-button>
-                            <a href="{{ route('admin.audit-logs.index') }}" class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Clear</a>
+                            <x-primary-button>Apply Filters</x-primary-button>
+                            <a href="{{ route('admin.audit-logs.index') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                </svg>
+                                Reset
+                            </a>
                         </div>
+                        @if($selectedAction || $dateFrom || $dateTo)
+                            <div class="text-sm text-gray-500">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-800">
+                                    {{ collect([$selectedAction ? $actionLabels[$selectedAction] ?? $selectedAction : null, $dateFrom, $dateTo])->filter()->count() }} filter(s) active
+                                </span>
+                            </div>
+                        @endif
                     </form>
                 </div>
-            @else
-                <div class="text-sm text-gray-600">
-                    <span class="font-semibold">Printed filters:</span>
-                    Action: <span class="font-semibold">{{ $selectedAction !== '' ? ($actionLabels[$selectedAction] ?? $selectedAction) : 'All' }}</span>,
-                    Date: <span class="font-semibold">{{ $dateFrom !== '' ? $dateFrom : 'Any' }}</span> to <span class="font-semibold">{{ $dateTo !== '' ? $dateTo : 'Any' }}</span>
-                </div>
-            @endif
+            </div>
 
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="overflow-x-auto audit-table-wrap">
@@ -169,17 +102,10 @@
                         </tbody>
                     </table>
                 </div>
-                @if (! $isPrint)
-                    <div class="border-t border-gray-200 px-4 py-3">{{ $logs->links() }}</div>
-                @endif
+                <div class="border-t border-gray-200 px-4 py-3">{{ $logs->links() }}</div>
             </div>
         </div>
     </div>
 
-    @if ($isPrint)
-        <script>
-            window.addEventListener('load', () => window.print());
-        </script>
-    @endif
 </x-app-layout>
 

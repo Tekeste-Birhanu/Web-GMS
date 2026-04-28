@@ -18,9 +18,7 @@ class AuditLogController extends Controller
 
         $logsQuery = $this->buildFilteredQuery($filters);
 
-        $logs = $filters['isPrint']
-            ? $logsQuery->latest()->limit(5000)->get()
-            : $logsQuery->latest()->paginate(20)->withQueryString();
+        $logs = $logsQuery->latest()->paginate(20)->withQueryString();
 
         $actions = AuditLog::query()
             ->select('action')
@@ -32,11 +30,9 @@ class AuditLogController extends Controller
             'logs' => $logs,
             'actions' => $actions,
             'actionLabels' => $this->actionLabels(),
-            'search' => $filters['search'],
             'selectedAction' => $filters['action'],
             'dateFrom' => $filters['dateFrom'],
             'dateTo' => $filters['dateTo'],
-            'isPrint' => $filters['isPrint'],
         ]);
     }
 
@@ -126,11 +122,10 @@ class AuditLogController extends Controller
     }
 
     /**
-     * @return array{search:string,action:string,dateFrom:string,dateTo:string,isPrint:bool,fromBoundary:?Carbon,toBoundary:?Carbon}
+     * @return array{action:string,dateFrom:string,dateTo:string,fromBoundary:?Carbon,toBoundary:?Carbon}
      */
     private function extractFilters(Request $request): array
     {
-        $search = trim((string) $request->query('search', ''));
         $action = trim((string) $request->query('action', ''));
         $dateFrom = trim((string) $request->query('date_from', ''));
         $dateTo = trim((string) $request->query('date_to', ''));
@@ -154,18 +149,16 @@ class AuditLogController extends Controller
         }
 
         return [
-            'search' => $search,
             'action' => $action,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
-            'isPrint' => $request->boolean('print'),
             'fromBoundary' => $fromBoundary,
             'toBoundary' => $toBoundary,
         ];
     }
 
     /**
-     * @param  array{search:string,action:string,dateFrom:string,dateTo:string,isPrint:bool,fromBoundary:?Carbon,toBoundary:?Carbon}  $filters
+     * @param  array{action:string,dateFrom:string,dateTo:string,fromBoundary:?Carbon,toBoundary:?Carbon}  $filters
      */
     private function buildFilteredQuery(array $filters): Builder
     {
@@ -173,18 +166,7 @@ class AuditLogController extends Controller
             ->with('actor:id,name,email')
             ->when($filters['action'] !== '', fn ($query) => $query->where('action', $filters['action']))
             ->when($filters['fromBoundary'] !== null, fn ($query) => $query->where('created_at', '>=', $filters['fromBoundary']))
-            ->when($filters['toBoundary'] !== null, fn ($query) => $query->where('created_at', '<=', $filters['toBoundary']))
-            ->when($filters['search'] !== '', function ($query) use ($filters): void {
-                $query->where(function ($subQuery) use ($filters): void {
-                    $subQuery->where('action', 'like', '%'.$filters['search'].'%')
-                        ->orWhere('request_path', 'like', '%'.$filters['search'].'%')
-                        ->orWhere('ip_address', 'like', '%'.$filters['search'].'%')
-                        ->orWhereHas('actor', function ($actorQuery) use ($filters): void {
-                            $actorQuery->where('name', 'like', '%'.$filters['search'].'%')
-                                ->orWhere('email', 'like', '%'.$filters['search'].'%');
-                        });
-                });
-            });
+            ->when($filters['toBoundary'] !== null, fn ($query) => $query->where('created_at', '<=', $filters['toBoundary']));
     }
 }
 
