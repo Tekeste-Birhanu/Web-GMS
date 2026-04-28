@@ -97,7 +97,7 @@
                                 </button>
                             </div>
 
-                            <form x-show="view === 'staff'" method="GET" action="{{ route('admin.users.index') }}" class="flex w-full items-center gap-2 md:w-auto">
+                            <form x-show="view === 'staff'" method="GET" action="{{ route('admin.users.index') }}" class="flex flex-col gap-3 md:flex-row md:items-center md:w-auto">
                                 <input type="hidden" name="customer_search" value="{{ $customerSearch }}">
                                 <x-text-input
                                     type="text"
@@ -106,15 +106,17 @@
                                     class="w-full md:w-80"
                                     placeholder="Search staff (name, email, phone, role)"
                                 />
-                                <x-primary-button>Search</x-primary-button>
-                                @if ($staffSearch !== '')
-                                    <a href="{{ route('admin.users.index', ['customer_search' => $customerSearch]) }}" class="rounded-md bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200">
-                                        Clear
-                                    </a>
-                                @endif
+                                <div class="flex gap-2">
+                                    <x-primary-button class="flex-1 md:flex-none">Search</x-primary-button>
+                                    @if ($staffSearch !== '')
+                                        <a href="{{ route('admin.users.index', ['customer_search' => $customerSearch]) }}" class="rounded-md bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200">
+                                            Clear
+                                        </a>
+                                    @endif
+                                </div>
                             </form>
 
-                            <form x-show="view === 'customers'" method="GET" action="{{ route('admin.users.index') }}" class="flex w-full items-center gap-2 md:w-auto">
+                            <form x-show="view === 'customers'" method="GET" action="{{ route('admin.users.index') }}" class="flex flex-col gap-3 md:flex-row md:items-center md:w-auto">
                                 <input type="hidden" name="staff_search" value="{{ $staffSearch }}">
                                 <x-text-input
                                     type="text"
@@ -123,12 +125,14 @@
                                     class="w-full md:w-80"
                                     placeholder="Search customers (name, email, phone)"
                                 />
-                                <x-primary-button>Search</x-primary-button>
-                                @if ($customerSearch !== '')
-                                    <a href="{{ route('admin.users.index', ['staff_search' => $staffSearch, 'customer_search' => null]) }}" class="rounded-md bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200">
-                                        Clear
-                                    </a>
-                                @endif
+                                <div class="flex gap-2">
+                                    <x-primary-button class="flex-1 md:flex-none">Search</x-primary-button>
+                                    @if ($customerSearch !== '')
+                                        <a href="{{ route('admin.users.index', ['staff_search' => $staffSearch, 'customer_search' => null]) }}" class="rounded-md bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200">
+                                            Clear
+                                        </a>
+                                    @endif
+                                </div>
                             </form>
                         </div>
 
@@ -136,7 +140,7 @@
                             <div x-show="view === 'staff'">
                                 <h3 class="text-base font-semibold text-gray-800">Staff</h3>
                                 <div class="mt-3 overflow-x-auto">
-                                    <table class="min-w-full divide-y divide-gray-200">
+                                    <table class="min-w-[640px] w-full divide-y divide-gray-200">
                                         <thead class="bg-gray-50">
                                             <tr>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Name</th>
@@ -201,7 +205,7 @@
                             <div x-show="view === 'customers'">
                                 <h3 class="text-base font-semibold text-gray-800">Customers</h3>
                                 <div class="mt-3 overflow-x-auto">
-                                    <table class="min-w-full divide-y divide-gray-200">
+                                    <table class="min-w-[480px] w-full divide-y divide-gray-200">
                                         <thead class="bg-gray-50">
                                             <tr>
                                                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">Name</th>

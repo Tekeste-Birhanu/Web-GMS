@@ -57,7 +57,7 @@
 
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="overflow-x-auto audit-table-wrap">
-                    <table class="min-w-full divide-y divide-gray-200 audit-table">
+                    <table class="min-w-[800px] w-full divide-y divide-gray-200 audit-table">
                         <thead class="bg-gray-50">
                             <tr>
                                 <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Time</th>

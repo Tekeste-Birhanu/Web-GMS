@@ -29,9 +29,6 @@
                                 <div class="min-w-0 w-full sm:flex-1">
                                     {{ $header }}
                                 </div>
-                                <div class="hidden lg:flex w-auto justify-end items-center gap-2" aria-label="Change language">
-                                    @include('components.lang-switch')
-                                </div>
                             </div>
                         </div>
                     </header>

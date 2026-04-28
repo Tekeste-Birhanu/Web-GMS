@@ -5,9 +5,6 @@
                 <h2 class="text-xl font-semibold text-slate-800">{{ __('Customer Testimonials') }}</h2>
                 <p class="mt-1 text-sm text-slate-500">{{ __('Approve customer feedback comments to publish them on the homepage.') }}</p>
             </div>
-            <a href="{{ route('homepage') }}" target="_blank" class="inline-flex w-full items-center justify-center rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto">
-                {{ __('View Homepage') }}
-            </a>
         </div>
     </x-slot>
 
@@ -32,7 +29,7 @@
             @endif
 
             <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-                <table class="min-w-[860px] divide-y divide-slate-200">
+                <table class="min-w-[700px] w-full divide-y divide-slate-200">
                     <thead class="bg-slate-50">
                         <tr>
                             <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{{ __('Request') }}</th>

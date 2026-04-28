@@ -3,7 +3,7 @@
         <div class="flex items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Reports') }}</h2>
             <div class="flex items-center gap-2 print:hidden">
-                <button onclick="window.print()" class="inline-flex items-center rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">{{ __('Print') }}</button>
+                <button onclick="window.print()" class="inline-flex items-center rounded-md bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700">{{ __('Print') }}</button>
             </div>
         </div>
     </x-slot>
@@ -121,6 +121,22 @@
             line-height: 1.2;
         }
 
+        /* Mobile improvements */
+        @media (max-width: 640px) {
+            .metric-value {
+                font-size: 1.25rem;
+            }
+            
+            .summary-card {
+                padding: 0.75rem;
+            }
+            
+            .chart-container {
+                height: 250px;
+                margin: 1rem 0;
+            }
+        }
+
         .preset-button {
             transition: all 0.2s ease;
             border-radius: 8px;
@@ -212,7 +228,7 @@
             <!-- Total Summary Section (All-Time Metrics) -->
             <div class="mb-6">
                 <h3 class="text-lg font-semibold text-gray-800 mb-4">{{ __('All-Time Summary') }}</h3>
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     <div class="summary-card bg-slate-50 border-slate-200" x-data="{ showTotalRevenueAmount: false }">
                         <p class="metric-label text-gray-700">{{ __('Total Revenue') }}</p>
                         <div class="flex items-center justify-between min-h-[2.5rem]">
@@ -277,46 +293,46 @@
                 <h3 class="text-lg font-semibold text-gray-800 mb-4">{{ __('Filtered Period Summary') }}</h3>
             </div>
 
-            <div class="filter-section p-6 print:hidden">
+            <div class="filter-section p-4 sm:p-6 print:hidden">
                 <form method="GET" action="{{ route('reports.index') }}" id="reportFilter" class="space-y-6">
                     <!-- Quick Presets -->
-                    <div>
+                    <div class="hidden sm:block">
                         <p class="text-sm font-medium text-gray-700 mb-3">{{ __('Quick Date Ranges') }}</p>
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="setDateRange('today')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                            <button type="button" onclick="setDateRange('today')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
                                 {{ __('Today') }}
                             </button>
-                            <button type="button" onclick="setDateRange('yesterday')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                            <button type="button" onclick="setDateRange('yesterday')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
                                 {{ __('Yesterday') }}
                             </button>
-                            <button type="button" onclick="setDateRange('thisWeek')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                            <button type="button" onclick="setDateRange('thisWeek')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
                                 {{ __('This Week') }}
                             </button>
-                            <button type="button" onclick="setDateRange('lastWeek')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                            <button type="button" onclick="setDateRange('lastWeek')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
                                 {{ __('Last Week') }}
                             </button>
-                            <button type="button" onclick="setDateRange('thisMonth')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                            <button type="button" onclick="setDateRange('thisMonth')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
                                 {{ __('This Month') }}
                             </button>
-                            <button type="button" onclick="setDateRange('lastMonth')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                            <button type="button" onclick="setDateRange('lastMonth')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
                                 {{ __('Last Month') }}
                             </button>
-                            <button type="button" onclick="setDateRange('last30Days')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                            <button type="button" onclick="setDateRange('last30Days')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
                                 {{ __('Last 30 Days') }}
                             </button>
-                            <button type="button" onclick="setDateRange('last90Days')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700">
+                            <button type="button" onclick="setDateRange('last90Days')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
                                 {{ __('Last 90 Days') }}
                             </button>
-                            <button type="button" onclick="setDateRange('thisYear')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700 font-semibold">
+                            <button type="button" onclick="setDateRange('thisYear')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700 font-semibold">
                                 {{ __('This Year') }}
                             </button>
-                            <button type="button" onclick="setDateRange('lastYear')" class="preset-button inline-flex items-center border border-gray-300 px-4 py-2 text-sm text-gray-700 font-semibold">
+                            <button type="button" onclick="setDateRange('lastYear')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700 font-semibold">
                                 {{ __('Last Year') }}
                             </button>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                         <div>
                             <x-input-label for="start_date" :value="__('Start Date')" class="text-sm font-medium text-gray-700" />
                             <x-text-input id="start_date" name="start_date" type="date" class="mt-1 block w-full date-input" :value="$startDate" />
@@ -347,7 +363,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8 fade-in">
+            <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8 fade-in">
                 <div class="summary-card">
                     <p class="metric-label">{{ __('Requests Created') }}</p>
                     <p class="metric-value text-gray-900">{{ number_format($requestsCreated) }}</p>
