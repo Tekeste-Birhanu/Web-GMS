@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ServiceRequestFeedback;
 use App\Support\WebsiteContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,8 +15,16 @@ class HomepageContentController extends Controller
 {
     public function edit(): View
     {
+        $testimonials = ServiceRequestFeedback::query()
+            ->approvedForHomepage()
+            ->with(['customer:id,name', 'serviceRequest:id,vehicle_plate'])
+            ->orderByDesc('homepage_approved_at')
+            ->limit(6)
+            ->get();
+
         return view('admin.website.homepage-edit', [
             'content' => WebsiteContent::get(),
+            'testimonials' => $testimonials,
         ]);
     }
 

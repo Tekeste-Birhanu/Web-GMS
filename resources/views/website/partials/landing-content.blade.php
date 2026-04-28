@@ -32,6 +32,7 @@
                 <a data-nav-link data-nav-target="home" class="whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-slate-900" href="{{ route('homepage') }}#home">{{ __('Home') }}</a>
                 <a data-nav-link data-nav-target="services" class="whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-slate-900" href="#services">{{ __('Services') }}</a>
                 <a data-nav-link data-nav-target="about" class="whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-slate-900" href="#about">{{ __('About Us') }}</a>
+                <a data-nav-link data-nav-target="testimonials" class="whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-slate-900" href="#testimonials">{{ __('Reviews') }}</a>
                 <a data-nav-link data-nav-target="contact" class="whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-slate-900" href="#contact">{{ __('Contact') }}</a>
             </div>
 
@@ -73,6 +74,7 @@
                                 <a data-nav-link data-nav-target="home" class="rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('homepage') }}#home">{{ __('Home') }}</a>
                                 <a data-nav-link data-nav-target="services" class="rounded-lg px-3 py-2 hover:bg-slate-50" href="#services">{{ __('Services') }}</a>
                                 <a data-nav-link data-nav-target="about" class="rounded-lg px-3 py-2 hover:bg-slate-50" href="#about">{{ __('About Us') }}</a>
+                                <a data-nav-link data-nav-target="testimonials" class="rounded-lg px-3 py-2 hover:bg-slate-50" href="#testimonials">{{ __('Reviews') }}</a>
                                 <a data-nav-link data-nav-target="contact" class="rounded-lg px-3 py-2 hover:bg-slate-50" href="#contact">{{ __('Contact') }}</a>
                             </div>
 
@@ -247,6 +249,54 @@
         </div>
     </section>
 
+    <section id="testimonials" class="bg-white py-20 sm:py-24">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="mx-auto max-w-3xl text-center">
+                <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{{ __('Reviews') }}</p>
+                <h2 class="text-3xl font-black text-slate-900 sm:text-4xl">{{ __('What Our Customers Say') }}</h2>
+                <p class="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
+                    {{ __('Real feedback from satisfied customers about our quality service and expertise.') }}
+                </p>
+            </div>
+
+            <div class="mx-auto mt-12 grid max-w-7xl grid-cols-1 gap-8 px-4 sm:grid-cols-2 lg:grid-cols-3 sm:px-6 lg:px-8">
+                @forelse ($testimonials as $testimonial)
+                    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:border-[#008080] hover:shadow-md">
+                        <div class="mb-4 flex items-center gap-1">
+                            @for ($i = 1; $i <= 5; $i++)
+                                @if ($i <= $testimonial->rating)
+                                    <svg class="h-5 w-5 text-amber-400 fill-current" viewBox="0 0 20 20">
+                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                                    </svg>
+                                @else
+                                    <svg class="h-5 w-5 text-gray-300 fill-current" viewBox="0 0 20 20">
+                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                                    </svg>
+                                @endif
+                            @endfor
+                        </div>
+                        <blockquote class="mb-4 text-slate-700">{{ $testimonial->comment }}</blockquote>
+                        <div class="flex items-center gap-3">
+                            @if ($testimonial->customer?->profile_photo_path)
+                                <img src="{{ asset('storage/'.$testimonial->customer->profile_photo_path) }}" alt="{{ $testimonial->customer->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-200">
+                            @else
+                                <div class="h-10 w-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-sm font-semibold text-slate-500">{{ strtoupper(substr($testimonial->customer?->name ?? '-', 0, 1)) }}</div>
+                            @endif
+                            <div>
+                                <p class="font-semibold text-slate-900">{{ $testimonial->customer?->name ?? __('Anonymous') }}</p>
+                                <p class="text-sm text-slate-500">{{ __('Service Request') }} #{{ $testimonial->service_request_id }}</p>
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="col-span-full text-center py-12">
+                        <p class="text-slate-500">{{ __('No testimonials available yet. Check back soon!') }}</p>
+                    </div>
+                @endforelse
+            </div>
+        </div>
+    </section>
+
     <section id="contact" class="bg-slate-50 py-20 sm:py-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto max-w-3xl text-center">
@@ -409,7 +459,7 @@
 <script>
     (() => {
         const navLinks = Array.from(document.querySelectorAll('[data-nav-link]'));
-        const sectionIds = ['home', 'services', 'about', 'contact'];
+        const sectionIds = ['home', 'services', 'about', 'testimonials', 'contact'];
         const sections = sectionIds
             .map((id) => document.getElementById(id))
             .filter(Boolean);
