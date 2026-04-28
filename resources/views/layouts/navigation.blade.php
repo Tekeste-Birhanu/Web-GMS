@@ -208,6 +208,15 @@
                 </button>
             </div>
 
+            <div class="border-b border-slate-500/45 px-4 py-3">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">{{ __('Language') }}</span>
+                    <div class="flex-shrink-0 lg:hidden">
+                        @include('components.lang-switch')
+                    </div>
+                </div>
+            </div>
+
             <div class="h-[calc(100%-5rem)] overflow-y-auto px-3 py-4">
                 <div class="space-y-1">
                     @foreach ($links as $link)
@@ -227,24 +236,21 @@
                     @endforeach
                 </div>
 
-                <div class="mt-6 border-t border-slate-500/45 pt-4">
-                    <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 rounded-md px-1 py-1.5 hover:bg-white/10">
-                        @if ($user->profile_photo_path)
-                            <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-400/45" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                            <div class="hidden h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
-                        @else
-                            <div class="h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
-                        @endif
-                        <div>
-                            <p class="text-sm font-semibold text-slate-100">{{ $user->name }}</p>
-                        </div>
-                    </a>
-                    
-                    <!-- Language Toggle -->
-                    <div class="mt-1" aria-label="{{ __('Language') }}">
-                        @include('components.lang-switch')
+                <div class="mt-4 border-t border-slate-500/45 pt-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 rounded-md px-1 py-1 hover:bg-white/10">
+                            @if ($user->profile_photo_path)
+                                <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-400/45" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                                <div class="hidden h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+                            @else
+                                <div class="h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+                            @endif
+                            <div>
+                                <p class="text-sm font-semibold text-slate-100">{{ $user->name }}</p>
+                            </div>
+                        </a>
                     </div>
-                    
+
                     <form method="POST" action="{{ route('logout') }}" class="mt-2">
                         @csrf
                         <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-300 hover:bg-rose-500/15">{{ __('Log Out') }}</button>
@@ -284,24 +290,25 @@
             </div>
         </div>
 
-        <div class="border-t border-slate-500/45 p-4">
-            <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 rounded-md px-1 py-1.5 hover:bg-white/10">
-                @if ($user->profile_photo_path)
-                    <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-400/45" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                    <div class="hidden h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
-                @else
-                    <div class="h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
-                @endif
-                <div>
-                    <p class="text-sm font-semibold text-slate-100">{{ $user->name }}</p>
+                <div class="border-t border-slate-500/45 p-4">
+            <div class="flex items-center justify-between gap-3">
+                <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 rounded-md px-1 py-1 hover:bg-white/10">
+                    @if ($user->profile_photo_path)
+                        <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-400/45" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                        <div class="hidden h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+                    @else
+                        <div class="h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+                    @endif
+                    <div>
+                        <p class="text-sm font-semibold text-slate-100">{{ $user->name }}</p>
+                    </div>
+                </a>
+
+                <div class="flex-shrink-0 lg:hidden">
+                    @include('components.lang-switch')
                 </div>
-            </a>
-            
-            <!-- Language Toggle -->
-            <div class="mt-2" aria-label="{{ __('Language') }}">
-                @include('components.lang-switch')
             </div>
-            
+
             <form method="POST" action="{{ route('logout') }}" class="mt-2">
                 @csrf
                 <button type="submit" class="w-full rounded-md px-3 py-2 text-left text-sm text-rose-300 hover:bg-rose-500/15">{{ __('Log Out') }}</button>

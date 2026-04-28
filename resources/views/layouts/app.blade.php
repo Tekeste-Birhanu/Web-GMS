@@ -29,6 +29,9 @@
                                 <div class="min-w-0 w-full sm:flex-1">
                                     {{ $header }}
                                 </div>
+                                <div class="hidden lg:flex lg:items-center lg:gap-3">
+                                    @include('components.lang-switch')
+                                </div>
                             </div>
                         </div>
                     </header>

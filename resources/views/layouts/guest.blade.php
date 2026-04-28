@@ -18,7 +18,7 @@
     <body class="font-sans antialiased text-slate-900">
         <div class="min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:px-6 bg-transparent">
             <div class="w-full max-w-md px-6 mb-3">
-                <div class="flex items-center justify-end">
+                <div class="flex items-center justify-end max-sm:scale-75 max-sm:origin-top-right sm:scale-100">
                     @include('components.lang-switch')
                 </div>
             </div>
