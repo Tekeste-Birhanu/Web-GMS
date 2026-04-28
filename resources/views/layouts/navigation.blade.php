@@ -2,6 +2,14 @@
     $user = auth()->user();
     $unreadNotificationsCount = $user?->unreadNotifications()->count() ?? 0;
 
+    // For admins show pending testimonial (feedback) count as a badge on Reviews
+    $unapprovedFeedbackCount = 0;
+    if ($user?->role === 'admin') {
+        $unapprovedFeedbackCount = (int) \App\Models\ServiceRequestFeedback::query()
+            ->where('is_homepage_approved', false)
+            ->count();
+    }
+
     $homeRoute = route('dashboard');
 
     $links = [];
@@ -43,6 +51,7 @@
             'icon' => 'reviews',
             'href' => route('admin.testimonials.index'),
             'patterns' => ['admin.testimonials.*'],
+            'badge' => $unapprovedFeedbackCount > 0 ? (string) $unapprovedFeedbackCount : null,
         ];
     }
 
@@ -80,7 +89,7 @@
             ],
         ];
         $links[] = [
-            'label' => __('Pending Part Requests'),
+            'label' => __('Part Requests'),
             'icon' => 'part-requests',
             'href' => route('inventory.requests'),
             'patterns' => ['inventory.requests', 'inventory.part-requests.*'],
@@ -111,8 +120,22 @@
     ];
 
     // Reorder links to preferred sequence without removing any entries.
-    // Desired order: dashboard, users, reports, audit-logs, homepage, reviews, notifications
-    $desiredOrder = ['dashboard', 'users', 'reports', 'audit-logs', 'homepage', 'reviews', 'notifications'];
+    // Use role-specific preferred orders so each role sees the most relevant items first.
+    if ($user?->role === 'admin') {
+        $desiredOrder = ['dashboard', 'users', 'reports', 'audit-logs', 'homepage', 'reviews', 'notifications'];
+    } elseif ($user?->role === 'receptionist') {
+        // Receptionist: focus on requests, approvals, and notifications
+        $desiredOrder = ['dashboard', 'work-orders', 'approvals', 'notifications', 'vehicles', 'inventory', 'part-requests'];
+    } elseif ($user?->role === 'customer') {
+        // Customer: focus on their requests, vehicles and notifications
+        $desiredOrder = ['dashboard', 'work-orders', 'vehicles', 'notifications', 'homepage', 'reviews'];
+    } elseif ($user?->role === 'inventory_manager') {
+        // Inventory manager: prioritize inventory and part requests
+        $desiredOrder = ['dashboard', 'inventory', 'part-requests', 'work-orders', 'notifications', 'reports', 'audit-logs'];
+    } else {
+        // Default ordering for other roles
+        $desiredOrder = ['dashboard', 'work-orders', 'notifications', 'vehicles', 'inventory', 'part-requests', 'homepage', 'reports', 'audit-logs', 'reviews'];
+    }
     $ordered = [];
     foreach ($desiredOrder as $name) {
         foreach ($links as $i => $link) {

@@ -57,11 +57,6 @@ class ServiceRequestFeedbackTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('notifications', [
-            'notifiable_id' => $admin->id,
-            'notifiable_type' => User::class,
-        ]);
-
-        $this->assertDatabaseHas('notifications', [
             'notifiable_id' => $receptionist->id,
             'notifiable_type' => User::class,
         ]);
@@ -148,9 +143,6 @@ class ServiceRequestFeedbackTest extends TestCase
             'comment' => 'Updated feedback after final check.',
         ])->assertRedirect();
 
-        $this->assertTrue(
-            $admin->notifications()->where('data->key', 'service_request.feedback_updated')->exists()
-        );
         $this->assertTrue(
             $receptionist->notifications()->where('data->key', 'service_request.feedback_updated')->exists()
         );

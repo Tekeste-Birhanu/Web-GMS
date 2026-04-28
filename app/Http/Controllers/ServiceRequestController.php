@@ -1048,7 +1048,7 @@ class ServiceRequestController extends Controller
         );
 
         $this->notifyRoleUsers(
-            ['admin', 'receptionist'],
+            ['receptionist'],
             $notificationKey,
             $notificationTitle,
             $notificationMessage,
