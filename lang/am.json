@@ -427,5 +427,20 @@
   "Payment proof can only be submitted for issued invoices.": "የክፍያ ማረጋገጫ ለተሰጡ ደረሰኞች ብቻ ማስገባት ይቻላል።",
   "Payment proof file is required.": "የክፍያ ማረጋገጫ ፋይል ያስፈልጋል።",
   "Only pending customer payment submissions can be approved.": "በመጠባበቅ ላይ ያሉ የደንበኛ ክፍያ ማስገባቶች ብቻ ሊፈቀዱ ይችላሉ።",
-  "Only pending customer payment submissions can be rejected.": "በመጠባበቅ ላይ ያሉ የደንበኛ ክፍያ ማስገባቶች ብቻ ሊከለከሉ ይችላሉ።"
+  "Only pending customer payment submissions can be rejected.": "በመጠባበቅ ላይ ያሉ የደንበኛ ክፍያ ማስገባቶች ብቻ ሊከለከሉ ይችላሉ።",
+  "Permission Request": "የፈቃድ ጥያቄ",
+  "Grant": "ፈቃድ ስጥ",
+  "Website content": "የድህረገፅ ይዘት",
+  "Website content saved.": "የድህረገፅ ይዘት ተቀመጠ።"
+  ,
+  "Page setup": "ገፅ ማቀናበሪያ",
+  "Marketing homepage tab title. Brand name is used across the dashboard, login, receipts, and public site.": "የማርኬቲንግ መነሻ ገጽ ላይ የሚታይ ርዕስ። የብራንድ ስም በዳሽቦርድ፣ በመግባት፣ በደረሰኞች እና በህዝብ ገጽ ላይ ይጠቀማል።",
+  "Page title": "የገፅ ርዕስ",
+  "Brand name": "የብራንድ ስም",
+  "Application-wide name next to the logo and in titles where the product brand appears.": "ከሎጎው አጠገብ እና በርዕሶች የሚታይ የመተግበሪያ አጠቃላይ ስም።",
+  "Short brand (mobile)": "አጭር ብራንድ (ሞባይል)",
+  "Optional short label shown on small mobile widths. Leave blank to auto-use the first word of the brand name.": "በትንሽ ሞባይል ስፋት ላይ የሚታይ አማራጭ አጭር ሌብል። ባዶ ቢቆይ የብራንድ ስም የመጀመሪያ ቃል እንዲጠቀም ይቀርባል።"
+  ,
+  "Website": "ድህረገፅ",
+  "View live site": "በቀጥታ ይመልከቱ"
 }
