@@ -44,8 +44,8 @@
                     @if (Route::has('register'))
                         <a href="{{ route('register') }}" class="rounded-lg bg-[#006565] px-4 py-2 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#008080] active:scale-95 sm:px-5">{{ __('Get Started') }}</a>
                     @endif
+                    @include('components.lang-switch')
                 </div>
-                @include('components.lang-switch')
 
                 <button type="button" class="lg:hidden inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
                     aria-label="{{ __('Open menu') }}" aria-expanded="false" data-marketing-nav-toggle>
@@ -79,6 +79,7 @@
                             </div>
 
                             <div class="mt-4 flex flex-wrap gap-3 border-t border-slate-200 pt-4">
+                                @include('components.lang-switch')
                                 @if (Route::has('login'))
                                     <a href="{{ route('login') }}" class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">{{ __('Login') }}</a>
                                 @endif
@@ -259,40 +260,86 @@
                 </p>
             </div>
 
-            <div class="mx-auto mt-12 grid max-w-7xl grid-cols-1 gap-8 px-4 sm:grid-cols-2 lg:grid-cols-3 sm:px-6 lg:px-8">
-                @forelse ($testimonials as $testimonial)
-                    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:border-[#008080] hover:shadow-md">
-                        <div class="mb-4 flex items-center gap-1">
-                            @for ($i = 1; $i <= 5; $i++)
-                                @if ($i <= $testimonial->rating)
-                                    <svg class="h-5 w-5 text-amber-400 fill-current" viewBox="0 0 20 20">
-                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                    </svg>
-                                @else
-                                    <svg class="h-5 w-5 text-gray-300 fill-current" viewBox="0 0 20 20">
-                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                                    </svg>
-                                @endif
-                            @endfor
-                        </div>
-                        <blockquote class="mb-4 text-slate-700">{{ $testimonial->comment }}</blockquote>
-                        <div class="flex items-center gap-3">
-                            @if ($testimonial->customer?->profile_photo_path)
-                                <img src="{{ asset('storage/'.$testimonial->customer->profile_photo_path) }}" alt="{{ $testimonial->customer->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-200">
-                            @else
-                                <div class="h-10 w-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-sm font-semibold text-slate-500">{{ strtoupper(substr($testimonial->customer?->name ?? '-', 0, 1)) }}</div>
-                            @endif
-                            <div>
-                                <p class="font-semibold text-slate-900">{{ $testimonial->customer?->name ?? __('Anonymous') }}</p>
-                                <p class="text-sm text-slate-500">{{ __('Service Request') }} #{{ $testimonial->service_request_id }}</p>
-                            </div>
+            <div class="mx-auto mt-12 max-w-4xl px-4 sm:px-6 lg:px-8" x-data="reviewsSlider()">
+                <div class="relative">
+                    <!-- Slider Container -->
+                    <div class="overflow-hidden rounded-2xl">
+                        <div class="flex transition-transform duration-500 ease-in-out" 
+                             :style="`transform: translateX(-${currentIndex * 100}%)`">
+                            @forelse ($testimonials as $testimonial)
+                                <div class="w-full flex-shrink-0 px-4">
+                                    <div class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+                                        <div class="mb-6 flex items-center justify-center gap-1">
+                                            @for ($i = 1; $i <= 5; $i++)
+                                                @if ($i <= $testimonial->rating)
+                                                    <svg class="h-6 w-6 text-amber-400 fill-current" viewBox="0 0 20 20">
+                                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                                                    </svg>
+                                                @else
+                                                    <svg class="h-6 w-6 text-gray-300 fill-current" viewBox="0 0 20 20">
+                                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                                                    </svg>
+                                                @endif
+                                            @endfor
+                                        </div>
+                                        <blockquote class="mb-6 text-center text-lg text-slate-700 italic leading-relaxed">
+                                            "{{ $testimonial->comment }}"
+                                        </blockquote>
+                                        <div class="flex items-center justify-center gap-4">
+                                            @if ($testimonial->customer?->profile_photo_path)
+                                                <img src="{{ asset('storage/'.$testimonial->customer->profile_photo_path) }}" alt="{{ $testimonial->customer->name }}" class="h-12 w-12 rounded-full object-cover border border-slate-200">
+                                            @else
+                                                <div class="h-12 w-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-sm font-semibold text-slate-500">{{ strtoupper(substr($testimonial->customer?->name ?? '-', 0, 1)) }}</div>
+                                            @endif
+                                            <div class="text-center">
+                                                <p class="font-semibold text-slate-900">{{ $testimonial->customer?->name ?? __('Anonymous') }}</p>
+                                                <p class="text-sm text-slate-500">{{ __('Service Request') }} #{{ $testimonial->service_request_id }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <div class="w-full flex-shrink-0 px-4">
+                                    <div class="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+                                        <p class="text-slate-500">{{ __('No testimonials available yet. Check back soon!') }}</p>
+                                    </div>
+                                </div>
+                            @endforelse
                         </div>
                     </div>
-                @empty
-                    <div class="col-span-full text-center py-12">
-                        <p class="text-slate-500">{{ __('No testimonials available yet. Check back soon!') }}</p>
+
+                    <!-- Navigation Buttons -->
+                    @if ($testimonials->count() > 1)
+                        <button @click="prev()" 
+                                class="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white hover:scale-110"
+                                :disabled="currentIndex === 0"
+                                :class="currentIndex === 0 ? 'opacity-50 cursor-not-allowed' : ''">
+                            <svg class="h-5 w-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </button>
+                        <button @click="next()" 
+                                class="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white hover:scale-110"
+                                :disabled="currentIndex === {{ $testimonials->count() - 1 }}"
+                                :class="currentIndex === {{ $testimonials->count() - 1 }} ? 'opacity-50 cursor-not-allowed' : ''">
+                            <svg class="h-5 w-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </button>
+                    @endif
+                </div>
+
+                <!-- Dots Indicator -->
+                @if ($testimonials->count() > 1)
+                    <div class="mt-6 flex justify-center gap-2">
+                        @foreach ($testimonials as $index => $testimonial)
+                            <button @click="goToSlide({{ $index }})" 
+                                    class="h-2 w-2 rounded-full transition-all"
+                                    :class="currentIndex === {{ $index }} ? 'bg-teal-600 w-8' : 'bg-slate-300 hover:bg-slate-400'">
+                            </button>
+                        @endforeach
                     </div>
-                @endforelse
+                @endif
             </div>
         </div>
     </section>
@@ -378,40 +425,31 @@
                     </div>
                 @endforeach
             </div>
-        </div>
-    </section>
 
-    <section class="relative overflow-hidden bg-white py-20 sm:py-24">
-        <div class="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-            @if ($editable)
-                <input type="text" name="cta[title]" value="{{ old('cta.title', data_get($c, 'cta.title')) }}" required
-                    class="mb-8 w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-4xl font-black leading-tight text-slate-900 shadow-sm focus:border-teal-500 focus:ring-teal-500 md:text-5xl">
-                <textarea name="cta[body]" rows="3" required
-                    class="mb-12 w-full rounded-md border border-slate-300 bg-white px-2 py-2 text-lg text-slate-600 shadow-sm focus:border-teal-500 focus:ring-teal-500 md:text-xl">{{ old('cta.body', data_get($c, 'cta.body')) }}</textarea>
-                <div class="flex flex-col justify-center gap-6 sm:flex-row">
-                    @if (Route::has('login'))
-                        <span class="inline-flex rounded-xl bg-[#006565]/90 px-10 py-4 text-lg font-bold text-white ring-1 ring-slate-200">
+            <!-- Get Started Button -->
+            <div class="mt-12 text-center">
+                @if (Route::has('login'))
+                    @if ($editable)
+                        <span class="group relative inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 px-8 py-3 text-base font-bold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-2xl">
+                            <svg class="h-5 w-5 transition-transform duration-300 group-hover:rotate-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                            </svg>
                             {{ __('Get Started') }}
+                            <div class="absolute inset-0 rounded-full bg-white opacity-0 transition-opacity duration-300 group-hover:opacity-20"></div>
                         </span>
+                    @else
+                        <a href="{{ route('login') }}" class="group relative inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 px-8 py-3 text-base font-bold text-white shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:-translate-y-1">
+                            <svg class="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                            </svg>
+                            {{ __('Get Started') }}
+                            <div class="absolute inset-0 rounded-full bg-gradient-to-r from-white/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"></div>
+                            <div class="absolute -inset-1 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 opacity-0 blur transition-opacity duration-300 group-hover:opacity-30"></div>
+                        </a>
                     @endif
-                </div>
-                @error('cta.title') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
-                @error('cta.body') <p class="mt-2 text-sm text-rose-600">{{ $message }}</p> @enderror
-            @else
-                <h2 class="mb-8 text-4xl font-black leading-tight text-slate-900 md:text-5xl">
-                    {{ data_get($c, 'cta.title') }}
-                </h2>
-                <p class="mb-12 text-lg text-slate-600 md:text-xl">
-                    {{ data_get($c, 'cta.body') }}
-                </p>
-                <div class="flex flex-col justify-center gap-6 sm:flex-row">
-                    @if (Route::has('login'))
-                        <a href="{{ route('login') }}" class="rounded-xl bg-[#006565] px-10 py-4 text-lg font-bold text-white transition-all hover:-translate-y-1 hover:shadow-xl">{{ __('Get Started') }}</a>
-                    @endif
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
-        <div class="absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-transparent via-[#006565] to-transparent opacity-20"></div>
     </section>
 </main>
 
@@ -457,6 +495,63 @@
 </footer>
 
 <script>
+    // Reviews Slider Component
+    function reviewsSlider() {
+        return {
+            currentIndex: 0,
+            autoplayInterval: null,
+            
+            init() {
+                // Start autoplay
+                this.startAutoplay();
+                
+                // Pause on hover
+                this.$el.addEventListener('mouseenter', () => this.stopAutoplay());
+                this.$el.addEventListener('mouseleave', () => this.startAutoplay());
+                
+                // Keyboard navigation
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowLeft') this.prev();
+                    if (e.key === 'ArrowRight') this.next();
+                });
+            },
+            
+            next() {
+                const totalSlides = {{ $testimonials->count() }};
+                if (this.currentIndex < totalSlides - 1) {
+                    this.currentIndex++;
+                } else {
+                    this.currentIndex = 0; // Loop back to first
+                }
+            },
+            
+            prev() {
+                const totalSlides = {{ $testimonials->count() }};
+                if (this.currentIndex > 0) {
+                    this.currentIndex--;
+                } else {
+                    this.currentIndex = totalSlides - 1; // Loop to last
+                }
+            },
+            
+            goToSlide(index) {
+                this.currentIndex = index;
+            },
+            
+            startAutoplay() {
+                this.stopAutoplay();
+                this.autoplayInterval = setInterval(() => this.next(), 5000);
+            },
+            
+            stopAutoplay() {
+                if (this.autoplayInterval) {
+                    clearInterval(this.autoplayInterval);
+                    this.autoplayInterval = null;
+                }
+            }
+        }
+    }
+
     (() => {
         const navLinks = Array.from(document.querySelectorAll('[data-nav-link]'));
         const sectionIds = ['home', 'services', 'about', 'testimonials', 'contact'];
