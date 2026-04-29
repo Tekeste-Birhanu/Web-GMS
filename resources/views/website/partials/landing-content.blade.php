@@ -494,6 +494,8 @@
     </div>
 </footer>
 
+<div id="testimonials-data" data-count="{{ $testimonials->count() }}" class="hidden" aria-hidden="true"></div>
+
 <script>
     // Reviews Slider Component
     function reviewsSlider() {
@@ -517,7 +519,7 @@
             },
             
             next() {
-                const totalSlides = {{ $testimonials->count() }};
+                const totalSlides = Number(document.getElementById('testimonials-data')?.dataset.count ?? 0);
                 if (this.currentIndex < totalSlides - 1) {
                     this.currentIndex++;
                 } else {
@@ -526,7 +528,7 @@
             },
             
             prev() {
-                const totalSlides = {{ $testimonials->count() }};
+                const totalSlides = Number(document.getElementById('testimonials-data')?.dataset.count ?? 0);
                 if (this.currentIndex > 0) {
                     this.currentIndex--;
                 } else {
