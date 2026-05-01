@@ -14,6 +14,7 @@ class ServiceRequestUpdatedNotification extends Notification
         private readonly string $title,
         private readonly string $message,
         private readonly ?string $key = null,
+        private readonly ?string $url = null,
     ) {
     }
 
@@ -39,7 +40,7 @@ class ServiceRequestUpdatedNotification extends Notification
             'message' => $this->message,
             'key' => $this->key,
             'service_request_id' => $this->serviceRequestId,
-            'url' => route('service-requests.show', $this->serviceRequestId),
+            'url' => $this->url ?? route('service-requests.show', $this->serviceRequestId),
         ];
     }
 }

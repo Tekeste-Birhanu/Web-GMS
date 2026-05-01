@@ -57,6 +57,11 @@ class ServiceRequestFeedbackTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $admin->id,
+            'notifiable_type' => User::class,
+        ]);
+
+        $this->assertDatabaseMissing('notifications', [
             'notifiable_id' => $receptionist->id,
             'notifiable_type' => User::class,
         ]);
@@ -116,7 +121,7 @@ class ServiceRequestFeedbackTest extends TestCase
         $this->assertDatabaseCount('service_request_feedback', 0);
     }
 
-    public function test_customer_feedback_update_sends_updated_notification_to_admin_and_receptionist(): void
+    public function test_customer_feedback_update_sends_updated_notification_to_admin_with_testimonials_url(): void
     {
         $customer = User::factory()->create(['role' => 'customer']);
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
@@ -143,7 +148,14 @@ class ServiceRequestFeedbackTest extends TestCase
             'comment' => 'Updated feedback after final check.',
         ])->assertRedirect();
 
-        $this->assertTrue(
+        $adminNotification = $admin->notifications()
+            ->where('data->key', 'service_request.feedback_updated')
+            ->latest()
+            ->first();
+
+        $this->assertNotNull($adminNotification);
+        $this->assertSame(route('admin.testimonials.index'), $adminNotification->data['url'] ?? null);
+        $this->assertFalse(
             $receptionist->notifications()->where('data->key', 'service_request.feedback_updated')->exists()
         );
     }

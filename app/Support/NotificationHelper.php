@@ -18,6 +18,7 @@ class NotificationHelper
         string $title,
         string $message,
         int $dedupeMinutes = 5,
+        ?string $url = null,
     ): void {
         $users = collect($recipients)
             ->filter()
@@ -51,6 +52,7 @@ class NotificationHelper
             $title,
             $message,
             $key,
+            $url,
         ));
     }
 }

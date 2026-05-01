@@ -1048,11 +1048,13 @@ class ServiceRequestController extends Controller
         );
 
         $this->notifyRoleUsers(
-            ['receptionist'],
+            ['admin'],
             $notificationKey,
             $notificationTitle,
             $notificationMessage,
-            $serviceRequest
+            $serviceRequest,
+            [],
+            route('admin.testimonials.index')
         );
 
         $this->auditLogger->log($request, 'service_request.feedback_submitted', $serviceRequest, [
@@ -1082,7 +1084,15 @@ class ServiceRequestController extends Controller
         ]);
     }
 
-    private function notifyRoleUsers(array $roles, string $key, string $title, string $message, ServiceRequest $serviceRequest, array $excludeUserIds = []): void
+    private function notifyRoleUsers(
+        array $roles,
+        string $key,
+        string $title,
+        string $message,
+        ServiceRequest $serviceRequest,
+        array $excludeUserIds = [],
+        ?string $url = null
+    ): void
     {
         $recipients = User::query()
             ->whereIn('role', $roles)
@@ -1096,7 +1106,9 @@ class ServiceRequestController extends Controller
                 $serviceRequest->id,
                 $key,
                 $title,
-                $message
+                $message,
+                5,
+                $url
             );
         }
     }

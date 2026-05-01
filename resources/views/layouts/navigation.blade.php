@@ -2,14 +2,6 @@
     $user = auth()->user();
     $unreadNotificationsCount = $user?->unreadNotifications()->count() ?? 0;
 
-    // For admins show pending testimonial (feedback) count as a badge on Reviews
-    $unapprovedFeedbackCount = 0;
-    if ($user?->role === 'admin') {
-        $unapprovedFeedbackCount = (int) \App\Models\ServiceRequestFeedback::query()
-            ->where('is_homepage_approved', false)
-            ->count();
-    }
-
     $homeRoute = route('dashboard');
 
     $links = [];
@@ -51,7 +43,6 @@
             'icon' => 'reviews',
             'href' => route('admin.testimonials.index'),
             'patterns' => ['admin.testimonials.*'],
-            'badge' => $unapprovedFeedbackCount > 0 ? (string) $unapprovedFeedbackCount : null,
         ];
     }
 
