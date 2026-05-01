@@ -73,7 +73,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect()->route('login', ['logged_out' => 1]);
     }
 
     private function sendOtp(int $userId, object $user): void

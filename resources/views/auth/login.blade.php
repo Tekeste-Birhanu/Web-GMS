@@ -80,5 +80,15 @@
                 password.removeAttribute('readonly');
             }
         };
+
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            if (!params.has('logged_out')) return;
+
+            history.pushState(null, document.title, window.location.href);
+            window.addEventListener('popstate', function () {
+                window.location.href = "{{ route('homepage') }}";
+            });
+        })();
     </script>
 </x-guest-layout>
