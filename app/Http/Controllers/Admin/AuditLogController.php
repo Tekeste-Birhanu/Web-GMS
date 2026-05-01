@@ -18,7 +18,7 @@ class AuditLogController extends Controller
 
         $logsQuery = $this->buildFilteredQuery($filters);
 
-        $logs = $logsQuery->latest()->paginate(20)->withQueryString();
+        $logs = $logsQuery->latest()->simplePaginate(10)->withQueryString();
 
         $actions = AuditLog::query()
             ->select('action')
