@@ -7,7 +7,7 @@
                     href="{{ route('admin.audit-logs.export', request()->query()) }}"
                     class="inline-flex items-center rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                 >
-                    Export CSV
+                    Export Excel
                 </a>
             </div>
         </div>
@@ -29,11 +29,33 @@
                             </select>
                         </div>
                         <div>
-                            <x-input-label for="date_range" :value="__('Date Range')" />
-                            <div class="mt-1 flex gap-2">
-                                <input id="date_from" name="date_from" type="date" class="w-32 rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $dateFrom }}" />
-                                <input id="date_to" name="date_to" type="date" class="w-32 rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $dateTo }}" />
+                            <x-input-label for="date_from" :value="__('Date Range')" />
+                            <div class="mt-1 flex flex-wrap items-end gap-2">
+                                <div>
+                                    <label for="date_from" class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-500">From</label>
+                                    <input id="date_from" name="date_from" type="date" class="h-10 w-36 rounded-md border-gray-300 bg-white shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $dateFrom }}" />
+                                </div>
+                                <span class="mb-2 text-xs text-gray-400">to</span>
+                                <div>
+                                    <label for="date_to" class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-500">To</label>
+                                    <input id="date_to" name="date_to" type="date" class="h-10 w-36 rounded-md border-gray-300 bg-white shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $dateTo }}" />
+                                </div>
                             </div>
+                        </div>
+                        <div>
+                            <x-input-label for="filter_by" :value="__('Filter By')" />
+                            <select id="filter_by" name="filter_by" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm">
+                                <option value="">Choose filter</option>
+                                <option value="ip" @selected($filterBy === 'ip')>IP Address</option>
+                                <option value="email" @selected($filterBy === 'email')>Email</option>
+                                <option value="user" @selected($filterBy === 'user')>User</option>
+                                <option value="path" @selected($filterBy === 'path')>Request Path</option>
+                                <option value="action" @selected($filterBy === 'action')>Action Key</option>
+                            </select>
+                        </div>
+                        <div>
+                            <x-input-label for="filter_value" :value="__('Value')" />
+                            <input id="filter_value" name="filter_value" type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $filterValue }}" placeholder="Type value to search" />
                         </div>
                         <div class="flex gap-2">
                             <x-primary-button>Apply Filters</x-primary-button>
@@ -44,10 +66,10 @@
                                 Reset
                             </a>
                         </div>
-                        @if($selectedAction || $dateFrom || $dateTo)
+                        @if($selectedAction || $dateFrom || $dateTo || $filterBy || $filterValue)
                             <div class="text-sm text-gray-500">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-800">
-                                    {{ collect([$selectedAction ? $actionLabels[$selectedAction] ?? $selectedAction : null, $dateFrom, $dateTo])->filter()->count() }} filter(s) active
+                                    {{ collect([$selectedAction ? $actionLabels[$selectedAction] ?? $selectedAction : null, $dateFrom, $dateTo, $filterBy && $filterValue ? $filterBy.':'.$filterValue : null])->filter()->count() }} filter(s) active
                                 </span>
                             </div>
                         @endif
@@ -123,7 +145,32 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="border-t border-gray-200 px-4 py-2 shrink-0">{{ $logs->links() }}</div>
+                <div class="border-t border-gray-200 px-4 py-2 shrink-0 flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-gray-500">
+                        {{ $logs->currentPage() }}/{{ $logs->lastPage() }} ({{ $logs->total() }} logs)
+                    </p>
+                    <div class="flex items-center gap-2">
+                        @if ($logs->onFirstPage())
+                            <span class="inline-flex items-center rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-400 cursor-not-allowed">
+                                Previous
+                            </span>
+                        @else
+                            <a href="{{ $logs->previousPageUrl() }}" class="inline-flex items-center rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                                Previous
+                            </a>
+                        @endif
+
+                        @if ($logs->hasMorePages())
+                            <a href="{{ $logs->nextPageUrl() }}" class="inline-flex items-center rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                                Next
+                            </a>
+                        @else
+                            <span class="inline-flex items-center rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-400 cursor-not-allowed">
+                                Next
+                            </span>
+                        @endif
+                    </div>
+                </div>
             </div>
         </div>
 

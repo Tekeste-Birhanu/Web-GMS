@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\AuditLogsExport;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AuditLogController extends Controller
 {
@@ -18,14 +20,13 @@ class AuditLogController extends Controller
 
         $logsQuery = $this->buildFilteredQuery($filters);
 
-        $logs = $logsQuery->latest()->simplePaginate(10)->withQueryString();
+        $logs = $logsQuery->latest()->paginate(10)->withQueryString();
 
         $actions = AuditLog::query()
             ->select('action')
             ->distinct()
             ->orderBy('action')
             ->pluck('action');
-
         return view('admin.audit-logs.index', [
             'logs' => $logs,
             'actions' => $actions,
@@ -33,10 +34,12 @@ class AuditLogController extends Controller
             'selectedAction' => $filters['action'],
             'dateFrom' => $filters['dateFrom'],
             'dateTo' => $filters['dateTo'],
+            'filterBy' => $filters['filterBy'],
+            'filterValue' => $filters['filterValue'],
         ]);
     }
 
-    public function exportCsv(Request $request): StreamedResponse
+    public function exportCsv(Request $request): BinaryFileResponse
     {
         $filters = $this->extractFilters($request);
         $actionLabels = $this->actionLabels();
@@ -46,49 +49,9 @@ class AuditLogController extends Controller
             ->limit(10000)
             ->get();
 
-        $filename = 'audit-logs-'.now()->format('Ymd-His').'.csv';
+        $filename = 'audit-logs-'.now()->format('Ymd-His').'.xlsx';
 
-        return response()->streamDownload(function () use ($logs, $actionLabels): void {
-            $handle = fopen('php://output', 'w');
-
-            if (! $handle) {
-                return;
-            }
-
-            fputcsv($handle, [
-                'Time',
-                'Actor Name',
-                'Actor Email',
-                'Action',
-                'Action Label',
-                'Resource Type',
-                'Resource ID',
-                'Request Method',
-                'Request Path',
-                'IP Address',
-                'Metadata',
-            ]);
-
-            foreach ($logs as $log) {
-                fputcsv($handle, [
-                    $log->created_at?->format('Y-m-d H:i:s'),
-                    $log->actor?->name ?? 'System',
-                    $log->actor?->email ?? '',
-                    $log->action,
-                    $actionLabels[$log->action] ?? $log->action,
-                    class_basename((string) $log->auditable_type),
-                    $log->auditable_id,
-                    $log->request_method,
-                    $log->request_path,
-                    $log->ip_address,
-                    ! empty($log->metadata) ? json_encode($log->metadata, JSON_UNESCAPED_UNICODE) : '',
-                ]);
-            }
-
-            fclose($handle);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return Excel::download(new AuditLogsExport($logs, $actionLabels), $filename);
     }
 
     /**
@@ -122,13 +85,28 @@ class AuditLogController extends Controller
     }
 
     /**
-     * @return array{action:string,dateFrom:string,dateTo:string,fromBoundary:?Carbon,toBoundary:?Carbon}
+     * @return array{
+     *     action:string,
+     *     dateFrom:string,
+     *     dateTo:string,
+     *     filterBy:string,
+     *     filterValue:string,
+     *     fromBoundary:?Carbon,
+     *     toBoundary:?Carbon
+     * }
      */
     private function extractFilters(Request $request): array
     {
         $action = trim((string) $request->query('action', ''));
         $dateFrom = trim((string) $request->query('date_from', ''));
         $dateTo = trim((string) $request->query('date_to', ''));
+        $filterBy = trim((string) $request->query('filter_by', ''));
+        $filterValue = trim((string) $request->query('filter_value', ''));
+
+        $allowedFilterFields = ['ip', 'email', 'user', 'path', 'action'];
+        if (! in_array($filterBy, $allowedFilterFields, true)) {
+            $filterBy = '';
+        }
 
         $fromBoundary = null;
         if ($dateFrom !== '') {
@@ -152,19 +130,48 @@ class AuditLogController extends Controller
             'action' => $action,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
+            'filterBy' => $filterBy,
+            'filterValue' => $filterValue,
             'fromBoundary' => $fromBoundary,
             'toBoundary' => $toBoundary,
         ];
     }
 
     /**
-     * @param  array{action:string,dateFrom:string,dateTo:string,fromBoundary:?Carbon,toBoundary:?Carbon}  $filters
+     * @param  array{
+     *     action:string,
+     *     dateFrom:string,
+     *     dateTo:string,
+     *     filterBy:string,
+     *     filterValue:string,
+     *     fromBoundary:?Carbon,
+     *     toBoundary:?Carbon
+     * }  $filters
      */
     private function buildFilteredQuery(array $filters): Builder
     {
         return AuditLog::query()
             ->with('actor:id,name,email')
             ->when($filters['action'] !== '', fn ($query) => $query->where('action', $filters['action']))
+            ->when($filters['filterBy'] !== '' && $filters['filterValue'] !== '', function ($query) use ($filters) {
+                $value = $filters['filterValue'];
+
+                if ($filters['filterBy'] === 'ip') {
+                    $query->where('ip_address', 'like', '%'.$value.'%');
+                } elseif ($filters['filterBy'] === 'email') {
+                    $query->whereHas('actor', function ($actorQuery) use ($value) {
+                        $actorQuery->where('email', 'like', '%'.$value.'%');
+                    });
+                } elseif ($filters['filterBy'] === 'user') {
+                    $query->whereHas('actor', function ($actorQuery) use ($value) {
+                        $actorQuery->where('name', 'like', '%'.$value.'%');
+                    });
+                } elseif ($filters['filterBy'] === 'path') {
+                    $query->where('request_path', 'like', '%'.$value.'%');
+                } elseif ($filters['filterBy'] === 'action') {
+                    $query->where('action', 'like', '%'.$value.'%');
+                }
+            })
             ->when($filters['fromBoundary'] !== null, fn ($query) => $query->where('created_at', '>=', $filters['fromBoundary']))
             ->when($filters['toBoundary'] !== null, fn ($query) => $query->where('created_at', '<=', $filters['toBoundary']));
     }
