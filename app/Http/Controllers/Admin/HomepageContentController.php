@@ -101,7 +101,6 @@ class HomepageContentController extends Controller
         $validated = $request->validate([
             'page_title' => ['required', 'string', 'max:180'],
             'brand_name' => ['required', 'string', 'max:120'],
-            'brand_short' => ['nullable', 'string', 'max:40'],
             'hero.title' => ['required', 'string', 'max:400'],
             'hero.lead' => ['required', 'string', 'max:2500'],
             'hero.image_url' => ['required', 'string', 'max:2500'],
@@ -167,7 +166,6 @@ class HomepageContentController extends Controller
             'rights' => trim((string) $validated['footer']['rights']),
             'developed_by' => trim((string) $validated['footer']['developed_by']),
         ];
-        $validated['brand_short'] = trim((string) ($validated['brand_short'] ?? ''));
 
         unset($validated['about']['stats']);
         unset(

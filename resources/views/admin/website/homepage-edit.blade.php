@@ -49,11 +49,6 @@
                     <input id="brand_name" name="brand_name" type="text" value="{{ old('brand_name', data_get($content, 'brand_name')) }}" required
                         class="mt-1 block w-full max-w-xl rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                     @error('brand_name') <p class="mt-1 text-sm text-rose-600">{{ $message }}</p> @enderror
-                    <label class="mt-4 block text-sm font-medium text-slate-700" for="brand_short">{{ __('Short brand (mobile)') }}</label>
-                    <p class="mt-1 text-xs text-slate-500">{{ __('Optional short label shown on small mobile widths. Leave blank to auto-use the first word of the brand name.') }}</p>
-                    <input id="brand_short" name="brand_short" type="text" value="{{ old('brand_short', data_get($content, 'brand_short')) }}"
-                        class="mt-1 block w-full max-w-sm rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
-                    @error('brand_short') <p class="mt-1 text-sm text-rose-600">{{ $message }}</p> @enderror
                 </div>
 
                 <div class="overflow-hidden rounded-xl border-2 border-dashed border-teal-200 bg-[#f6faf9] shadow-inner" style="font-family: 'Inter', sans-serif;">
