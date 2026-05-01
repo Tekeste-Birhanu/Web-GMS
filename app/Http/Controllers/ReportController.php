@@ -30,9 +30,12 @@ class ReportController extends Controller
             ->whereBetween('created_at', [$start, $end])
             ->count();
 
-        $closedJobs = ServiceRequestHistory::query()
-            ->where('to_status', 'closed')
+        // Closure rate on the reports page is shown as a percentage of requests created
+        // within the selected window. To keep that metric meaningful (and <= 100%),
+        // compute "closed among created-in-range" from the ServiceRequest table.
+        $closedJobs = ServiceRequest::query()
             ->whereBetween('created_at', [$start, $end])
+            ->where('status', 'closed')
             ->count();
 
         $invoicesIssued = Invoice::query()
@@ -267,8 +270,8 @@ class ReportController extends Controller
         }
 
         // Completion rate
-        $totalClosedJobs = ServiceRequestHistory::query()
-            ->where('to_status', 'closed')
+        $totalClosedJobs = ServiceRequest::query()
+            ->where('status', 'closed')
             ->count();
         $completionRate = $totalRequests > 0 ? ($totalClosedJobs / $totalRequests) * 100 : 0;
 
