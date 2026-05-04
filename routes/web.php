@@ -91,6 +91,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/service-requests', [ServiceRequestController::class, 'store'])->name('service-requests.store');
     });
 
+    Route::middleware('role:receptionist,chief_mechanic')->group(function () {
+        Route::get('/service-requests/customer-search', [ServiceRequestController::class, 'customerSearch'])
+            ->name('service-requests.customer-search');
+    });
+
     Route::middleware('role:customer,receptionist,chief_mechanic,mechanic')->group(function () {
         Route::get('/service-requests', [ServiceRequestController::class, 'index'])->name('service-requests.index');
         Route::get('/service-requests/{serviceRequest}', [ServiceRequestController::class, 'show'])

@@ -14,6 +14,7 @@ use App\Models\Vehicle;
 use App\Notifications\ServiceCompletedEmailNotification;
 use App\Support\NotificationHelper;
 use App\Support\AuditLogger;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -101,6 +102,37 @@ class ServiceRequestController extends Controller
             'customers' => $customers,
             'vehicles' => $vehicles,
             'customerSearch' => $customerSearch,
+        ]);
+    }
+
+    public function customerSearch(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! in_array($user->role, ['receptionist', 'chief_mechanic'], true)) {
+            abort(403);
+        }
+
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json([
+                'data' => [],
+            ]);
+        }
+
+        $customers = User::query()
+            ->where('role', 'customer')
+            ->where('is_active', true)
+            ->where(function ($subQuery) use ($q) {
+                $subQuery->where('name', 'like', '%'.$q.'%')
+                    ->orWhere('phone', 'like', '%'.$q.'%')
+                    ->orWhere('email', 'like', '%'.$q.'%');
+            })
+            ->orderBy('name')
+            ->limit(12)
+            ->get(['id', 'name', 'phone', 'email', 'address']);
+
+        return response()->json([
+            'data' => $customers,
         ]);
     }
 
