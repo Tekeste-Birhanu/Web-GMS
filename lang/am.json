@@ -427,5 +427,14 @@
   "Payment proof can only be submitted for issued invoices.": "የክፍያ ማረጋገጫ ለተሰጡ ደረሰኞች ብቻ ማስገባት ይቻላል።",
   "Payment proof file is required.": "የክፍያ ማረጋገጫ ፋይል ያስፈልጋል።",
   "Only pending customer payment submissions can be approved.": "በመጠባበቅ ላይ ያሉ የደንበኛ ክፍያ ማስገባቶች ብቻ ሊፈቀዱ ይችላሉ።",
-  "Only pending customer payment submissions can be rejected.": "በመጠባበቅ ላይ ያሉ የደንበኛ ክፍያ ማስገባቶች ብቻ ሊከለከሉ ይችላሉ።"
+  "Only pending customer payment submissions can be rejected.": "በመጠባበቅ ላይ ያሉ የደንበኛ ክፍያ ማስገባቶች ብቻ ሊከለከሉ ይችላሉ።",
+  "An activation email with a password setup link was sent to :email.": "የይለፍ ቃል ማዋቂያ አገናኝ ያለው የማግበር ኢሜይል ወደ :email ተላከ።",
+  "We could not send the activation email to :email. The customer can use \"Forgot password\" on the login page, or try creating the request again later.": "የማግበር ኢሜይል ወደ :email መላክ አልተቻለም። ደንበኛው በመግቢያ ገጹ \"የይለፍ ቃል ረሳሁ\"ን መጠቀም ይችላል፣ ወይም ቆይተው ጥያቄውን እንደገና ለመፍጠር ይሞክሩ።",
+  "Hello!": "ሰላም!",
+  "Activate your account": "መለያዎን ያግቡ",
+  "Your account was created at Rohobot Garage. Use the button below to choose a password and activate your online access.": "መለያዎ በሮቦት ጋራጅ ተፈጥሯል። የመስመር ላይ መዳረሻዎን ለማግባር ከታች ያለውን ቁልፍ በመጫን የይለፍ ቃል ይምረጡ።",
+  "Set password": "የይለፍ ቃል ያዋቁ",
+  "This link will expire in :count minutes.": "ይህ አገናኝ በ :count ደቂቃ ውስጥ ያልቃል።",
+  "If you did not visit our garage or expect this email, you can ignore this message.": "ወደ ጋራጃችን ካልመጡ ወይም ይህን ኢሜይል ካልጠበቁ፣ መልዕክቱን ችላ ማለት ይችላሉ።",
+  "Rohobot Garage": "ሮቦት ጋራጅ"
 }

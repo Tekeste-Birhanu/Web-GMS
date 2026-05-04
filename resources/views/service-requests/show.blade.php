@@ -22,6 +22,30 @@
                 </div>
             @endif
 
+            @if (session('activation_email_notice') === 'sent')
+                <div
+                    x-data="{ show: true }"
+                    x-show="show"
+                    x-transition
+                    x-init="setTimeout(() => show = false, 6000)"
+                    class="rounded-md bg-green-50 p-3 text-sm text-green-800 ring-1 ring-green-200"
+                    role="status"
+                >
+                    {{ __('An activation email with a password setup link was sent to :email.', ['email' => session('activation_email_address')]) }}
+                </div>
+            @elseif (session('activation_email_notice') === 'failed')
+                <div
+                    x-data="{ show: true }"
+                    x-show="show"
+                    x-transition
+                    x-init="setTimeout(() => show = false, 8000)"
+                    class="rounded-md bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200"
+                    role="alert"
+                >
+                    {{ __('We could not send the activation email to :email. The customer can use "Forgot password" on the login page, or try creating the request again later.', ['email' => session('activation_email_address')]) }}
+                </div>
+            @endif
+
             @php
                 $user = auth()->user();
                 $invoice = $serviceRequest->invoice;

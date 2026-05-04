@@ -2,29 +2,31 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Invoice;
 use App\Models\Part;
 use App\Models\PartRequest;
 use App\Models\PartStockMovement;
-use App\Models\Invoice;
 use App\Models\ServiceRequest;
-use App\Models\ServiceRequestHistory;
 use App\Models\ServiceRequestFeedback;
+use App\Models\ServiceRequestHistory;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Notifications\CustomerAccountActivationNotification;
 use App\Notifications\ServiceCompletedEmailNotification;
-use App\Support\NotificationHelper;
 use App\Support\AuditLogger;
+use App\Support\NotificationHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 use Illuminate\View\View;
+use Throwable;
 
 class ServiceRequestController extends Controller
 {
@@ -139,6 +141,8 @@ class ServiceRequestController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
+        $activationEmailNotice = null;
+        $activationEmailAddress = null;
         $activeStatuses = [
             'pending',
             'awaiting_dropoff',
@@ -190,14 +194,14 @@ class ServiceRequestController extends Controller
                 'vehicle_model' => trim($vehicle->make.' '.$vehicle->model.' '.($vehicle->year ?? '')),
             ]);
 
-        $this->notifyRoleUsers(
-            ['receptionist', 'chief_mechanic'],
-            'service_request.created',
-            'New Service Request',
-            'A new online request #'.$serviceRequest->id.' has been submitted.',
-            $serviceRequest,
-            [$user->id]
-        );
+            $this->notifyRoleUsers(
+                ['receptionist', 'chief_mechanic'],
+                'service_request.created',
+                'New Service Request',
+                'A new online request #'.$serviceRequest->id.' has been submitted.',
+                $serviceRequest,
+                [$user->id]
+            );
         } else {
             $request->merge([
                 'new_customer_phone' => $this->normalizePhone($request->input('new_customer_phone')),
@@ -228,6 +232,16 @@ class ServiceRequestController extends Controller
                     'password' => Hash::make(Str::random(32)),
                 ]);
 
+                $activationEmailAddress = $newCustomer->email;
+                try {
+                    $token = Password::broker()->createToken($newCustomer);
+                    Notification::send($newCustomer, new CustomerAccountActivationNotification($token));
+                    $activationEmailNotice = 'sent';
+                } catch (Throwable $exception) {
+                    report($exception);
+                    $activationEmailNotice = 'failed';
+                }
+
                 $customerId = $newCustomer->id;
             }
 
@@ -242,14 +256,14 @@ class ServiceRequestController extends Controller
                 'dropped_off_at' => ($validated['source'] ?? null) === 'walk_in' ? now() : null,
             ]);
 
-        $this->notifyRoleUsers(
-            ['chief_mechanic'],
-            'service_request.review_needed',
-            'New Request Needs Review',
-            'Request #'.$serviceRequest->id.' is ready for assignment.',
-            $serviceRequest,
-            [$user->id]
-        );
+            $this->notifyRoleUsers(
+                ['chief_mechanic'],
+                'service_request.review_needed',
+                'New Request Needs Review',
+                'Request #'.$serviceRequest->id.' is ready for assignment.',
+                $serviceRequest,
+                [$user->id]
+            );
 
             $this->addHistory(
                 $serviceRequest->id,
@@ -270,7 +284,17 @@ class ServiceRequestController extends Controller
             'created_by' => $serviceRequest->created_by,
         ]);
 
-        return redirect()->route('service-requests.show', $serviceRequest)->with('status', 'request-created');
+        $redirect = redirect()
+            ->route('service-requests.show', $serviceRequest)
+            ->with('status', 'request-created');
+
+        if ($activationEmailNotice !== null) {
+            $redirect = $redirect
+                ->with('activation_email_notice', $activationEmailNotice)
+                ->with('activation_email_address', $activationEmailAddress);
+        }
+
+        return $redirect;
     }
 
     public function show(Request $request, ServiceRequest $serviceRequest): View
@@ -404,7 +428,6 @@ class ServiceRequestController extends Controller
             $note
         );
 
-
         $this->auditLogger->log($request, 'service_request.part_requested', $serviceRequest, [
             'part_id' => $part->id,
             'quantity_requested' => (int) $validated['quantity_requested'],
@@ -461,8 +484,8 @@ class ServiceRequestController extends Controller
             .' from inventory (issued by '.$issuedBy.') at '.$receivedAt->format('Y-m-d H:i');
 
         if (! empty($validated['receipt_note'])) {
-            $historyNote .= "
-".$validated['receipt_note'];
+            $historyNote .= '
+'.$validated['receipt_note'];
         }
 
         $this->addHistory(
@@ -494,6 +517,7 @@ class ServiceRequestController extends Controller
 
         return back()->with('status', 'part-received');
     }
+
     public function cancel(Request $request, ServiceRequest $serviceRequest): RedirectResponse
     {
         $user = $request->user();
@@ -1098,6 +1122,7 @@ class ServiceRequestController extends Controller
 
         return back()->with('status', 'feedback-submitted');
     }
+
     private function addHistory(
         int $requestId,
         ?int $userId,
@@ -1124,8 +1149,7 @@ class ServiceRequestController extends Controller
         ServiceRequest $serviceRequest,
         array $excludeUserIds = [],
         ?string $url = null
-    ): void
-    {
+    ): void {
         $recipients = User::query()
             ->whereIn('role', $roles)
             ->where('is_active', true)
@@ -1174,6 +1198,7 @@ class ServiceRequestController extends Controller
             ]
         );
     }
+
     private function notifyStatusChange(ServiceRequest $serviceRequest, string $fromStatus, string $toStatus): void
     {
         $serviceRequest->loadMissing(['customer', 'mechanic', 'assignedMechanics']);
@@ -1286,6 +1311,7 @@ class ServiceRequestController extends Controller
             $message
         );
     }
+
     private function canView(User $user, ServiceRequest $serviceRequest): bool
     {
         if (in_array($user->role, ['receptionist', 'chief_mechanic'], true)) {
@@ -1322,30 +1348,3 @@ class ServiceRequestController extends Controller
         return $normalized;
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

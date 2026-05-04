@@ -6,6 +6,7 @@ use App\Models\Part;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Notifications\CustomerAccountActivationNotification;
 use App\Notifications\ServiceRequestUpdatedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -145,6 +146,8 @@ class ServiceRequestFlowTest extends TestCase
         $serviceRequest = ServiceRequest::query()->first();
 
         $response->assertRedirect(route('service-requests.show', $serviceRequest));
+        $response->assertSessionHas('activation_email_notice', 'sent');
+        $response->assertSessionHas('activation_email_address', 'walkin@example.com');
 
         $this->assertDatabaseHas('service_requests', [
             'id' => $serviceRequest->id,
@@ -165,6 +168,7 @@ class ServiceRequestFlowTest extends TestCase
 
         Notification::assertSentTo($chief, ServiceRequestUpdatedNotification::class);
         Notification::assertNotSentTo($receptionist, ServiceRequestUpdatedNotification::class);
+        Notification::assertSentTo($customer, CustomerAccountActivationNotification::class);
     }
 
     public function test_chief_mechanic_can_assign_mechanic_and_gets_progress_notifications(): void
@@ -432,7 +436,6 @@ class ServiceRequestFlowTest extends TestCase
             'status' => 'closed',
         ]);
     }
-
 
     public function test_receptionist_marks_vehicle_received_before_assigning_online_request(): void
     {
@@ -770,10 +773,3 @@ class ServiceRequestFlowTest extends TestCase
         ]);
     }
 }
-
-
-
-
-
-
-
