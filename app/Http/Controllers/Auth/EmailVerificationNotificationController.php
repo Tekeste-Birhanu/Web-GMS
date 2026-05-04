@@ -19,9 +19,21 @@ class EmailVerificationNotificationController extends Controller
             return redirect()->intended($this->homeRoute($request->user()->role));
         }
 
+        $resendAvailableIn = $this->resendAvailableIn($request->user()->id);
+
+        if ($resendAvailableIn > 0) {
+            return back()
+                ->with('resend_available_in', $resendAvailableIn)
+                ->with('verification_warning', __('Please wait :seconds seconds before requesting another OTP.', [
+                    'seconds' => $resendAvailableIn,
+                ]));
+        }
+
         $this->sendOtp($request->user()->id, $request->user());
 
-        return back()->with('status', 'verification-link-sent');
+        return back()
+            ->with('status', 'verification-link-sent')
+            ->with('resend_available_in', 60);
     }
 
     private function sendOtp(int $userId, object $user): void
@@ -38,6 +50,17 @@ class EmailVerificationNotificationController extends Controller
         );
 
         $user->notify(new EmailVerificationOtpNotification($otpCode));
+    }
+
+    private function resendAvailableIn(int $userId): int
+    {
+        $otp = EmailVerificationOtp::query()->where('user_id', $userId)->first();
+
+        if (! $otp) {
+            return 0;
+        }
+
+        return max(0, 60 - (int) $otp->updated_at->diffInSeconds(now()));
     }
 
     private function homeRoute(string $role): string

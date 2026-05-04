@@ -30,6 +30,29 @@ class EmailVerificationOtpTest extends TestCase
         Notification::assertSentTo($user, EmailVerificationOtpNotification::class);
     }
 
+    public function test_user_must_wait_sixty_seconds_before_resending_verification_code(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->unverified()->create();
+
+        EmailVerificationOtp::query()->create([
+            'user_id' => $user->id,
+            'code_hash' => hash('sha256', '123456'),
+            'expires_at' => now()->addMinutes(10),
+            'attempts' => 0,
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->from(route('verification.notice'))
+            ->post(route('verification.send'));
+
+        $response->assertRedirect(route('verification.notice'));
+        $response->assertSessionHas('resend_available_in');
+        Notification::assertNothingSent();
+    }
+
     public function test_user_can_verify_email_with_valid_otp(): void
     {
         $user = User::factory()->unverified()->create();

@@ -32,12 +32,36 @@
     </form>
 
     <div class="mt-6 flex items-center justify-between">
-        <form method="POST" action="{{ route('verification.send') }}">
+        <form
+            method="POST"
+            action="{{ route('verification.send') }}"
+            x-data="{
+                seconds: {{ (int) (session('resend_available_in', $resendAvailableIn ?? 0)) }},
+                timer: null,
+                tick() {
+                    if (this.seconds <= 0) {
+                        clearInterval(this.timer);
+                        this.timer = null;
+                        return;
+                    }
+
+                    this.seconds--;
+                },
+                start() {
+                    if (this.seconds > 0) {
+                        this.timer = setInterval(() => this.tick(), 1000);
+                    }
+                },
+            }"
+            x-init="start()"
+            x-on:submit="if (seconds > 0) $event.preventDefault()"
+        >
             @csrf
 
             <div>
-                <x-secondary-button>
-                    {{ __('Resend Verification OTP') }}
+                <x-secondary-button type="submit" x-bind:disabled="seconds > 0">
+                    <span x-show="seconds <= 0">{{ __('Resend Verification OTP') }}</span>
+                    <span x-show="seconds > 0" x-text="'{{ __('Resend in') }} ' + seconds + 's'"></span>
                 </x-secondary-button>
             </div>
         </form>

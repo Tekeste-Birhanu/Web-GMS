@@ -48,7 +48,20 @@ class EmailVerificationPromptController extends Controller
             }
         }
 
-        return view('auth.verify-email');
+        return view('auth.verify-email', [
+            'resendAvailableIn' => $this->resendAvailableIn($request->user()->id),
+        ]);
+    }
+
+    private function resendAvailableIn(int $userId): int
+    {
+        $otp = EmailVerificationOtp::query()->where('user_id', $userId)->first();
+
+        if (! $otp) {
+            return 0;
+        }
+
+        return max(0, 60 - (int) $otp->updated_at->diffInSeconds(now()));
     }
 
     private function homeRoute(string $role): string
