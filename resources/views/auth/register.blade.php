@@ -61,6 +61,7 @@
                     </button>
                 </div>
 
+                <x-password-strength input="password" />
                 <x-input-error :messages="$errors->get('password')" class="mt-2" />
             </div>
 
@@ -88,4 +89,3 @@
         </div>
     </form>
 </x-guest-layout>
-

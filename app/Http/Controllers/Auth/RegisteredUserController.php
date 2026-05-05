@@ -42,7 +42,7 @@ class RegisteredUserController extends Controller
             'city' => ['required', 'string', 'max:120'],
             'kebele' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
         ]);
 
         $user = User::create([
@@ -120,4 +120,3 @@ class RegisteredUserController extends Controller
             : Arr::first($supportedLocales, fn (string $locale): bool => $locale === 'en', 'en');
     }
 }
-

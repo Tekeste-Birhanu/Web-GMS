@@ -25,8 +25,8 @@ class RegistrationTest extends TestCase
             'city' => 'Addis Ababa',
             'kebele' => 'Bole',
             'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'Password1!',
+            'password_confirmation' => 'Password1!',
         ]);
 
         $this->assertAuthenticated();
@@ -46,8 +46,8 @@ class RegistrationTest extends TestCase
             'city' => '',
             'kebele' => '',
             'email' => 'noaddress@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'Password1!',
+            'password_confirmation' => 'Password1!',
         ]);
 
         $response->assertRedirect('/register');
@@ -68,8 +68,8 @@ class RegistrationTest extends TestCase
             'city' => 'Addis Ababa',
             'kebele' => 'Piassa',
             'email' => 'new@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'Password1!',
+            'password_confirmation' => 'Password1!',
         ]);
 
         $response->assertRedirect('/register');
@@ -85,8 +85,8 @@ class RegistrationTest extends TestCase
             'city' => 'Adama',
             'kebele' => 'Kebele 05',
             'email' => 'normalized@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'Password1!',
+            'password_confirmation' => 'Password1!',
         ]);
 
         $response->assertRedirect(route('verification.notice'));
@@ -96,5 +96,22 @@ class RegistrationTest extends TestCase
             'phone' => '+251912345678',
             'address' => 'Adama, Kebele 05',
         ]);
+    }
+
+    public function test_registration_requires_a_strong_password(): void
+    {
+        $response = $this->from('/register')->post('/register', [
+            'name' => 'Test User',
+            'phone' => '+251900000002',
+            'city' => 'Addis Ababa',
+            'kebele' => 'Bole',
+            'email' => 'weak-password@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $response->assertRedirect('/register');
+        $response->assertSessionHasErrors('password');
+        $this->assertGuest();
     }
 }
