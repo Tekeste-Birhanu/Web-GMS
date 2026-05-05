@@ -3,8 +3,10 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\User;
+use App\Notifications\StaffAccountSetupNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class UserManagementTest extends TestCase
@@ -39,6 +41,8 @@ class UserManagementTest extends TestCase
 
     public function test_admin_can_create_staff_member(): void
     {
+        Notification::fake();
+
         $admin = User::factory()->create([
             'role' => 'admin',
         ]);
@@ -51,8 +55,6 @@ class UserManagementTest extends TestCase
                 'phone' => '0911234567',
                 'address' => 'Addis Ababa, Mexico',
                 'role' => 'receptionist',
-                'password' => 'password123',
-                'password_confirmation' => 'password123',
                 'profile_photo' => UploadedFile::fake()->create('staff.jpg', 120, 'image/jpeg'),
             ]);
 
@@ -65,6 +67,10 @@ class UserManagementTest extends TestCase
             'role' => 'receptionist',
             'is_active' => 1,
         ]);
+
+        $createdUser = User::where('email', 'frontdesk@example.com')->firstOrFail();
+
+        Notification::assertSentTo($createdUser, StaffAccountSetupNotification::class);
     }
 
     public function test_admin_can_update_staff_member(): void
@@ -161,7 +167,5 @@ class UserManagementTest extends TestCase
         $this->assertGuest();
     }
 }
-
-
 
 

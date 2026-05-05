@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\StaffAccountSetupNotification;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -117,7 +120,6 @@ class UserManagementController extends Controller
             'phone' => ['required', 'regex:/^\+251\d{9}$/', Rule::unique(User::class)],
             'address' => ['required', 'string', 'max:255'],
             'role' => ['required', Rule::in(self::STAFF_ROLES)],
-            'password' => ['required', 'string', 'confirmed', 'min:8'],
             'profile_photo' => ['required', 'image', 'mimetypes:image/jpeg,image/jpg,image/png,image/webp', 'max:5120'],
         ]);
 
@@ -128,14 +130,18 @@ class UserManagementController extends Controller
             'address' => $validated['address'],
             'role' => $validated['role'],
             'is_active' => true,
-            'password' => $validated['password'],
+            'password' => Str::random(32),
             'profile_photo_path' => $request->file('profile_photo')->store('profile-photos', 'public'),
         ]);
+
+        $token = Password::broker()->createToken($createdUser);
+        $createdUser->notify(new StaffAccountSetupNotification($token));
 
         $this->auditLogger->log($request, 'user.created', $createdUser, [
             'role' => $createdUser->role,
             'email' => $createdUser->email,
             'phone' => $createdUser->phone,
+            'setup_email_sent' => true,
         ]);
 
         return redirect()->route('admin.users.index')->with('status', 'user-created');
@@ -260,5 +266,3 @@ class UserManagementController extends Controller
         return $normalized;
     }
 }
-
-

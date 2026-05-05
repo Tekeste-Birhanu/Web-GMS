@@ -445,6 +445,10 @@
   "Activate your account": "መለያዎን ያግቡ",
   "Your account was created at Rohobot Garage. Use the button below to choose a password and activate your online access.": "መለያዎ በሮቦት ጋራጅ ተፈጥሯል። የመስመር ላይ መዳረሻዎን ለማግባር ከታች ያለውን ቁልፍ በመጫን የይለፍ ቃል ይምረጡ።",
   "Set password": "የይለፍ ቃል ያዋቁ",
+  "Set up your staff account": "የሰራተኛ መለያዎን ያዋቁ",
+  "An administrator created a staff account for you at Rohobot Garage. Use the button below to set your password.": "አስተዳዳሪ በሮቦት ጋራጅ የሰራተኛ መለያ ፈጥሮልዎታል። የይለፍ ቃልዎን ለማዋቀር ከታች ያለውን ቁልፍ ይጠቀሙ።",
+  "If you did not expect this account, you can ignore this message.": "ይህን መለያ ካልጠበቁት ይህን መልዕክት መተው ይችላሉ።",
+  "After you click Create, a secure password setup link will be emailed to this staff member.": "Create ከተጫኑ በኋላ ደህንነቱ የተጠበቀ የይለፍ ቃል ማዋቀሪያ አገናኝ ወደዚህ ሰራተኛ ኢሜይል ይላካል።",
   "This link will expire in :count minutes.": "ይህ አገናኝ በ :count ደቂቃ ውስጥ ያልቃል።",
   "If you did not visit our garage or expect this email, you can ignore this message.": "ወደ ጋራጃችን ካልመጡ ወይም ይህን ኢሜይል ካልጠበቁ፣ መልዕክቱን ችላ ማለት ይችላሉ።",
   "Rohobot Garage": "ሮቦት ጋራጅ"
