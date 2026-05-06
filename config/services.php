@@ -42,4 +42,42 @@ return [
         'base_url' => env('CHAPA_BASE_URL', 'https://api.chapa.co/v1'),
     ],
 
+    'garage_payments' => [
+        'customer_methods' => [
+            'cbe_bank_transfer' => [
+                'label' => 'Commercial Bank of Ethiopia (CBE)',
+                'type' => 'Bank transfer',
+                'account_name' => env('PAYMENT_CBE_ACCOUNT_NAME', 'Keneriya Tesfaleul'),
+                'account_number' => env('PAYMENT_CBE_ACCOUNT_NUMBER', '1000527308864'),
+                'icon' => 'bank',
+            ],
+            'telebirr' => [
+                'label' => 'Telebirr',
+                'type' => 'Mobile money',
+                'account_name' => env('PAYMENT_TELEBIRR_ACCOUNT_NAME', 'Keneriya Tesfaleul'),
+                'account_number' => env('PAYMENT_TELEBIRR_PHONE', '0965245553'),
+                'icon' => 'phone',
+            ],
+            'abyssinia_bank_transfer' => [
+                'label' => 'Bank of Abyssinia',
+                'type' => 'Bank transfer',
+                'account_name' => env('PAYMENT_ABYSSINIA_ACCOUNT_NAME', 'Keneriya Tesfaleul'),
+                'account_number' => env('PAYMENT_ABYSSINIA_ACCOUNT_NUMBER', '182659356'),
+                'icon' => 'bank',
+            ],
+            'other_bank_transfer' => [
+                'label' => 'Other Bank',
+                'type' => 'Bank transfer',
+                'account_name' => null,
+                'account_number' => null,
+            ],
+            'other' => [
+                'label' => 'Other',
+                'type' => 'Other payment',
+                'account_name' => null,
+                'account_number' => null,
+            ],
+        ],
+    ],
+
 ];

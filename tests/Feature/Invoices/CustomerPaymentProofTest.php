@@ -37,6 +37,26 @@ class CustomerPaymentProofTest extends TestCase
         Storage::disk('local')->assertExists((string) $invoice->customer_payment_proof_path);
     }
 
+    public function test_customer_can_submit_cbe_transfer_proof_for_issued_invoice(): void
+    {
+        Storage::fake('local');
+        [$invoice, $customer] = $this->createIssuedInvoice();
+
+        $this->actingAs($customer)
+            ->post(route('payments.offline.submit', $invoice), [
+                'payment_method' => 'cbe_bank_transfer',
+                'payment_reference' => 'CBE-9001',
+                'payment_proof' => UploadedFile::fake()->create('proof.jpg', 120, 'image/jpeg'),
+            ])
+            ->assertRedirect();
+
+        $invoice->refresh();
+
+        $this->assertSame('pending', $invoice->customer_payment_status);
+        $this->assertSame('cbe_bank_transfer', $invoice->customer_payment_method);
+        $this->assertSame('CBE-9001', $invoice->customer_payment_reference);
+    }
+
     public function test_receptionist_can_approve_customer_submitted_payment_proof(): void
     {
         Storage::fake('local');
@@ -61,6 +81,26 @@ class CustomerPaymentProofTest extends TestCase
         $this->assertSame('MM-111', $invoice->payment_reference);
         $this->assertNotNull($invoice->receipt_number);
         $this->assertNotNull($invoice->paid_at);
+    }
+
+    public function test_receptionist_can_mark_invoice_paid_with_telebirr(): void
+    {
+        [$invoice] = $this->createIssuedInvoice();
+        $receptionist = User::factory()->create(['role' => 'receptionist']);
+
+        $this->actingAs($receptionist)
+            ->patch(route('service-requests.invoice.pay', $invoice->serviceRequest), [
+                'payment_method' => 'telebirr',
+                'payment_reference' => 'TBR-100',
+            ])
+            ->assertRedirect();
+
+        $invoice->refresh();
+
+        $this->assertSame('paid', $invoice->status);
+        $this->assertSame('telebirr', $invoice->payment_method);
+        $this->assertSame('TBR-100', $invoice->payment_reference);
+        $this->assertNotNull($invoice->receipt_number);
     }
 
     public function test_receptionist_can_reject_customer_submitted_payment_proof(): void
