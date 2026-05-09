@@ -108,7 +108,7 @@ class InvoiceController extends Controller
         }
 
         $validated = $request->validate([
-            'payment_method' => ['required', Rule::in(['cash', 'bank_transfer', 'mobile_money', 'other'])],
+            'payment_method' => ['required', Rule::in($this->manualPaymentMethodKeys())],
             'payment_reference' => ['nullable', 'string', 'max:120'],
         ]);
 
@@ -161,7 +161,7 @@ class InvoiceController extends Controller
         }
 
         $validated = $request->validate([
-            'payment_method' => ['required', Rule::in(['bank_transfer', 'mobile_money', 'other'])],
+            'payment_method' => ['required', Rule::in($this->customerPaymentMethodKeys())],
             'payment_reference' => ['nullable', 'string', 'max:120'],
             'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
         ]);
@@ -407,9 +407,32 @@ class InvoiceController extends Controller
 
         return $prefix.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
     }
+
+    /**
+     * @return array<int, string>
+     */
+    private function customerPaymentMethodKeys(): array
+    {
+        $methods = config('services.garage_payments.customer_methods', []);
+
+        return array_values(array_unique([
+            'bank_transfer',
+            'mobile_money',
+            ...array_keys(is_array($methods) ? $methods : []),
+        ]));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function manualPaymentMethodKeys(): array
+    {
+        return array_values(array_unique([
+            'cash',
+            ...$this->customerPaymentMethodKeys(),
+        ]));
+    }
 }
-
-
 
 
 

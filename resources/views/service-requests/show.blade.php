@@ -105,6 +105,17 @@
                     'approved' => 'bg-emerald-100 text-emerald-800',
                     'rejected' => 'bg-rose-100 text-rose-700',
                 ];
+                $customerPaymentMethods = config('services.garage_payments.customer_methods', []);
+                $paymentMethodLabels = collect($customerPaymentMethods)
+                    ->mapWithKeys(fn ($method, $key) => [$key => $method['label'] ?? \Illuminate\Support\Str::headline($key)])
+                    ->merge(['cash' => 'Cash', 'bank_transfer' => 'Bank Transfer', 'mobile_money' => 'Mobile Money'])
+                    ->all();
+                $visibleCustomerPaymentMethods = collect($customerPaymentMethods)
+                    ->filter(fn ($method) => ! empty($method['account_number']));
+                $selectedCustomerPaymentMethod = old(
+                    'payment_method',
+                    $invoice?->customer_payment_method ?: ($visibleCustomerPaymentMethods->keys()->first() ?? array_key_first($customerPaymentMethods))
+                );
 
                 $statusOptions = [];
                 $assignedTeamIds = $serviceRequest->assignedMechanics
@@ -270,7 +281,7 @@
                                     @endif
                                     @if ($invoice->paid_at)
                                         <p>{{ __('Paid:') }} {{ $invoice->paid_at->format('Y-m-d H:i') }} @if($invoice->paymentReceiver) {{ __('by') }} {{ $invoice->paymentReceiver->name }} @endif</p>
-                                        <p>{{ __('Method:') }} {{ str_replace('_', ' ', ucfirst($invoice->payment_method ?? '')) }} @if($invoice->payment_reference) ({{ $invoice->payment_reference }}) @endif</p>
+                                        <p>{{ __('Method:') }} {{ $paymentMethodLabels[$invoice->payment_method] ?? str_replace('_', ' ', ucfirst($invoice->payment_method ?? '')) }} @if($invoice->payment_reference) ({{ $invoice->payment_reference }}) @endif</p>
                                         @if ($invoice->chapa_paid_verified_at)
                                             <p class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-700">
                                                 {{ __('Verified by Chapa') }}
@@ -295,7 +306,7 @@
                                             <p>{{ __('Submitted:') }} {{ $invoice->customer_payment_submitted_at->format('Y-m-d H:i') }}</p>
                                         @endif
                                         @if ($invoice->customer_payment_method)
-                                            <p>{{ __('Method:') }} {{ str_replace('_', ' ', ucfirst($invoice->customer_payment_method)) }}</p>
+                                            <p>{{ __('Method:') }} {{ $paymentMethodLabels[$invoice->customer_payment_method] ?? str_replace('_', ' ', ucfirst($invoice->customer_payment_method)) }}</p>
                                         @endif
                                         @if ($invoice->customer_payment_reference)
                                             <p>{{ __('Reference:') }} {{ $invoice->customer_payment_reference }}</p>
@@ -341,31 +352,123 @@
                             @endif
 
                             @if ($canSubmitOfflinePaymentProof)
-                                <form method="POST" action="{{ route('payments.offline.submit', $invoice) }}" enctype="multipart/form-data" class="space-y-3 border-t border-gray-200 pt-3">
+                                <form
+                                    method="POST"
+                                    action="{{ route('payments.offline.submit', $invoice) }}"
+                                    enctype="multipart/form-data"
+                                    class="space-y-4 border-t border-gray-200 pt-3"
+                                    x-data="{
+                                        selectedMethod: @js($selectedCustomerPaymentMethod),
+                                        proofName: '',
+                                        copied: '',
+                                        copyAccount(value) {
+                                            if (navigator.clipboard) {
+                                                navigator.clipboard.writeText(value);
+                                            }
+                                            this.copied = value;
+                                            setTimeout(() => this.copied = '', 1400);
+                                        }
+                                    }"
+                                >
                                     @csrf
-                                    <p class="text-xs font-semibold uppercase text-gray-500">{{ __('Transfer / Other Payment') }}</p>
-                                    <p class="text-xs text-gray-500">{{ __('Pay via bank transfer, mobile money, or other channel, then upload your receipt screenshot/PDF for receptionist approval.') }}</p>
-                                    <div>
-                                        <label class="block text-xs text-gray-500 mb-1">{{ __('Payment Method') }}</label>
-                                        <select name="payment_method" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
-                                            <option value="">{{ __('Select method') }}</option>
-                                            <option value="bank_transfer" @selected(old('payment_method') === 'bank_transfer')>{{ __('Bank Transfer') }}</option>
-                                            <option value="mobile_money" @selected(old('payment_method') === 'mobile_money')>{{ __('Mobile Money') }}</option>
-                                            <option value="other" @selected(old('payment_method') === 'other')>{{ __('Other') }}</option>
-                                        </select>
+                                    <input type="hidden" name="payment_method" x-model="selectedMethod">
+
+                                    <div class="overflow-hidden rounded-md bg-emerald-700 text-white">
+                                        <div class="flex items-center justify-between px-4 py-3">
+                                            <p class="text-base font-bold">{{ __('Complete Payment') }}</p>
+                                            <p class="text-right text-xs text-emerald-100">
+                                                {{ __('Total') }}
+                                                <span class="block text-lg font-bold text-white">ETB {{ number_format($totalAmount, 2) }}</span>
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-3 rounded-md border border-emerald-100 bg-emerald-50 p-4">
+                                        <div>
+                                            <p class="text-sm font-bold text-gray-900">{{ __('Payment Methods') }}</p>
+                                            <p class="mt-1 text-xs text-gray-600">{{ __('Pay to one of the following accounts and upload your receipt screenshot for receptionist approval.') }}</p>
+                                        </div>
+
+                                        <div class="space-y-2">
+                                            @foreach ($visibleCustomerPaymentMethods as $methodKey => $method)
+                                                <button
+                                                    type="button"
+                                                    class="flex w-full items-center gap-3 rounded-md border bg-white p-3 text-left shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50"
+                                                    x-bind:class="selectedMethod === '{{ $methodKey }}' ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-gray-100'"
+                                                    @click="selectedMethod = '{{ $methodKey }}'"
+                                                >
+                                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-emerald-100 text-emerald-700">
+                                                        @if (($method['icon'] ?? 'bank') === 'phone')
+                                                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                                <path d="M8 2.75h8A2.25 2.25 0 0 1 18.25 5v14A2.25 2.25 0 0 1 16 21.25H8A2.25 2.25 0 0 1 5.75 19V5A2.25 2.25 0 0 1 8 2.75Z" stroke="currentColor" stroke-width="1.8"/>
+                                                                <path d="M10 18.25h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                                            </svg>
+                                                        @else
+                                                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                                <path d="M4 9.25 12 5l8 4.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                                                <path d="M6.5 10.5v6m3.7-6v6m3.6-6v6m3.7-6v6M5 18.75h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                                            </svg>
+                                                        @endif
+                                                    </span>
+                                                    <span class="min-w-0 flex-1">
+                                                        <span class="block truncate text-sm font-bold text-gray-900">{{ __($method['label']) }}</span>
+                                                        <span class="block text-xs text-gray-600">{{ __('Name:') }} {{ $method['account_name'] }}</span>
+                                                        <span class="block text-sm font-bold text-emerald-700">{{ __('Number:') }} {{ $method['account_number'] }}</span>
+                                                    </span>
+                                                    <span
+                                                        role="button"
+                                                        tabindex="0"
+                                                        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                                        title="{{ __('Copy account number') }}"
+                                                        @click.stop="copyAccount('{{ $method['account_number'] }}')"
+                                                        @keydown.enter.prevent.stop="copyAccount('{{ $method['account_number'] }}')"
+                                                    >
+                                                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                            <path d="M9 8.75A1.75 1.75 0 0 1 10.75 7h6.5A1.75 1.75 0 0 1 19 8.75v8.5A1.75 1.75 0 0 1 17.25 19h-6.5A1.75 1.75 0 0 1 9 17.25v-8.5Z" stroke="currentColor" stroke-width="1.8"/>
+                                                            <path d="M6.75 15H6a1.75 1.75 0 0 1-1.75-1.75v-6.5A1.75 1.75 0 0 1 6 5h7.25A1.75 1.75 0 0 1 15 6.75V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                                        </svg>
+                                                    </span>
+                                                </button>
+                                                <p x-show="copied === '{{ $method['account_number'] }}'" x-transition class="px-1 text-xs font-semibold text-emerald-700">{{ __('Account number copied') }}</p>
+                                            @endforeach
+                                        </div>
                                         <x-input-error class="mt-1" :messages="$errors->get('payment_method')" />
                                     </div>
-                                    <div>
-                                        <label class="block text-xs text-gray-500 mb-1">{{ __('Transfer Reference (Optional)') }}</label>
-                                        <input type="text" name="payment_reference" value="{{ old('payment_reference', $invoice->customer_payment_reference) }}" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Transaction ID / slip number') }}">
-                                        <x-input-error class="mt-1" :messages="$errors->get('payment_reference')" />
+
+                                    <div class="space-y-3 rounded-md border border-gray-100 bg-white p-4">
+                                        <div>
+                                            <p class="text-sm font-bold text-gray-900">{{ __('Upload Payment Proof') }}</p>
+                                            <p class="mt-1 text-xs text-gray-600">{{ __('Take a clear screenshot or photo of your payment receipt after completing the transaction.') }}</p>
+                                        </div>
+
+                                        <div>
+                                            <label class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700">
+                                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                    <path d="M5 19h14A2 2 0 0 0 21 17V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z" stroke="currentColor" stroke-width="1.8"/>
+                                                    <path d="m7 15 2.5-2.5 2 2L15 11l3 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                                </svg>
+                                                {{ __('Select Screenshot') }}
+                                                <input
+                                                    type="file"
+                                                    name="payment_proof"
+                                                    accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf"
+                                                    class="sr-only"
+                                                    required
+                                                    @change="proofName = $event.target.files[0]?.name || ''"
+                                                >
+                                            </label>
+                                            <p x-show="proofName" x-text="proofName" class="mt-2 truncate text-xs font-semibold text-gray-700"></p>
+                                            <x-input-error class="mt-1" :messages="$errors->get('payment_proof')" />
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-xs text-gray-500 mb-1">{{ __('Transfer Reference (Optional)') }}</label>
+                                            <input type="text" name="payment_reference" value="{{ old('payment_reference', $invoice->customer_payment_reference) }}" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Transaction ID / slip number') }}">
+                                            <x-input-error class="mt-1" :messages="$errors->get('payment_reference')" />
+                                        </div>
+
+                                        <x-primary-button class="w-full justify-center">{{ __('Submit for Receptionist Approval') }}</x-primary-button>
                                     </div>
-                                    <div>
-                                        <label class="block text-xs text-gray-500 mb-1">{{ __('Receipt Proof (Image/PDF)') }}</label>
-                                        <input type="file" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf" class="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-teal-700 hover:file:bg-teal-100" required>
-                                        <x-input-error class="mt-1" :messages="$errors->get('payment_proof')" />
-                                    </div>
-                                    <x-primary-button class="w-full justify-center">{{ __('Submit Payment Proof') }}</x-primary-button>
                                 </form>
                             @endif
 
@@ -400,9 +503,9 @@
                                         <select name="payment_method" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
                                             <option value="">{{ __('Select method') }}</option>
                                             <option value="cash" @selected(old('payment_method') === 'cash')>{{ __('Cash') }}</option>
-                                            <option value="bank_transfer" @selected(old('payment_method') === 'bank_transfer')>{{ __('Bank Transfer') }}</option>
-                                            <option value="mobile_money" @selected(old('payment_method') === 'mobile_money')>{{ __('Mobile Money') }}</option>
-                                            <option value="other" @selected(old('payment_method') === 'other')>{{ __('Other') }}</option>
+                                            @foreach ($customerPaymentMethods as $methodKey => $method)
+                                                <option value="{{ $methodKey }}" @selected(old('payment_method') === $methodKey)>{{ __($method['label']) }} - {{ __($method['type']) }}</option>
+                                            @endforeach
                                         </select>
                                         <x-input-error class="mt-1" :messages="$errors->get('payment_method')" />
                                     </div>
@@ -734,11 +837,6 @@
         </div>
     </div>
 </x-app-layout>
-
-
-
-
-
 
 
 

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\AuditLogger;
 use App\Support\NotificationHelper;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -116,6 +117,7 @@ class ChapaPaymentController extends Controller
             'email' => $email,
             'first_name' => $firstName !== '' ? $firstName : 'Customer',
             'last_name' => $lastName,
+            'phone_number' => $this->chapaPhoneNumber($customer?->phone),
             'tx_ref' => $txRef,
             'callback_url' => route('payments.chapa.callback', $invoice).'?tx_ref='.$txRef,
             // Route browser return through callback too, so user return can verify payment even if webhook is delayed/unreachable.
@@ -130,9 +132,12 @@ class ChapaPaymentController extends Controller
             ],
         ];
 
+        if ($payload['phone_number'] === null) {
+            unset($payload['phone_number']);
+        }
+
         try {
-            $response = Http::withToken($secret)
-                ->acceptJson()
+            $response = $this->chapaHttpClient($secret)
                 ->post($baseUrl.'/transaction/initialize', $payload);
         } catch (\Throwable $exception) {
             Log::error('Chapa initialize request failed.', [
@@ -150,6 +155,7 @@ class ChapaPaymentController extends Controller
                 'invoice_id' => $invoice->id,
                 'status' => $response->status(),
                 'body' => $response->json(),
+                'raw_body' => $response->body(),
             ]);
 
             return back()->withErrors([
@@ -165,6 +171,7 @@ class ChapaPaymentController extends Controller
             Log::warning('Chapa initialize returned invalid success payload.', [
                 'invoice_id' => $invoice->id,
                 'body' => $body,
+                'raw_body' => $response->body(),
             ]);
 
             return back()->withErrors([
@@ -268,14 +275,15 @@ class ChapaPaymentController extends Controller
         }
 
         try {
-            $response = Http::withToken($secret)
-                ->acceptJson()
+            $response = $this->chapaHttpClient($secret)
                 ->get($baseUrl.'/transaction/verify/'.$txRef);
 
             if (! $response->ok()) {
                 Log::warning('Chapa verify endpoint returned non-OK status.', [
                     'tx_ref' => $txRef,
                     'status' => $response->status(),
+                    'body' => $response->json(),
+                    'raw_body' => $response->body(),
                 ]);
 
                 return null;
@@ -382,6 +390,44 @@ class ChapaPaymentController extends Controller
         ));
 
         return $txRef;
+    }
+
+    private function chapaHttpClient(string $secret): PendingRequest
+    {
+        return Http::withToken($secret)
+            ->acceptJson()
+            ->asJson()
+            ->connectTimeout(20)
+            ->timeout(60)
+            ->retry(3, 1500, throw: false)
+            ->withOptions([
+                'curl' => [
+                    CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+                ],
+            ]);
+    }
+
+    private function chapaPhoneNumber(?string $phone): ?string
+    {
+        $normalized = preg_replace('/\D+/', '', (string) $phone);
+
+        if ($normalized === '') {
+            return null;
+        }
+
+        if (str_starts_with($normalized, '251') && strlen($normalized) === 12) {
+            return '0'.substr($normalized, 3);
+        }
+
+        if (strlen($normalized) === 9 && str_starts_with($normalized, '9')) {
+            return '0'.$normalized;
+        }
+
+        if (strlen($normalized) === 10 && preg_match('/^0[79]\d{8}$/', $normalized) === 1) {
+            return $normalized;
+        }
+
+        return null;
     }
 
     private function markInvoicePaid(
