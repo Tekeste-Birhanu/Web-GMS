@@ -467,5 +467,13 @@
   "Your service request #:id has been completed.": "የእርስዎ የአገልግሎት ጥያቄ #:id ተጠናቋል።",
   "Vehicle: :vehicle": "ተሽከርካሪ፦ :vehicle",
   "Please visit the garage reception for payment and pickup.": "ለክፍያ እና ለመውሰድ እባክዎ የጋራጁን መቀበያ ይጎብኙ።",
-  "View Request": "ጥያቄውን ይመልከቱ"
+  "View Request": "ጥያቄውን ይመልከቱ",
+  "New sign-in to your account": "ወደ መለያዎ አዲስ መግባት",
+  "We noticed a sign-in to your account from a browser we have not seen you use before.": "ከዚህ በፊት ስለማይታወቅ አሳሽ የመለያዎን መግባት ማየታችን።",
+  "Time: :time": "ጊዜ፦ :time",
+  "Browser / app: :ua": "አሳሽ / መተግበሪያ፦ :ua",
+  "IP address: :ip": "የIP አድራሻ፦ :ip",
+  "Unknown": "ያልታወቀ",
+  "Reset password": "የይለፍ ቃል ዳግም አስጀምር",
+  "If this was you, you can ignore this email. If you do not recognize this activity, reset your password and contact support.": "ይህ እርስዎ ከሆነ ይህን ኢሜይል ችላ ማለት ይችላሉ። ይህን እንቅስቃሴ ካልተረዱት የይለፍ ቃልዎን ዳግም ያስጀምሩ እና ድጋፍን ያግኙ።"
 }

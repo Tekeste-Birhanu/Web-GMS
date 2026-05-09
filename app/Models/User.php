@@ -56,6 +56,11 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    public function loginDevices(): HasMany
+    {
+        return $this->hasMany(LoginDevice::class);
+    }
+
     public function vehicles(): HasMany
     {
         return $this->hasMany(Vehicle::class);

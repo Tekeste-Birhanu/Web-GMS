@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\EmailVerificationOtp;
 use App\Notifications\EmailVerificationOtpNotification;
+use App\Notifications\NewDeviceLoginNotification;
+use App\Services\LoginDeviceRecorder;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +19,7 @@ class AuthenticatedSessionController extends Controller
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
+        private readonly LoginDeviceRecorder $loginDeviceRecorder,
     ) {}
 
     /**
@@ -43,6 +46,20 @@ class AuthenticatedSessionController extends Controller
             'email' => $user?->email,
             'phone' => $user?->phone,
         ]);
+
+        $isNewDevice = $this->loginDeviceRecorder->record($user, $request);
+
+        if ($isNewDevice && $user->hasVerifiedEmail()) {
+            try {
+                $user->notify(new NewDeviceLoginNotification(
+                    $request->userAgent(),
+                    $request->ip(),
+                    now(),
+                ));
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
 
         if (! $user->hasVerifiedEmail()) {
             $this->sendOtp($user->id, $user);

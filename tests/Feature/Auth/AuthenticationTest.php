@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\LoginDevice;
 use App\Models\User;
+use App\Notifications\NewDeviceLoginNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -65,5 +68,65 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest();
         $response->assertRedirect(route('login', ['logged_out' => 1]));
+    }
+
+    public function test_verified_user_receives_new_device_notification_on_first_login(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ], [
+            'HTTP_USER_AGENT' => 'GMS-TestBrowser/1.0',
+        ]);
+
+        Notification::assertSentTo($user, NewDeviceLoginNotification::class);
+        $this->assertSame(1, LoginDevice::query()->where('user_id', $user->id)->count());
+    }
+
+    public function test_repeat_login_from_same_browser_does_not_send_new_device_notification(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+        $server = ['HTTP_USER_AGENT' => 'GMS-TestBrowser/1.0'];
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ], $server);
+
+        Notification::assertSentTo($user, NewDeviceLoginNotification::class);
+
+        $this->post('/logout');
+        Notification::fake();
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ], $server);
+
+        Notification::assertNotSentTo($user, NewDeviceLoginNotification::class);
+        $this->assertSame(1, LoginDevice::query()->where('user_id', $user->id)->count());
+    }
+
+    public function test_unverified_user_does_not_receive_new_device_notification_but_device_is_recorded(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->unverified()->create();
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ], [
+            'HTTP_USER_AGENT' => 'GMS-TestBrowser/2.0',
+        ]);
+
+        Notification::assertNotSentTo($user, NewDeviceLoginNotification::class);
+        $this->assertSame(1, LoginDevice::query()->where('user_id', $user->id)->count());
     }
 }
