@@ -31,6 +31,7 @@ class ProfileController extends Controller
         $before = [
             'name' => $user->name,
             'email' => $user->email,
+            'email_locale' => $user->email_locale,
             'phone' => $user->phone,
             'address' => $user->address,
             'profile_photo_path' => $user->profile_photo_path,
@@ -66,6 +67,7 @@ class ProfileController extends Controller
             'after' => [
                 'name' => $user->name,
                 'email' => $user->email,
+                'email_locale' => $user->email_locale,
                 'phone' => $user->phone,
                 'address' => $user->address,
                 'profile_photo_path' => $user->profile_photo_path,

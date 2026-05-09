@@ -105,6 +105,31 @@
             @endif
         </div>
 
+        @php
+            $supportedLocales = config('app.supported_locales', ['en', 'am']);
+            $emailLocale = old('email_locale', $user->email_locale ?? $user->locale);
+        @endphp
+
+        <div>
+            <x-input-label for="email_locale" :value="__('Email language')" />
+            <select
+                id="email_locale"
+                name="email_locale"
+                class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500"
+                required
+            >
+                @foreach ($supportedLocales as $loc)
+                    <option value="{{ $loc }}" @selected($emailLocale === $loc)>
+                        {{ $loc === 'am' ? __('Amharic') : __('English') }}
+                    </option>
+                @endforeach
+            </select>
+            <p class="mt-1 text-sm text-gray-600">
+                {{ __('Emails from Rohobot Garage will use this language.') }}
+            </p>
+            <x-input-error class="mt-2" :messages="$errors->get('email_locale')" />
+        </div>
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 

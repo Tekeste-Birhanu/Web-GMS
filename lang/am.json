@@ -451,5 +451,21 @@
   "After you click Create, a secure password setup link will be emailed to this staff member.": "Create ከተጫኑ በኋላ ደህንነቱ የተጠበቀ የይለፍ ቃል ማዋቀሪያ አገናኝ ወደዚህ ሰራተኛ ኢሜይል ይላካል።",
   "This link will expire in :count minutes.": "ይህ አገናኝ በ :count ደቂቃ ውስጥ ያልቃል።",
   "If you did not visit our garage or expect this email, you can ignore this message.": "ወደ ጋራጃችን ካልመጡ ወይም ይህን ኢሜይል ካልጠበቁ፣ መልዕክቱን ችላ ማለት ይችላሉ።",
-  "Rohobot Garage": "ሮቦት ጋራጅ"
+  "Rohobot Garage": "ሮቦት ጋራጅ",
+  "Email language": "የኢሜይል ቋንቋ",
+  "Emails from Rohobot Garage will use this language.": "ከሮቦት ጋራጅ የሚመጡ ኢሜይሎች ይህን ቋንቋ ይጠቀማሉ።",
+  "English": "እንግሊዝኛ",
+  "Amharic": "አማርኛ",
+  "Verify Your Email - OTP Code": "ኢሜይልዎን ያረጋግጡ - የOTP ኮድ",
+  "Use this one-time code to verify your email address:": "የኢሜይል አድራሻዎን ለማረጋገጥ ይህን አንድ ጊዜ ኮድ ይጠቀሙ፦",
+  "OTP: :code": "OTP፦ :code",
+  "This code expires in 10 minutes.": "ይህ ኮድ በ10 ደቂቃ ውስጥ ያልቃል።",
+  "If you did not create an account, no further action is required.": "መለያ ካልፈጠሩ ተጨማሪ እርምጃ አያስፈልግም።",
+  "your vehicle": "ተሽከርካሪዎ",
+  "Service Completed - Request #:id": "አገልግሎት ተጠናቋል - ጥያቄ #:id",
+  "Hello :name,": "ሰላም :name፣",
+  "Your service request #:id has been completed.": "የእርስዎ የአገልግሎት ጥያቄ #:id ተጠናቋል።",
+  "Vehicle: :vehicle": "ተሽከርካሪ፦ :vehicle",
+  "Please visit the garage reception for payment and pickup.": "ለክፍያ እና ለመውሰድ እባክዎ የጋራጁን መቀበያ ይጎብኙ።",
+  "View Request": "ጥያቄውን ይመልከቱ"
 }
