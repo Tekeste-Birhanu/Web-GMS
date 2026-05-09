@@ -7,6 +7,10 @@
         <p class="mt-1 text-sm text-gray-600">
             {{ __('Ensure your account is using a long, random password to stay secure.') }}
         </p>
+
+        <p class="mt-2 text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-3 py-2">
+            {{ __('When you change your password, every other device and browser session is signed out. This device stays signed in.') }}
+        </p>
     </header>
 
     <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6" x-data="{ showPasswords: false }">
