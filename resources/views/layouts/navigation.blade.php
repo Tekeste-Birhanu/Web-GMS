@@ -229,7 +229,7 @@
 
                 <div class="mt-4 border-t border-slate-500/45 pt-3">
                     <div class="flex items-center justify-between gap-3">
-                        <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 rounded-md px-1 py-1 hover:bg-white/10">
+                        <a href="{{ route('profile.edit') }}" class="flex w-full items-center gap-3 rounded-md px-2 py-2 hover:bg-white/10 cursor-pointer">
                             @if ($user->profile_photo_path)
                                 <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-400/45" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
                                 <div class="hidden h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
@@ -283,7 +283,7 @@
 
                 <div class="border-t border-slate-500/45 p-4">
             <div class="flex items-center justify-between gap-3">
-                <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 rounded-md px-1 py-1 hover:bg-white/10">
+                <a href="{{ route('profile.edit') }}" class="flex w-full items-center gap-3 rounded-md px-2 py-2 hover:bg-white/10 cursor-pointer">
                     @if ($user->profile_photo_path)
                         <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-400/45" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
                         <div class="hidden h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
