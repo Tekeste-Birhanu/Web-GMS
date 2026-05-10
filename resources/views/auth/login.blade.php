@@ -67,7 +67,7 @@
                     </a>
                 @endif
 
-                <x-primary-button class="ms-1">
+                <x-primary-button class="ms-1 whitespace-nowrap">
                     {{ __('Log in') }}
                 </x-primary-button>
             </div>
