@@ -97,8 +97,9 @@
                             <tr>
                                 <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Time</th>
                                 <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Actor</th>
+                                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Email</th>
+                                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">IP</th>
                                 <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Action</th>
-                                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Resource</th>
                                 <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Path</th>
                                 <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Details</th>
                             </tr>
@@ -132,19 +133,17 @@
                                     <td class="px-4 py-2.5 text-xs text-gray-600 whitespace-nowrap">{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
                                     <td class="px-4 py-2.5 text-xs text-gray-700 leading-4">
                                         <p class="font-semibold text-gray-900">{{ $log->actor?->name ?? 'System' }}</p>
-                                        <p class="text-xs text-gray-500">
-                                            {{ $log->actor?->email ?? '-' }} <span aria-hidden="true">•</span> {{ $log->ip_address ?? '-' }}
-                                        </p>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-xs text-gray-600">
+                                        {{ $log->actor?->email ?? '-' }}
+                                    </td>
+                                    <td class="px-4 py-2.5 text-xs text-gray-600 whitespace-nowrap">
+                                        {{ $log->ip_address ?? '-' }}
                                     </td>
                                     <td class="px-4 py-2.5 text-xs">
                                         <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $actionBadgeClasses }}">{{ $actionLabels[$log->action] ?? $log->action }}</span>
                                     </td>
                                     <td class="px-4 py-2.5 text-xs text-gray-600 leading-4">
-                                        <p>{{ class_basename((string) $log->auditable_type) ?: '-' }}</p>
-                                        <p>#{{ $log->auditable_id ?? '-' }}</p>
-                                    </td>
-                                    <td class="px-4 py-2.5 text-xs text-gray-600 leading-4">
-                                        <p class="font-medium text-gray-700">{{ $log->request_method ?? '-' }}</p>
                                         <p class="max-w-[20rem] truncate text-gray-500">/{{ $log->request_path ?? '' }}</p>
                                     </td>
                                     <td class="px-4 py-2.5 text-xs text-gray-700">
@@ -160,7 +159,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-4 py-8 text-center text-sm text-gray-500">No audit logs found for selected filters.</td>
+                                    <td colspan="7" class="px-4 py-8 text-center text-sm text-gray-500">No audit logs found for selected filters.</td>
                                 </tr>
                             @endforelse
                         </tbody>

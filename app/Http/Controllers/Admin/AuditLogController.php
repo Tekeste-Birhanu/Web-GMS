@@ -14,6 +14,14 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AuditLogController extends Controller
 {
+    /**
+     * @var array<int, string>
+     */
+    private const HIDDEN_ACTION_PREFIXES = [
+        'invoice.',
+        'payment.',
+    ];
+
     public function index(Request $request): View
     {
         $filters = $this->extractFilters($request);
@@ -22,15 +30,18 @@ class AuditLogController extends Controller
 
         $logs = $logsQuery->latest()->paginate(10)->withQueryString();
 
-        $actions = AuditLog::query()
+        $actions = $this->baseAuditLogQuery()
             ->select('action')
             ->distinct()
             ->orderBy('action')
             ->pluck('action');
+        $actionLabels = $this->actionLabels();
+        $displayActionLabels = $this->buildDisplayActionLabels($actions, $actionLabels);
+
         return view('admin.audit-logs.index', [
             'logs' => $logs,
             'actions' => $actions,
-            'actionLabels' => $this->actionLabels(),
+            'actionLabels' => $displayActionLabels,
             'selectedAction' => $filters['action'],
             'dateFrom' => $filters['dateFrom'],
             'dateTo' => $filters['dateTo'],
@@ -74,20 +85,62 @@ class AuditLogController extends Controller
             'user.status_toggled' => 'User Status Changed',
             'profile.updated' => 'Profile Updated',
             'profile.deleted' => 'Profile Deleted',
-            'service_request.created' => 'Request Created',
-            'service_request.assigned' => 'Request Assigned',
-            'service_request.status_updated' => 'Request Status Updated',
-            'service_request.cancelled' => 'Request Cancelled',
-            'service_request.part_requested' => 'Part Requested',
-            'service_request.feedback_submitted' => 'Feedback Submitted',
+            'service_request.created' => 'Service Request Created',
+            'service_request.assigned' => 'Service Request Assigned',
+            'service_request.status_updated' => 'Service Request Status Updated',
+            'service_request.cancelled' => 'Service Request Cancelled',
+            'service_request.part_requested' => 'Part Requested For Service',
+            'service_request.feedback_submitted' => 'Service Feedback Submitted',
+            'service_request.review_needed' => 'Service Request Needs Review',
+            'service_request.feedback_received' => 'Service Feedback Received',
+            'service_request.feedback_updated' => 'Service Feedback Updated',
+            'service_request.changes_required' => 'Service Request Changes Required',
+            'service_request.awaiting_dropoff' => 'Awaiting Vehicle Drop-off',
+            'service_request.vehicle_received' => 'Vehicle Received',
+            'service_request.approved' => 'Service Request Approved',
+            'service_request.closed' => 'Service Request Closed',
+            'service_request.assigned.team' => 'Service Team Assigned',
+            'service_request.assigned.forwarded' => 'Service Assignment Forwarded',
+            'service_request.assigned.customer' => 'Customer Notified Of Assignment',
+            'service_request.status_updated.staff' => 'Staff Notified Of Status Change',
             'part.created' => 'Part Created',
             'part.updated' => 'Part Updated',
             'part.status_toggled' => 'Part Status Changed',
             'part_request.issued' => 'Part Request Issued',
             'part_request.denied' => 'Part Request Denied',
+            'part_request.received' => 'Part Request Received',
             'invoice.issued' => 'Invoice Issued',
             'invoice.paid' => 'Invoice Paid',
+            'invoice.paid.gateway' => 'Payment',
+            'invoice.paid.gateway.reception' => 'Payment Notification Sent To Reception',
+            'invoice.customer_payment.pending' => 'Payment Pending Review',
+            'invoice.customer_payment.submitted' => 'Payment Submitted',
+            'invoice.customer_payment.approved' => 'Payment Approved',
+            'invoice.customer_payment.rejected' => 'Payment Rejected',
         ];
+    }
+
+    private function buildDisplayActionLabels($actions, array $baseLabels): array
+    {
+        $labels = $baseLabels;
+
+        foreach ($actions as $action) {
+            $actionKey = (string) $action;
+
+            if (! isset($labels[$actionKey])) {
+                $labels[$actionKey] = $this->humanizeActionKey($actionKey);
+            }
+        }
+
+        return $labels;
+    }
+
+    private function humanizeActionKey(string $actionKey): string
+    {
+        $normalized = str_replace(['.', '_', '-'], ' ', $actionKey);
+        $normalized = preg_replace('/\s+/', ' ', $normalized) ?? $normalized;
+
+        return ucwords(trim($normalized));
     }
 
     /**
@@ -149,7 +202,7 @@ class AuditLogController extends Controller
     {
         $actionLabels = $this->actionLabels();
 
-        return AuditLog::query()
+        return $this->baseAuditLogQuery()
             ->with('actor:id,name,email')
             ->when($filters['action'] !== '', fn ($query) => $query->where('action', $filters['action']))
             ->when($filters['search'] !== '', function ($query) use ($filters, $actionLabels) {
@@ -188,6 +241,16 @@ class AuditLogController extends Controller
             })
             ->when($filters['fromBoundary'] !== null, fn ($query) => $query->where('created_at', '>=', $filters['fromBoundary']))
             ->when($filters['toBoundary'] !== null, fn ($query) => $query->where('created_at', '<=', $filters['toBoundary']));
+    }
+
+    private function baseAuditLogQuery(): Builder
+    {
+        return AuditLog::query()
+            ->where(function (Builder $query): void {
+                foreach (self::HIDDEN_ACTION_PREFIXES as $prefix) {
+                    $query->where('action', 'not like', $prefix.'%');
+                }
+            });
     }
 }
 
