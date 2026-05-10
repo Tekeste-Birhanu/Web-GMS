@@ -1023,7 +1023,7 @@ class ServiceRequestController extends Controller
             }
         });
 
-        $this->notifyStatusChange($serviceRequest, $currentStatus, $targetStatus);
+        $this->notifyStatusChange($request, $serviceRequest, $currentStatus, $targetStatus);
 
         if ($issuedInvoice) {
             NotificationHelper::sendServiceUpdate(
@@ -1204,7 +1204,7 @@ class ServiceRequestController extends Controller
         );
     }
 
-    private function notifyStatusChange(ServiceRequest $serviceRequest, string $fromStatus, string $toStatus): void
+    private function notifyStatusChange(Request $request, ServiceRequest $serviceRequest, string $fromStatus, string $toStatus): void
     {
         $serviceRequest->loadMissing(['customer', 'mechanic', 'assignedMechanics']);
 
@@ -1275,6 +1275,13 @@ class ServiceRequestController extends Controller
                     'service_request_id' => $serviceRequest->id,
                     'customer_id' => $serviceRequest->customer_id,
                     'customer_email' => $serviceRequest->customer?->email,
+                ]);
+                $this->auditLogger->log($request, 'service_request.notification_failed', $serviceRequest, [
+                    'notification' => 'service_completed_email',
+                    'service_request_id' => $serviceRequest->id,
+                    'customer_id' => $serviceRequest->customer_id,
+                    'customer_email' => $serviceRequest->customer?->email,
+                    'error' => $exception->getMessage(),
                 ]);
             }
 

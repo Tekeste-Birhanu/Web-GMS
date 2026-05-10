@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\EmailVerificationOtp;
 use App\Models\User;
 use App\Notifications\EmailVerificationOtpNotification;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +17,10 @@ use Throwable;
 
 class RegisteredUserController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     /**
      * Display the registration view.
      */
@@ -55,7 +60,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        $this->sendOtp($user->id, $user);
+        $this->sendOtp($request, $user->id, $user);
 
         return redirect(route('verification.notice'));
     }
@@ -79,7 +84,7 @@ class RegisteredUserController extends Controller
         return $normalized;
     }
 
-    private function sendOtp(int $userId, object $user): void
+    private function sendOtp(Request $request, int $userId, object $user): void
     {
         $otpCode = (string) random_int(100000, 999999);
 
@@ -100,6 +105,12 @@ class RegisteredUserController extends Controller
             logger()->warning('Failed to send verification OTP email', [
                 'user_id' => $user->id ?? null,
                 'email' => $user->email ?? null,
+            ]);
+            $this->auditLogger->log($request, 'auth.verification_otp_failed', is_object($user) ? ($user->id ?? null) : null, [
+                'context' => 'registration',
+                'user_id' => $user->id ?? null,
+                'email' => $user->email ?? null,
+                'error' => $exception->getMessage(),
             ]);
             session()->flash('verification_warning', __('Your account was created, but we could not send a verification OTP. Please use "Resend Verification OTP".'));
         }

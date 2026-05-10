@@ -73,6 +73,7 @@ class AuditLogController extends Controller
             'auth.login_success' => 'Login Successful',
             'auth.login_failed' => 'Login Failed',
             'auth.logout' => 'Logged Out',
+            'auth.verification_otp_failed' => 'Verification OTP Delivery Failed',
             'security.new_device_alert_sent' => 'New Device Alert Sent',
             'security.new_device_alert_failed' => 'New Device Alert Failed',
             'security.new_device_not_me_clicked' => 'New Device Not-Me Clicked',
@@ -103,6 +104,7 @@ class AuditLogController extends Controller
             'service_request.assigned.forwarded' => 'Service Assignment Forwarded',
             'service_request.assigned.customer' => 'Customer Notified Of Assignment',
             'service_request.status_updated.staff' => 'Staff Notified Of Status Change',
+            'service_request.notification_failed' => 'Service Notification Delivery Failed',
             'part.created' => 'Part Created',
             'part.updated' => 'Part Updated',
             'part.status_toggled' => 'Part Status Changed',
@@ -117,6 +119,7 @@ class AuditLogController extends Controller
             'invoice.customer_payment.submitted' => 'Payment Submitted',
             'invoice.customer_payment.approved' => 'Payment Approved',
             'invoice.customer_payment.rejected' => 'Payment Rejected',
+            'invoice.payment.failed' => 'Payment Failed',
         ];
     }
 
