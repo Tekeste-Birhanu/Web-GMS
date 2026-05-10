@@ -19,5 +19,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->report(function (\Throwable $exception): void {
+            logger()->error('Unhandled exception', [
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+                'url' => request()?->fullUrl(),
+                'user_id' => auth()->id(),
+            ]);
+        });
     })->create();

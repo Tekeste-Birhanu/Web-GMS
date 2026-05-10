@@ -97,6 +97,10 @@ class RegisteredUserController extends Controller
             session()->flash('status', 'verification-link-sent');
         } catch (Throwable $exception) {
             report($exception);
+            logger()->warning('Failed to send verification OTP email', [
+                'user_id' => $user->id ?? null,
+                'email' => $user->email ?? null,
+            ]);
             session()->flash('verification_warning', __('Your account was created, but we could not send a verification OTP. Please use "Resend Verification OTP".'));
         }
     }
