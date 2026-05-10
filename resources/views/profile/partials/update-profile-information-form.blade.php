@@ -5,17 +5,64 @@
         </h2>
 
         <p class="mt-1 text-sm text-gray-600">
-            {{ __("Update your account's profile information, phone number, and email address.") }}
+            {{ __("Update your account's profile information, phone number, city, kebele, and email.") }}
         </p>
     </header>
+
+    @php
+        $rawAddress = (string) old('address', $user->address ?? '');
+        $addressParts = array_map('trim', explode(',', $rawAddress, 2));
+        $defaultCity = $addressParts[0] ?? '';
+        $defaultKebele = $addressParts[1] ?? '';
+    @endphp
 
     <form id="send-verification" method="post" action="{{ route('verification.send') }}">
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-6 space-y-6">
         @csrf
         @method('patch')
+
+        <div>
+            <x-input-label :value="__('Profile Photo')" />
+            <div class="mt-2 flex items-center gap-4">
+                @if ($user->profile_photo_path)
+                    <img id="profile-photo-preview" src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-16 w-16 rounded-full object-cover border border-gray-200">
+                @else
+                    <img id="profile-photo-preview" src="" alt="{{ $user->name }}" class="hidden h-16 w-16 rounded-full object-cover border border-gray-200">
+                    <div id="profile-photo-placeholder" class="h-16 w-16 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">
+                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                    </div>
+                @endif
+                @if ($user->profile_photo_path)
+                    <div id="profile-photo-placeholder" class="hidden h-16 w-16 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">
+                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                    </div>
+                @endif
+                <div class="space-y-2">
+                    <input type="hidden" name="remove_profile_photo" id="remove_profile_photo" value="0">
+                    <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only">
+                    <label for="profile_photo" class="inline-flex cursor-pointer items-center rounded-md border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
+                        {{ __('Choose Photo') }}
+                    </label>
+                    <x-input-error class="mt-1" :messages="$errors->get('profile_photo')" />
+
+                    @if ($user->profile_photo_path)
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                id="remove-photo-btn"
+                                class="inline-flex items-center rounded-md border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                            >
+                                {{ __('Remove Photo') }}
+                            </button>
+                            <span id="remove-photo-state" class="hidden text-xs font-semibold text-rose-700">{{ __('Photo will be removed on Save.') }}</span>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
 
         <div>
             <x-input-label for="name" :value="__('Name')" />
@@ -30,6 +77,20 @@
         </div>
 
         <div>
+            <x-input-label :value="__('Address')" />
+            <div class="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                    <x-text-input id="city" name="city" type="text" class="block w-full" :value="old('city', $defaultCity)" autocomplete="address-level2" :placeholder="__('City')" />
+                    <x-input-error class="mt-2" :messages="$errors->get('city')" />
+                </div>
+                <div>
+                    <x-text-input id="kebele" name="kebele" type="text" class="block w-full" :value="old('kebele', $defaultKebele)" autocomplete="off" :placeholder="__('Kebele')" />
+                    <x-input-error class="mt-2" :messages="$errors->get('kebele')" />
+                </div>
+            </div>
+        </div>
+
+        <div>
             <x-input-label for="email" :value="__('Email')" />
             <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
             <x-input-error class="mt-2" :messages="$errors->get('email')" />
@@ -39,7 +100,7 @@
                     <p class="text-sm mt-2 text-gray-800">
                         {{ __('Your email address is unverified.') }}
 
-                        <button form="send-verification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        <button form="send-verification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500">
                             {{ __('Click here to re-send the verification email.') }}
                         </button>
                     </p>
@@ -51,6 +112,31 @@
                     @endif
                 </div>
             @endif
+        </div>
+
+        @php
+            $supportedLocales = config('app.supported_locales', ['en', 'am']);
+            $emailLocale = old('email_locale', $user->email_locale ?? $user->locale);
+        @endphp
+
+        <div>
+            <x-input-label for="email_locale" :value="__('Email language')" />
+            <select
+                id="email_locale"
+                name="email_locale"
+                class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500"
+                required
+            >
+                @foreach ($supportedLocales as $loc)
+                    <option value="{{ $loc }}" @selected($emailLocale === $loc)>
+                        {{ $loc === 'am' ? __('Amharic') : __('English') }}
+                    </option>
+                @endforeach
+            </select>
+            <p class="mt-1 text-sm text-gray-600">
+                {{ __('Emails from Rohobot Garage will use this language.') }}
+            </p>
+            <x-input-error class="mt-2" :messages="$errors->get('email_locale')" />
         </div>
 
         <div class="flex items-center gap-4">
@@ -67,4 +153,76 @@
             @endif
         </div>
     </form>
+
+    <script>
+        (() => {
+            const removeInput = document.getElementById('remove_profile_photo');
+            const removeButton = document.getElementById('remove-photo-btn');
+            const removeState = document.getElementById('remove-photo-state');
+            const photoInput = document.getElementById('profile_photo');
+            const photoPreview = document.getElementById('profile-photo-preview');
+            const photoPlaceholder = document.getElementById('profile-photo-placeholder');
+            let objectUrl = null;
+
+            if (!photoInput || !photoPreview || !photoPlaceholder) {
+                return;
+            }
+
+            const hasRemoveControls = removeInput && removeButton && removeState;
+
+            const renderRemoveState = () => {
+                if (!hasRemoveControls) {
+                    return;
+                }
+
+                const removing = removeInput.value === '1';
+                removeButton.textContent = removing ? 'Undo Remove' : 'Remove Photo';
+                removeButton.classList.toggle('border-emerald-300', removing);
+                removeButton.classList.toggle('text-emerald-700', removing);
+                removeButton.classList.toggle('hover:bg-emerald-50', removing);
+                removeButton.classList.toggle('border-rose-300', !removing);
+                removeButton.classList.toggle('text-rose-700', !removing);
+                removeButton.classList.toggle('hover:bg-rose-50', !removing);
+                removeState.classList.toggle('hidden', !removing);
+            };
+
+            const renderPhotoSelection = () => {
+                const file = photoInput.files && photoInput.files[0];
+
+                if (objectUrl) {
+                    URL.revokeObjectURL(objectUrl);
+                    objectUrl = null;
+                }
+
+                if (file) {
+                    objectUrl = URL.createObjectURL(file);
+                    photoPreview.src = objectUrl;
+                    photoPreview.classList.remove('hidden');
+                    photoPlaceholder.classList.add('hidden');
+
+                    if (hasRemoveControls) {
+                        removeInput.value = '0';
+                        renderRemoveState();
+                    }
+
+                    return;
+                }
+
+                photoPreview.src = '';
+                photoPreview.classList.add('hidden');
+                photoPlaceholder.classList.remove('hidden');
+            };
+
+            if (hasRemoveControls) {
+                removeButton.addEventListener('click', () => {
+                    removeInput.value = removeInput.value === '1' ? '0' : '1';
+                    renderRemoveState();
+                });
+
+                renderRemoveState();
+            }
+
+            photoInput.addEventListener('change', renderPhotoSelection);
+        })();
+    </script>
 </section>
