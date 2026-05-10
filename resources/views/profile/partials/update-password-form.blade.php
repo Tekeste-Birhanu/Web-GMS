@@ -55,13 +55,16 @@
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 
             @if (session('status') === 'password-updated')
-                <p
+                <div
                     x-data="{ show: true }"
                     x-show="show"
                     x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
+                    x-init="setTimeout(() => show = false, 3000)"
                     class="text-sm text-gray-600"
-                >{{ __('Saved.') }}</p>
+                >
+                    <p>{{ __('Saved.') }}</p>
+                    <p>{{ __('You can still log in with Google.') }}</p>
+                </div>
             @endif
         </div>
     </form>

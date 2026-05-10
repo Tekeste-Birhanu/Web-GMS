@@ -38,7 +38,7 @@ class ProfileUpdateRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'phone' => [
                 'nullable',
-                'regex:/^\+251\d{9}$/',
+                'regex:/^\+251[79]\d{8}$/',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
             'email' => [

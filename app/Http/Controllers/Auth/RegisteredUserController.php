@@ -10,9 +10,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use Throwable;
+use Illuminate\Support\Arr;
 
 class RegisteredUserController extends Controller
 {
@@ -37,16 +38,24 @@ class RegisteredUserController extends Controller
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'regex:/^\+251\d{9}$/', 'unique:'.User::class],
+            'phone' => ['required', 'regex:/^\+251[79]\d{8}$/', 'unique:'.User::class],
+            'city' => ['required', 'string', 'max:120'],
+            'kebele' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
         ]);
 
         $user = User::create([
             'name' => $request->name,
             'phone' => $request->phone,
+            'address' => $this->composeAddress($request->string('city')->toString(), $request->string('kebele')->toString()),
+            'role' => 'customer',
+            'is_active' => true,
+            'locale' => $this->resolvePreferredLocale($request),
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'password_set_at' => now(),
+            'profile_photo_path' => null,
         ]);
 
         Auth::login($user);
@@ -95,5 +104,20 @@ class RegisteredUserController extends Controller
             report($exception);
             session()->flash('verification_warning', __('Your account was created, but we could not send a verification OTP. Please use "Resend Verification OTP".'));
         }
+    }
+
+    private function composeAddress(string $city, string $kebele): string
+    {
+        return trim($city).', '.trim($kebele);
+    }
+
+    private function resolvePreferredLocale(Request $request): string
+    {
+        $supportedLocales = config('app.supported_locales', ['en', 'am']);
+        $currentLocale = app()->getLocale();
+
+        return in_array($currentLocale, $supportedLocales, true)
+            ? $currentLocale
+            : Arr::first($supportedLocales, fn (string $locale): bool => $locale === 'en', 'en');
     }
 }

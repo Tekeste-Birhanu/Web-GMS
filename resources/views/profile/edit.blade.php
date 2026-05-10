@@ -15,7 +15,11 @@
 
             <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
                 <div class="max-w-xl">
-                    @include('profile.partials.update-password-form')
+                    @if (auth()->user()->password_set_at === null)
+                        @include('profile.partials.set-password-form')
+                    @else
+                        @include('profile.partials.update-password-form')
+                    @endif
                 </div>
             </div>
 

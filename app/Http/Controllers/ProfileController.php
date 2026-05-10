@@ -3,17 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    /**
-     * Display the user's profile form.
-     */
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     public function edit(Request $request): View
     {
         return view('profile.edit', [
@@ -21,34 +25,88 @@ class ProfileController extends Controller
         ]);
     }
 
-    /**
-     * Update the user's profile information.
-     */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $before = [
+            'name' => $user->name,
+            'email' => $user->email,
+            'email_locale' => $user->email_locale,
+            'phone' => $user->phone,
+            'address' => $user->address,
+            'profile_photo_path' => $user->profile_photo_path,
+        ];
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $validated = $request->validated();
+        $validated['address'] = trim($validated['city']).', '.trim($validated['kebele']);
+        unset($validated['city'], $validated['kebele']);
+
+        $user->fill(Arr::except($validated, ['profile_photo', 'remove_profile_photo']));
+
+        if (($validated['remove_profile_photo'] ?? false) && $user->profile_photo_path) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+            $user->profile_photo_path = null;
         }
 
-        $request->user()->save();
+        if ($request->hasFile('profile_photo')) {
+            if ($user->profile_photo_path) {
+                Storage::disk('public')->delete($user->profile_photo_path);
+            }
+
+            $user->profile_photo_path = $request->file('profile_photo')->store('profile-photos', 'public');
+        }
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
+
+        $this->auditLogger->log($request, 'profile.updated', $user, [
+            'before' => $before,
+            'after' => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'email_locale' => $user->email_locale,
+                'phone' => $user->phone,
+                'address' => $user->address,
+                'profile_photo_path' => $user->profile_photo_path,
+            ],
+        ]);
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
 
-    /**
-     * Delete the user's account.
-     */
     public function destroy(Request $request): RedirectResponse
     {
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
-        ]);
-
         $user = $request->user();
 
+        if ($user->role !== 'customer') {
+            return back()->withErrors([
+                'account' => 'Only customer accounts can be deleted from profile settings.',
+            ], 'userDeletion');
+        }
+
+        if ($user->password_set_at !== null) {
+            $request->validateWithBag('userDeletion', [
+                'password' => ['required', 'current_password'],
+            ]);
+        } else {
+            $request->validateWithBag('userDeletion', [
+                'delete_confirmation' => ['required', 'in:DELETE'],
+            ]);
+        }
+
+        $this->auditLogger->log($request, 'profile.deleted', $user, [
+            'email' => $user->email,
+            'role' => $user->role,
+        ]);
+
         Auth::logout();
+
+        if ($user->profile_photo_path) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+        }
 
         $user->delete();
 

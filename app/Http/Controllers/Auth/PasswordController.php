@@ -17,16 +17,22 @@ class PasswordController extends Controller
      */
     public function update(Request $request): RedirectResponse
     {
-        $validated = $request->validateWithBag('updatePassword', [
-            'current_password' => ['required', 'current_password'],
-            'password' => ['required', Password::defaults(), 'confirmed'],
-        ]);
-
         $user = $request->user();
+
+        $rules = [
+            'password' => ['required', Password::defaults(), 'confirmed'],
+        ];
+
+        if ($user?->password_set_at !== null) {
+            $rules['current_password'] = ['required', 'current_password'];
+        }
+
+        $validated = $request->validateWithBag('updatePassword', $rules);
 
         $user->update([
             'password' => Hash::make($validated['password']),
             'remember_token' => Str::random(60),
+            'password_set_at' => now(),
         ]);
 
         FlushUserWebSessions::forUser($user->id, $request->session()->getId());
