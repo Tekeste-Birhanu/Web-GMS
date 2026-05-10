@@ -81,7 +81,11 @@ class GoogleAuthenticatedSessionController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        if (! $user->hasCompletedProfile()) {
+        if (
+            $user->role === 'customer'
+            && $user->auth_provider === 'google'
+            && ! $user->hasCompletedProfile()
+        ) {
             return redirect()->route('profile.complete.show');
         }
 
