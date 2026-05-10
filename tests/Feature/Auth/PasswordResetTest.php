@@ -7,6 +7,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -69,8 +70,8 @@ class PasswordResetTest extends TestCase
             $response = $this->post('/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,
-                'password' => 'password',
-                'password_confirmation' => 'password',
+                'password' => 'Password1!',
+                'password_confirmation' => 'Password1!',
             ]);
 
             $response
@@ -81,5 +82,50 @@ class PasswordResetTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_password_reset_requires_a_strong_password(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+
+        $this->post('/forgot-password', ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+            $response = $this->from('/reset-password/'.$notification->token)->post('/reset-password', [
+                'token' => $notification->token,
+                'email' => $user->email,
+                'password' => 'password',
+                'password_confirmation' => 'password',
+            ]);
+
+            $response
+                ->assertRedirect('/reset-password/'.$notification->token)
+                ->assertSessionHasErrors('password');
+
+            return true;
+        });
+    }
+
+    public function test_new_device_security_link_logs_out_user_and_redirects_to_reset_form(): void
+    {
+        $user = User::factory()->create();
+
+        $url = URL::temporarySignedRoute('security.new-device.reset-password', now()->addMinutes(30), [
+            'user' => $user->id,
+        ]);
+
+        $response = $this->actingAs($user)->get($url);
+
+        $response->assertRedirectContains('/reset-password/');
+        $this->assertGuest();
+        $this->assertStringContainsString('email='.urlencode($user->email), (string) $response->headers->get('Location'));
+
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'security.new_device_not_me_clicked',
+            'auditable_type' => User::class,
+            'auditable_id' => $user->id,
+        ]);
     }
 }

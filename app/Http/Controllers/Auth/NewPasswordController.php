@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\FlushUserWebSessions;
+use App\Support\AuditLogger;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,10 @@ use Illuminate\View\View;
 
 class NewPasswordController extends Controller
 {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+    ) {}
+
     /**
      * Display the password reset view.
      */
@@ -49,6 +54,16 @@ class NewPasswordController extends Controller
                 ])->save();
 
                 FlushUserWebSessions::forUser($user->id);
+
+                $this->auditLogger->log($request, 'security.sessions_revoked_after_reset', $user, [
+                    'target_user_id' => $user->id,
+                    'method' => 'password_reset',
+                ]);
+
+                $this->auditLogger->log($request, 'security.password_reset_completed', $user, [
+                    'target_user_id' => $user->id,
+                    'sessions_flushed' => true,
+                ]);
 
                 event(new PasswordReset($user));
             }
