@@ -30,6 +30,8 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        $supportedLocales = config('app.supported_locales', ['en', 'am']);
+
         return [
             'name' => ['required', 'string', 'max:255'],
             'phone' => [
@@ -49,6 +51,7 @@ class ProfileUpdateRequest extends FormRequest
             ],
             'profile_photo' => ['nullable', 'image', 'mimetypes:image/jpeg,image/jpg,image/png,image/webp', 'max:5120'],
             'remove_profile_photo' => ['nullable', 'boolean'],
+            'email_locale' => ['required', 'string', Rule::in($supportedLocales)],
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\NotifiableMailLocale;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -24,14 +25,14 @@ class StaffAccountSetupNotification extends Notification
     {
         $expireMinutes = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60);
 
-        return (new MailMessage)
+        return NotifiableMailLocale::using($notifiable, fn () => (new MailMessage)
             ->subject(__('Set up your staff account'))
             ->greeting(__('Hello!'))
             ->line(__('An administrator created a staff account for you at Rohobot Garage. Use the button below to set your password.'))
             ->action(__('Set password'), $this->setupUrl($notifiable))
             ->line(__('This link will expire in :count minutes.', ['count' => $expireMinutes]))
             ->line(__('If you did not expect this account, you can ignore this message.'))
-            ->salutation(__('Rohobot Garage'));
+            ->salutation(__('Rohobot Garage')));
     }
 
     private function setupUrl(object $notifiable): string

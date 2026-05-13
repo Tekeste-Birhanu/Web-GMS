@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\NotifiableMailLocale;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -10,9 +11,7 @@ class EmailVerificationOtpNotification extends Notification
 {
     use Queueable;
 
-    public function __construct(private readonly string $code)
-    {
-    }
+    public function __construct(private readonly string $code) {}
 
     /**
      * Get the notification's delivery channels.
@@ -29,11 +28,11 @@ class EmailVerificationOtpNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject('Verify Your Email - OTP Code')
-            ->line('Use this one-time code to verify your email address:')
-            ->line('OTP: '.$this->code)
-            ->line('This code expires in 10 minutes.')
-            ->line('If you did not create an account, no further action is required.');
+        return NotifiableMailLocale::using($notifiable, fn () => (new MailMessage)
+            ->subject(__('Verify Your Email - OTP Code'))
+            ->line(__('Use this one-time code to verify your email address:'))
+            ->line(__('OTP: :code', ['code' => $this->code]))
+            ->line(__('This code expires in 10 minutes.'))
+            ->line(__('If you did not create an account, no further action is required.')));
     }
 }

@@ -35,6 +35,7 @@ class ProfileTest extends TestCase
                 'city' => 'Addis Ababa',
                 'kebele' => 'Bole',
                 'email' => 'test@example.com',
+                'email_locale' => 'en',
             ]);
 
         $response
@@ -47,6 +48,7 @@ class ProfileTest extends TestCase
         $this->assertSame('+251911223344', $user->phone);
         $this->assertSame('Addis Ababa, Bole', $user->address);
         $this->assertSame('test@example.com', $user->email);
+        $this->assertSame('en', $user->email_locale);
         $this->assertNull($user->email_verified_at);
     }
 
@@ -62,6 +64,7 @@ class ProfileTest extends TestCase
                 'city' => 'Hawassa',
                 'kebele' => 'Tabor',
                 'email' => $user->email,
+                'email_locale' => 'en',
             ]);
 
         $response
@@ -90,6 +93,7 @@ class ProfileTest extends TestCase
                 'city' => 'Hawassa',
                 'kebele' => 'Tabour',
                 'email' => $user->email,
+                'email_locale' => 'en',
             ]);
 
         $response
@@ -111,6 +115,7 @@ class ProfileTest extends TestCase
                 'city' => 'Adama',
                 'kebele' => 'Kebele 04',
                 'email' => $user->email,
+                'email_locale' => 'en',
             ]);
 
         $response
@@ -134,6 +139,7 @@ class ProfileTest extends TestCase
                 'city' => 'Hawassa',
                 'kebele' => 'Hayek Dar',
                 'email' => $user->email,
+                'email_locale' => 'en',
                 'profile_photo' => UploadedFile::fake()->createWithContent(
                     'avatar.jpg',
                     base64_decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxAQEhAQEA8QDw8QDw8PDw8PDw8QDxAQFREWFhURFRUYHSggGBolGxUVITEhJSorLi4uFx8zODMtNygtLisBCgoKDQ0NDg0NDisZFRkrKy0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLf/AABEIAAEAAQMBIgACEQEDEQH/xAAXAAEAAwAAAAAAAAAAAAAAAAAAAQID/8QAFhABAQEAAAAAAAAAAAAAAAAAAQAC/9oADAMBAAIQAxAAAAHjAAH/xAAYEAADAQEAAAAAAAAAAAAAAAAAAREhMf/aAAgBAQABBQKpr//EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQMBAT8BP//EABQRAQAAAAAAAAAAAAAAAAAAABD/2gAIAQIBAT8BP//EABYQAQEBAAAAAAAAAAAAAAAAAAARIf/aAAgBAQAGPwKX/8QAGhABAQADAQEAAAAAAAAAAAAAAREAITFBUf/aAAgBAQABPyHBVDXfGhd6g3//2gAMAwEAAgADAAAAED//xAAUEQEAAAAAAAAAAAAAAAAAAAAQ/9oACAEDAQE/EH//xAAUEQEAAAAAAAAAAAAAAAAAAAAQ/9oACAECAQE/EH//xAAXEAEBAQEAAAAAAAAAAAAAAAABEQAh/9oACAEBAAE/EGq3h0dVbA5f/9k=')
@@ -158,6 +164,7 @@ class ProfileTest extends TestCase
                 'city' => 'Hawassa',
                 'kebele' => 'Hayek Dar',
                 'email' => $user->email,
+                'email_locale' => 'en',
                 'remove_profile_photo' => '1',
             ]);
 
@@ -166,6 +173,32 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNull($user->refresh()->profile_photo_path);
+    }
+
+    public function test_user_can_set_email_language_preference_separately_from_site_locale(): void
+    {
+        $user = User::factory()->create([
+            'locale' => 'en',
+            'email_locale' => null,
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'phone' => $user->phone,
+                'city' => 'Hawassa',
+                'kebele' => 'Tabor',
+                'email' => $user->email,
+                'email_locale' => 'am',
+            ]);
+
+        $response->assertSessionHasNoErrors()->assertRedirect('/profile');
+
+        $user->refresh();
+        $this->assertSame('am', $user->email_locale);
+        $this->assertSame('en', $user->locale);
+        $this->assertSame('am', $user->preferredEmailLocale());
     }
 
     public function test_user_can_delete_their_account(): void
