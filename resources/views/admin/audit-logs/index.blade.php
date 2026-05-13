@@ -14,85 +14,105 @@
     </x-slot>
 
 
-    <div class="py-3">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
+    <div class="py-5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
 
-            <div class="bg-white shadow-sm sm:rounded-lg p-4 shrink-0">
-                    <form method="GET" action="{{ route('admin.audit-logs.index') }}" class="flex flex-wrap items-end gap-4">
-                        <div>
-                            <x-input-label for="action" :value="__('Action Type')" />
-                            <select id="action" name="action" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm">
-                                <option value="">All actions</option>
-                                @foreach ($actions as $action)
-                                    <option value="{{ $action }}" @selected($selectedAction === $action)>{{ $actionLabels[$action] ?? $action }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
-                            <x-input-label for="date_from" :value="__('Date Range')" />
-                            <div class="mt-1 flex flex-wrap items-end gap-2">
-                                <div>
-                                    <label for="date_from" class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-500">From</label>
-                                    <input id="date_from" name="date_from" type="date" class="h-10 w-36 rounded-md border-gray-300 bg-white shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $dateFrom }}" />
+            <div class="bg-white shadow-sm ring-1 ring-gray-100 sm:rounded-lg shrink-0 border-t-2 border-t-teal-500/80 overflow-hidden flex flex-col">
+                <div class="p-5">
+                    <form method="GET" action="{{ route('admin.audit-logs.index') }}" class="space-y-4">
+                        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+                            <div class="lg:col-span-4">
+                                <x-input-label for="q" :value="__('Search')" />
+                                <div class="mt-1 relative">
+                                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z" />
+                                        </svg>
+                                    </span>
+                                    <input id="q" name="q" type="text" class="block h-11 min-h-[44px] w-full rounded-md border-gray-300 py-0 pl-10 pr-3 leading-tight shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $search }}" placeholder="Search by IP, name, email, action, path, or method" />
                                 </div>
-                                <span class="mb-2 text-xs text-gray-400">to</span>
-                                <div>
-                                    <label for="date_to" class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-500">To</label>
-                                    <input id="date_to" name="date_to" type="date" class="h-10 w-36 rounded-md border-gray-300 bg-white shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $dateTo }}" />
+                            </div>
+                            <div class="lg:col-span-2">
+                                <x-input-label for="action" :value="__('Action Type')" />
+                                <select id="action" name="action" class="mt-1 block h-11 min-h-[44px] w-full rounded-md border-gray-300 py-0 leading-tight shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm">
+                                    <option value="">All actions</option>
+                                    @foreach ($actions as $action)
+                                        <option value="{{ $action }}" @selected($selectedAction === $action)>{{ $actionLabels[$action] ?? $action }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="lg:col-span-4">
+                                <x-input-label for="date_from" :value="__('Date Range')" />
+                                <div class="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+                                    <div class="sm:max-w-[165px]">
+                                        <input id="date_from" name="date_from" type="date" class="audit-date-input h-11 min-h-[44px] w-full rounded-md border-gray-300 bg-white py-0 leading-tight shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $dateFrom }}" placeholder="From date" aria-label="From date" />
+                                    </div>
+                                    <span class="hidden sm:inline-flex h-11 items-center justify-center px-1 text-xs text-gray-400">to</span>
+                                    <div class="sm:max-w-[165px]">
+                                        <input id="date_to" name="date_to" type="date" class="audit-date-input h-11 min-h-[44px] w-full rounded-md border-gray-300 bg-white py-0 leading-tight shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $dateTo }}" placeholder="To date" aria-label="To date" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="lg:col-span-2">
+                                <x-input-label :value="__('Actions')" class="invisible select-none" />
+                                <div class="mt-1 flex items-center gap-2">
+                                    <x-primary-button class="h-11 px-5 py-0 leading-tight">Apply</x-primary-button>
+                                    <a href="{{ route('admin.audit-logs.index') }}" class="inline-flex h-11 items-center rounded-md border border-gray-200 bg-white px-4 text-sm font-medium text-gray-600 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500">
+                                        <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                        </svg>
+                                        Reset
+                                    </a>
                                 </div>
                             </div>
                         </div>
-                        <div>
-                            <x-input-label for="filter_by" :value="__('Filter By')" />
-                            <select id="filter_by" name="filter_by" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm">
-                                <option value="">Choose filter</option>
-                                <option value="ip" @selected($filterBy === 'ip')>IP Address</option>
-                                <option value="email" @selected($filterBy === 'email')>Email</option>
-                                <option value="user" @selected($filterBy === 'user')>User</option>
-                                <option value="path" @selected($filterBy === 'path')>Request Path</option>
-                                <option value="action" @selected($filterBy === 'action')>Action Key</option>
-                            </select>
-                        </div>
-                        <div>
-                            <x-input-label for="filter_value" :value="__('Value')" />
-                            <input id="filter_value" name="filter_value" type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm" value="{{ $filterValue }}" placeholder="Type value to search" />
-                        </div>
-                        <div class="flex gap-2">
-                            <x-primary-button>Apply Filters</x-primary-button>
-                            <a href="{{ route('admin.audit-logs.index') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-                                </svg>
-                                Reset
-                            </a>
-                        </div>
-                        @if($selectedAction || $dateFrom || $dateTo || $filterBy || $filterValue)
-                            <div class="text-sm text-gray-500">
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-100 text-teal-800">
-                                    {{ collect([$selectedAction ? $actionLabels[$selectedAction] ?? $selectedAction : null, $dateFrom, $dateTo, $filterBy && $filterValue ? $filterBy.':'.$filterValue : null])->filter()->count() }} filter(s) active
-                                </span>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                @if($selectedAction)
+                                    <span class="inline-flex items-center rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800">Action: {{ $actionLabels[$selectedAction] ?? $selectedAction }}</span>
+                                @endif
+                                @if($dateFrom || $dateTo)
+                                    <span class="inline-flex items-center rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-800">
+                                        Date:
+                                        {{ $dateFrom ?: 'Any' }}
+                                        to
+                                        {{ $dateTo ?: 'Any' }}
+                                    </span>
+                                @endif
+                                @if($search)
+                                    <span class="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">Search: {{ $search }}</span>
+                                @endif
+                                @if(! ($selectedAction || $dateFrom || $dateTo || $search))
+                                    <span class="text-xs text-gray-500">No active filters</span>
+                                @endif
                             </div>
-                        @endif
+                        </div>
                     </form>
                 </div>
-            </div>
-
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg flex-1 min-h-0 flex flex-col">
-                <div class="overflow-auto audit-table-wrap flex-1 min-h-0">
+                <div class="border-t border-gray-100"></div>
+                <div class="overflow-auto audit-table-wrap flex-1 min-h-0 px-5">
                     <table class="min-w-[800px] w-full divide-y divide-gray-200 audit-table">
-                        <thead class="bg-gray-50">
+                        <thead class="bg-gray-50/90">
                             <tr>
-                                <th class="px-3 py-1.5 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Time</th>
-                                <th class="px-3 py-1.5 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Actor</th>
-                                <th class="px-3 py-1.5 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Action</th>
-                                <th class="px-3 py-1.5 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Resource</th>
-                                <th class="px-3 py-1.5 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Path</th>
-                                <th class="px-3 py-1.5 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Details</th>
+                                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Time</th>
+                                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Actor</th>
+                                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Email</th>
+                                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">IP</th>
+                                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Action</th>
+                                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Path</th>
+                                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Details</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-200 bg-white">
+                        <tbody class="divide-y divide-gray-100 bg-white">
                             @forelse ($logs as $log)
                                 @php
+                                    $actionBadgeClasses = match ($log->action) {
+                                        'login', 'logout', 'created' => 'bg-emerald-100 text-emerald-700',
+                                        'updated' => 'bg-blue-100 text-blue-700',
+                                        'deleted', 'security_alert' => 'bg-rose-100 text-rose-700',
+                                        default => 'bg-gray-100 text-gray-700',
+                                    };
                                     $detailPayload = [
                                         'time' => $log->created_at?->format('Y-m-d H:i:s'),
                                         'actor_name' => $log->actor?->name ?? 'System',
@@ -109,29 +129,29 @@
                                             : 'No metadata',
                                     ];
                                 @endphp
-                                <tr class="align-top">
-                                    <td class="px-3 py-1.5 text-xs text-gray-600 whitespace-nowrap">{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
-                                    <td class="px-3 py-1.5 text-xs text-gray-700 leading-4">
+                                <tr class="align-top odd:bg-white even:bg-gray-50/30 hover:bg-teal-50/30 transition-colors">
+                                    <td class="px-4 py-2.5 text-xs text-gray-600 whitespace-nowrap">{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
+                                    <td class="px-4 py-2.5 text-xs text-gray-700 leading-4">
                                         <p class="font-semibold text-gray-900">{{ $log->actor?->name ?? 'System' }}</p>
-                                        <p class="text-xs text-gray-500">
-                                            {{ $log->actor?->email ?? '-' }} <span aria-hidden="true">•</span> {{ $log->ip_address ?? '-' }}
-                                        </p>
                                     </td>
-                                    <td class="px-3 py-1.5 text-xs"><span class="inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">{{ $actionLabels[$log->action] ?? $log->action }}</span></td>
-                                    <td class="px-3 py-1.5 text-xs text-gray-600 leading-4">
-                                        <p>{{ class_basename((string) $log->auditable_type) ?: '-' }}</p>
-                                        <p>#{{ $log->auditable_id ?? '-' }}</p>
+                                    <td class="px-4 py-2.5 text-xs text-gray-600">
+                                        {{ $log->actor?->email ?? '-' }}
                                     </td>
-                                    <td class="px-3 py-1.5 text-xs text-gray-600 leading-4">
-                                        <p>{{ $log->request_method ?? '-' }}</p>
-                                        <p class="max-w-[18rem] truncate">/{{ $log->request_path ?? '' }}</p>
+                                    <td class="px-4 py-2.5 text-xs text-gray-600 whitespace-nowrap">
+                                        {{ $log->ip_address ?? '-' }}
                                     </td>
-                                    <td class="px-3 py-1.5 text-xs text-gray-700">
+                                    <td class="px-4 py-2.5 text-xs">
+                                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $actionBadgeClasses }}">{{ $actionLabels[$log->action] ?? $log->action }}</span>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-xs text-gray-600 leading-4">
+                                        <p class="max-w-[20rem] truncate text-gray-500">/{{ $log->request_path ?? '' }}</p>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-xs text-gray-700">
                                         <button
                                             type="button"
                                             data-open-audit-detail
                                             data-detail='@json($detailPayload)'
-                                            class="inline-flex items-center rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                                            class="inline-flex items-center rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
                                         >
                                             View
                                         </button>
@@ -139,33 +159,33 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-3 py-6 text-center text-sm text-gray-500">No audit logs found for selected filters.</td>
+                                    <td colspan="7" class="px-4 py-8 text-center text-sm text-gray-500">No audit logs found for selected filters.</td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
-                <div class="border-t border-gray-200 px-4 py-2 shrink-0 flex flex-wrap items-center justify-between gap-2">
+                <div class="border-t border-gray-100 bg-gray-50/60 px-5 py-3 shrink-0 flex flex-wrap items-center justify-between gap-2">
                     <p class="text-xs text-gray-500">
                         {{ $logs->currentPage() }}/{{ $logs->lastPage() }} ({{ $logs->total() }} logs)
                     </p>
                     <div class="flex items-center gap-2">
                         @if ($logs->onFirstPage())
-                            <span class="inline-flex items-center rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-400 cursor-not-allowed">
+                            <span class="inline-flex items-center rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-400 cursor-not-allowed bg-white">
                                 Previous
                             </span>
                         @else
-                            <a href="{{ $logs->previousPageUrl() }}" class="inline-flex items-center rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                            <a href="{{ $logs->previousPageUrl() }}" class="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
                                 Previous
                             </a>
                         @endif
 
                         @if ($logs->hasMorePages())
-                            <a href="{{ $logs->nextPageUrl() }}" class="inline-flex items-center rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                            <a href="{{ $logs->nextPageUrl() }}" class="inline-flex items-center rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">
                                 Next
                             </a>
                         @else
-                            <span class="inline-flex items-center rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-400 cursor-not-allowed">
+                            <span class="inline-flex items-center rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-400 cursor-not-allowed bg-white">
                                 Next
                             </span>
                         @endif
@@ -199,6 +219,13 @@
             </div>
         </div>
     </div>
+
+    <style>
+        .audit-date-input {
+            height: 44px;
+            min-height: 44px;
+        }
+    </style>
 
     <script>
         (() => {

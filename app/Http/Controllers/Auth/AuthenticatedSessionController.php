@@ -76,7 +76,7 @@ class AuthenticatedSessionController extends Controller
         }
 
         if (! $user->hasVerifiedEmail()) {
-            $this->sendOtp($user->id, $user);
+            $this->sendOtp($request, $user->id, $user);
 
             return redirect(route('verification.notice'));
         }
@@ -107,7 +107,7 @@ class AuthenticatedSessionController extends Controller
         return redirect()->route('login', ['logged_out' => 1]);
     }
 
-    private function sendOtp(int $userId, object $user): void
+    private function sendOtp(Request $request, int $userId, object $user): void
     {
         $otpCode = (string) random_int(100000, 999999);
 
@@ -125,6 +125,12 @@ class AuthenticatedSessionController extends Controller
             session()->flash('status', 'verification-link-sent');
         } catch (Throwable $exception) {
             report($exception);
+            $this->auditLogger->log($request, 'auth.verification_otp_failed', is_object($user) ? ($user->id ?? null) : null, [
+                'context' => 'login_unverified_email',
+                'user_id' => $user->id ?? null,
+                'email' => $user->email ?? null,
+                'error' => $exception->getMessage(),
+            ]);
             session()->flash('verification_warning', __('Unable to send verification OTP right now. Please use "Resend Verification OTP".'));
         }
     }

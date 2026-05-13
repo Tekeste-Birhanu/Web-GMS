@@ -34,6 +34,9 @@ class ChapaPaymentController extends Controller
         $txRef = $this->extractTxRef($request->all(), (string) $invoice->chapa_tx_ref);
 
         if ($txRef === '') {
+            $this->logPaymentFailure($request, $invoice, 'callback_missing_tx_ref', [
+                'invoice_id' => $invoice->id,
+            ]);
             return $this->callbackRedirect($request)->withErrors([
                 'invoice' => 'Missing transaction reference from Chapa callback.',
             ]);
@@ -42,6 +45,10 @@ class ChapaPaymentController extends Controller
         $verification = $this->verifyTransaction($txRef);
 
         if (! $this->isSuccessfulVerification($verification)) {
+            $this->logPaymentFailure($request, $invoice, 'callback_verification_failed', [
+                'invoice_id' => $invoice->id,
+                'tx_ref' => $txRef,
+            ]);
             return $this->callbackRedirect($request)->withErrors([
                 'invoice' => 'Payment could not be verified.',
             ]);
@@ -49,6 +56,13 @@ class ChapaPaymentController extends Controller
 
         if (! $this->invoiceMatchesVerification($invoice, $verification)) {
             Log::warning('Chapa callback verification mismatch.', [
+                'invoice_id' => $invoice->id,
+                'tx_ref' => $txRef,
+                'verified_amount' => $verification['amount'] ?? null,
+                'verified_currency' => $verification['currency'] ?? null,
+                'invoice_amount' => (float) $invoice->total_amount,
+            ]);
+            $this->logPaymentFailure($request, $invoice, 'callback_verification_mismatch', [
                 'invoice_id' => $invoice->id,
                 'tx_ref' => $txRef,
                 'verified_amount' => $verification['amount'] ?? null,
@@ -88,6 +102,9 @@ class ChapaPaymentController extends Controller
         $secret = (string) config('services.chapa.secret_key');
         $baseUrl = rtrim((string) config('services.chapa.base_url'), '/');
         if ($secret === '' || $baseUrl === '') {
+            $this->logPaymentFailure($request, $invoice, 'initialize_config_missing', [
+                'invoice_id' => $invoice->id,
+            ]);
             return back()->withErrors([
                 'invoice' => 'Chapa is not configured. Set CHAPA_SECRET_KEY and CHAPA_BASE_URL.',
             ]);
@@ -96,6 +113,10 @@ class ChapaPaymentController extends Controller
         $customer = $invoice->serviceRequest->customer;
         $email = trim((string) ($customer?->email ?? ''));
         if ($email === '') {
+            $this->logPaymentFailure($request, $invoice, 'initialize_customer_email_missing', [
+                'invoice_id' => $invoice->id,
+                'customer_id' => $customer?->id,
+            ]);
             return back()->withErrors([
                 'invoice' => 'Customer email is required to start Chapa payment.',
             ]);
@@ -144,6 +165,10 @@ class ChapaPaymentController extends Controller
                 'invoice_id' => $invoice->id,
                 'message' => $exception->getMessage(),
             ]);
+            $this->logPaymentFailure($request, $invoice, 'initialize_request_failed', [
+                'invoice_id' => $invoice->id,
+                'error' => $exception->getMessage(),
+            ]);
 
             return back()->withErrors([
                 'invoice' => 'Could not start Chapa payment right now. Please try again.',
@@ -156,6 +181,10 @@ class ChapaPaymentController extends Controller
                 'status' => $response->status(),
                 'body' => $response->json(),
                 'raw_body' => $response->body(),
+            ]);
+            $this->logPaymentFailure($request, $invoice, 'initialize_non_ok_response', [
+                'invoice_id' => $invoice->id,
+                'status' => $response->status(),
             ]);
 
             return back()->withErrors([
@@ -172,6 +201,10 @@ class ChapaPaymentController extends Controller
                 'invoice_id' => $invoice->id,
                 'body' => $body,
                 'raw_body' => $response->body(),
+            ]);
+            $this->logPaymentFailure($request, $invoice, 'initialize_invalid_payload', [
+                'invoice_id' => $invoice->id,
+                'status' => $status,
             ]);
 
             return back()->withErrors([
@@ -197,6 +230,9 @@ class ChapaPaymentController extends Controller
         ]);
 
         if (! $this->isWebhookSignatureValid($request)) {
+            $this->logPaymentFailure($request, null, 'webhook_invalid_signature', [
+                'ip' => $request->ip(),
+            ]);
             return response()->json(['message' => 'Invalid signature.'], 401);
         }
 
@@ -209,12 +245,17 @@ class ChapaPaymentController extends Controller
 
         $txRef = $this->extractTxRef($payload);
         if ($txRef === '') {
+            $this->logPaymentFailure($request, null, 'webhook_missing_tx_ref', []);
             return response()->json(['message' => 'Missing tx_ref.']);
         }
 
         $invoice = $this->findInvoiceForWebhook($payload, $txRef);
         if (! $invoice) {
             Log::info('Chapa webhook could not map tx_ref to invoice.', [
+                'tx_ref' => $txRef,
+                'reference' => $payload['reference'] ?? null,
+            ]);
+            $this->logPaymentFailure($request, null, 'webhook_invoice_not_found', [
                 'tx_ref' => $txRef,
                 'reference' => $payload['reference'] ?? null,
             ]);
@@ -228,12 +269,23 @@ class ChapaPaymentController extends Controller
                 'invoice_id' => $invoice->id,
                 'tx_ref' => $txRef,
             ]);
+            $this->logPaymentFailure($request, $invoice, 'webhook_verification_failed', [
+                'invoice_id' => $invoice->id,
+                'tx_ref' => $txRef,
+            ]);
 
             return response()->json(['message' => 'Verification failed.']);
         }
 
         if (! $this->invoiceMatchesVerification($invoice, $verification)) {
             Log::warning('Chapa webhook verification mismatch.', [
+                'invoice_id' => $invoice->id,
+                'tx_ref' => $txRef,
+                'verified_amount' => $verification['amount'] ?? null,
+                'verified_currency' => $verification['currency'] ?? null,
+                'invoice_amount' => (float) $invoice->total_amount,
+            ]);
+            $this->logPaymentFailure($request, $invoice, 'webhook_verification_mismatch', [
                 'invoice_id' => $invoice->id,
                 'tx_ref' => $txRef,
                 'verified_amount' => $verification['amount'] ?? null,
@@ -525,5 +577,16 @@ class ChapaPaymentController extends Controller
         }
 
         return $prefix.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function logPaymentFailure(Request $request, ?Invoice $invoice, string $reason, array $metadata = []): void
+    {
+        $this->auditLogger->log($request, 'invoice.payment.failed', $invoice, [
+            'reason' => $reason,
+            ...$metadata,
+        ]);
     }
 }
