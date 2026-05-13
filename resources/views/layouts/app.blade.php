@@ -21,7 +21,7 @@
                 @include('layouts.navigation')
             </div>
 
-            <div class="lg:pl-64">
+            <div class="pt-16 lg:pt-0 lg:pl-64">
                 @isset($header)
                     <header class="shell-surface border-b border-slate-200/90 backdrop-blur supports-[backdrop-filter]:bg-white/70 print:hidden">
                         <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">

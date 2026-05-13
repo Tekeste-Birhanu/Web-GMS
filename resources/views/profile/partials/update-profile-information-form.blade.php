@@ -28,15 +28,24 @@
             <x-input-label :value="__('Profile Photo')" />
             <div class="mt-2 flex items-center gap-4">
                 @if ($user->profile_photo_path)
-                    <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-16 w-16 rounded-full object-cover border border-gray-200">
+                    <img id="profile-photo-preview" src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-16 w-16 rounded-full object-cover border border-gray-200">
                 @else
-                    <div class="h-16 w-16 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">
+                    <img id="profile-photo-preview" src="" alt="{{ $user->name }}" class="hidden h-16 w-16 rounded-full object-cover border border-gray-200">
+                    <div id="profile-photo-placeholder" class="h-16 w-16 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">
+                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                    </div>
+                @endif
+                @if ($user->profile_photo_path)
+                    <div id="profile-photo-placeholder" class="hidden h-16 w-16 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-xs font-semibold text-gray-500">
                         {{ strtoupper(substr($user->name, 0, 1)) }}
                     </div>
                 @endif
                 <div class="space-y-2">
                     <input type="hidden" name="remove_profile_photo" id="remove_profile_photo" value="0">
-                    <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full rounded-md border-gray-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                    <input id="profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only">
+                    <label for="profile_photo" class="inline-flex cursor-pointer items-center rounded-md border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
+                        {{ __('Choose Photo') }}
+                    </label>
                     <x-input-error class="mt-1" :messages="$errors->get('profile_photo')" />
 
                     @if ($user->profile_photo_path)
@@ -105,6 +114,31 @@
             @endif
         </div>
 
+        @php
+            $supportedLocales = config('app.supported_locales', ['en', 'am']);
+            $emailLocale = old('email_locale', $user->email_locale ?? $user->locale);
+        @endphp
+
+        <div>
+            <x-input-label for="email_locale" :value="__('Email language')" />
+            <select
+                id="email_locale"
+                name="email_locale"
+                class="mt-1 block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500"
+                required
+            >
+                @foreach ($supportedLocales as $loc)
+                    <option value="{{ $loc }}" @selected($emailLocale === $loc)>
+                        {{ $loc === 'am' ? __('Amharic') : __('English') }}
+                    </option>
+                @endforeach
+            </select>
+            <p class="mt-1 text-sm text-gray-600">
+                {{ __('Emails from Rohobot Garage will use this language.') }}
+            </p>
+            <x-input-error class="mt-2" :messages="$errors->get('email_locale')" />
+        </div>
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 
@@ -120,44 +154,75 @@
         </div>
     </form>
 
-    @if ($user->profile_photo_path)
-        <script>
-            (() => {
-                const removeInput = document.getElementById('remove_profile_photo');
-                const removeButton = document.getElementById('remove-photo-btn');
-                const removeState = document.getElementById('remove-photo-state');
-                const photoInput = document.getElementById('profile_photo');
+    <script>
+        (() => {
+            const removeInput = document.getElementById('remove_profile_photo');
+            const removeButton = document.getElementById('remove-photo-btn');
+            const removeState = document.getElementById('remove-photo-state');
+            const photoInput = document.getElementById('profile_photo');
+            const photoPreview = document.getElementById('profile-photo-preview');
+            const photoPlaceholder = document.getElementById('profile-photo-placeholder');
+            let objectUrl = null;
 
-                if (!removeInput || !removeButton || !removeState || !photoInput) {
+            if (!photoInput || !photoPreview || !photoPlaceholder) {
+                return;
+            }
+
+            const hasRemoveControls = removeInput && removeButton && removeState;
+
+            const renderRemoveState = () => {
+                if (!hasRemoveControls) {
                     return;
                 }
 
-                const renderState = () => {
-                    const removing = removeInput.value === '1';
-                    removeButton.textContent = removing ? 'Undo Remove' : 'Remove Photo';
-                    removeButton.classList.toggle('border-emerald-300', removing);
-                    removeButton.classList.toggle('text-emerald-700', removing);
-                    removeButton.classList.toggle('hover:bg-emerald-50', removing);
-                    removeButton.classList.toggle('border-rose-300', !removing);
-                    removeButton.classList.toggle('text-rose-700', !removing);
-                    removeButton.classList.toggle('hover:bg-rose-50', !removing);
-                    removeState.classList.toggle('hidden', !removing);
-                };
+                const removing = removeInput.value === '1';
+                removeButton.textContent = removing ? 'Undo Remove' : 'Remove Photo';
+                removeButton.classList.toggle('border-emerald-300', removing);
+                removeButton.classList.toggle('text-emerald-700', removing);
+                removeButton.classList.toggle('hover:bg-emerald-50', removing);
+                removeButton.classList.toggle('border-rose-300', !removing);
+                removeButton.classList.toggle('text-rose-700', !removing);
+                removeButton.classList.toggle('hover:bg-rose-50', !removing);
+                removeState.classList.toggle('hidden', !removing);
+            };
 
+            const renderPhotoSelection = () => {
+                const file = photoInput.files && photoInput.files[0];
+
+                if (objectUrl) {
+                    URL.revokeObjectURL(objectUrl);
+                    objectUrl = null;
+                }
+
+                if (file) {
+                    objectUrl = URL.createObjectURL(file);
+                    photoPreview.src = objectUrl;
+                    photoPreview.classList.remove('hidden');
+                    photoPlaceholder.classList.add('hidden');
+
+                    if (hasRemoveControls) {
+                        removeInput.value = '0';
+                        renderRemoveState();
+                    }
+
+                    return;
+                }
+
+                photoPreview.src = '';
+                photoPreview.classList.add('hidden');
+                photoPlaceholder.classList.remove('hidden');
+            };
+
+            if (hasRemoveControls) {
                 removeButton.addEventListener('click', () => {
                     removeInput.value = removeInput.value === '1' ? '0' : '1';
-                    renderState();
+                    renderRemoveState();
                 });
 
-                photoInput.addEventListener('change', () => {
-                    if (photoInput.files && photoInput.files.length > 0) {
-                        removeInput.value = '0';
-                        renderState();
-                    }
-                });
+                renderRemoveState();
+            }
 
-                renderState();
-            })();
-        </script>
-    @endif
+            photoInput.addEventListener('change', renderPhotoSelection);
+        })();
+    </script>
 </section>

@@ -31,6 +31,7 @@ class ProfileController extends Controller
         $before = [
             'name' => $user->name,
             'email' => $user->email,
+            'email_locale' => $user->email_locale,
             'phone' => $user->phone,
             'address' => $user->address,
             'profile_photo_path' => $user->profile_photo_path,
@@ -66,6 +67,7 @@ class ProfileController extends Controller
             'after' => [
                 'name' => $user->name,
                 'email' => $user->email,
+                'email_locale' => $user->email_locale,
                 'phone' => $user->phone,
                 'address' => $user->address,
                 'profile_photo_path' => $user->profile_photo_path,
@@ -85,9 +87,15 @@ class ProfileController extends Controller
             ], 'userDeletion');
         }
 
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
-        ]);
+        if ($user->password_set_at !== null) {
+            $request->validateWithBag('userDeletion', [
+                'password' => ['required', 'current_password'],
+            ]);
+        } else {
+            $request->validateWithBag('userDeletion', [
+                'delete_confirmation' => ['required', 'in:DELETE'],
+            ]);
+        }
 
         $this->auditLogger->log($request, 'profile.deleted', $user, [
             'email' => $user->email,

@@ -165,7 +165,7 @@
 @endphp
 
 <nav x-data="{ open: false }" class="print:hidden">
-    <div class="lg:hidden border-b border-slate-200/90 shell-surface backdrop-blur supports-[backdrop-filter]:bg-white/75">
+    <div class="fixed inset-x-0 top-0 z-50 lg:hidden border-b border-slate-200/90 shell-surface backdrop-blur supports-[backdrop-filter]:bg-white/75">
         <div class="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <a href="{{ $homeRoute }}" class="flex min-w-0 flex-1 items-center gap-2" aria-label="{{ $brandName }}">
                 <x-application-logo class="h-6 w-auto shrink-0 sm:h-8" />
@@ -182,7 +182,7 @@
         </div>
     </div>
 
-    <div class="fixed inset-0 z-40 lg:hidden" x-show="open" x-cloak>
+    <div class="fixed inset-0 z-[60] lg:hidden" x-show="open" x-cloak>
         <div class="absolute inset-0 bg-slate-900/45" @click="open = false"></div>
         <aside class="shell-sidebar absolute left-0 top-0 h-full w-72 text-slate-100 shadow-2xl">
             <div class="flex h-20 min-h-20 items-center justify-between gap-2 border-b border-slate-500/50 px-4">
@@ -229,7 +229,7 @@
 
                 <div class="mt-4 border-t border-slate-500/45 pt-3">
                     <div class="flex items-center justify-between gap-3">
-                        <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 rounded-md px-1 py-1 hover:bg-white/10">
+                        <a href="{{ route('profile.edit') }}" class="flex w-full items-center gap-3 rounded-md px-2 py-2 hover:bg-white/10 cursor-pointer">
                             @if ($user->profile_photo_path)
                                 <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-400/45" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
                                 <div class="hidden h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
@@ -283,7 +283,7 @@
 
                 <div class="border-t border-slate-500/45 p-4">
             <div class="flex items-center justify-between gap-3">
-                <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 rounded-md px-1 py-1 hover:bg-white/10">
+                <a href="{{ route('profile.edit') }}" class="flex w-full items-center gap-3 rounded-md px-2 py-2 hover:bg-white/10 cursor-pointer">
                     @if ($user->profile_photo_path)
                         <img src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="{{ $user->name }}" class="h-10 w-10 rounded-full object-cover border border-slate-400/45" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
                         <div class="hidden h-10 w-10 rounded-full bg-white/10 border border-slate-400/45 flex items-center justify-center text-sm font-semibold text-slate-100">{{ strtoupper(substr($user->name, 0, 1)) }}</div>

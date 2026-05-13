@@ -5,7 +5,9 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -56,6 +58,15 @@ class PasswordResetTest extends TestCase
         $this->post('/forgot-password', ['email' => $user->email]);
 
         Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+            DB::table('sessions')->insert([
+                'id' => 'stale-session-id',
+                'user_id' => $user->id,
+                'ip_address' => '127.0.0.1',
+                'user_agent' => 'PHPUnit',
+                'payload' => base64_encode(serialize([])),
+                'last_activity' => time(),
+            ]);
+
             $response = $this->post('/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,
@@ -66,6 +77,8 @@ class PasswordResetTest extends TestCase
             $response
                 ->assertSessionHasNoErrors()
                 ->assertRedirect(route('login'));
+
+            $this->assertDatabaseMissing('sessions', ['id' => 'stale-session-id']);
 
             return true;
         });
@@ -93,5 +106,26 @@ class PasswordResetTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_new_device_security_link_logs_out_user_and_redirects_to_reset_form(): void
+    {
+        $user = User::factory()->create();
+
+        $url = URL::temporarySignedRoute('security.new-device.reset-password', now()->addMinutes(30), [
+            'user' => $user->id,
+        ]);
+
+        $response = $this->actingAs($user)->get($url);
+
+        $response->assertRedirectContains('/reset-password/');
+        $this->assertGuest();
+        $this->assertStringContainsString('email='.urlencode($user->email), (string) $response->headers->get('Location'));
+
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'security.new_device_not_me_clicked',
+            'auditable_type' => User::class,
+            'auditable_id' => $user->id,
+        ]);
     }
 }

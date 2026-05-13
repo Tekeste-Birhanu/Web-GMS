@@ -38,7 +38,7 @@ class RegisteredUserController extends Controller
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'regex:/^\+251\d{9}$/', 'unique:'.User::class],
+            'phone' => ['required', 'regex:/^\+251[79]\d{8}$/', 'unique:'.User::class],
             'city' => ['required', 'string', 'max:120'],
             'kebele' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
@@ -54,6 +54,7 @@ class RegisteredUserController extends Controller
             'locale' => $this->resolvePreferredLocale($request),
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'password_set_at' => now(),
             'profile_photo_path' => null,
         ]);
 

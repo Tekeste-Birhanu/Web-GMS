@@ -1,4 +1,8 @@
 <x-guest-layout>
+    <div class="mb-4 text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-3 py-2">
+        {{ __('After you set a new password, all signed-in sessions on every device are ended. You will sign in again with this new password.') }}
+    </div>
+
     <form method="POST" action="{{ route('password.store') }}">
         @csrf
 
