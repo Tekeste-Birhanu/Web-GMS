@@ -105,7 +105,7 @@
                     'approved' => 'bg-emerald-100 text-emerald-800',
                     'rejected' => 'bg-rose-100 text-rose-700',
                 ];
-                $customerPaymentMethods = config('services.garage_payments.customer_methods', []);
+                $customerPaymentMethods = \App\Support\GaragePaymentSettings::getCustomerMethods();
                 $paymentMethodLabels = collect($customerPaymentMethods)
                     ->mapWithKeys(fn ($method, $key) => [$key => $method['label'] ?? \Illuminate\Support\Str::headline($key)])
                     ->merge(['cash' => 'Cash', 'bank_transfer' => 'Bank Transfer', 'mobile_money' => 'Mobile Money'])

@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\AuditLogger;
+use App\Support\GaragePaymentSettings;
 use App\Support\NotificationHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -413,7 +414,7 @@ class InvoiceController extends Controller
      */
     private function customerPaymentMethodKeys(): array
     {
-        $methods = config('services.garage_payments.customer_methods', []);
+        $methods = GaragePaymentSettings::getCustomerMethods();
 
         return array_values(array_unique([
             'bank_transfer',

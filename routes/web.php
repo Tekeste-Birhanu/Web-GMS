@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\HomepageContentController;
+use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\TestimonialModerationController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\ApprovalController;
@@ -49,6 +50,9 @@ Route::middleware(['auth', 'verified', 'profile.completed', 'admin'])->prefix('a
 
     Route::get('/website/homepage', [HomepageContentController::class, 'edit'])->name('website.homepage.edit');
     Route::put('/website/homepage', [HomepageContentController::class, 'update'])->name('website.homepage.update');
+
+    Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
+    Route::put('/transactions/payment-methods', [TransactionController::class, 'updatePaymentMethods'])->name('transactions.payment-methods.update');
 
     Route::get('/testimonials', [TestimonialModerationController::class, 'index'])->name('testimonials.index');
     Route::patch('/testimonials/{feedback}/approve', [TestimonialModerationController::class, 'approve'])->name('testimonials.approve');

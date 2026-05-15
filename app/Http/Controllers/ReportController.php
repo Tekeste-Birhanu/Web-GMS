@@ -7,6 +7,7 @@ use App\Models\ServiceRequest;
 use App\Models\ServiceRequestFeedback;
 use App\Models\ServiceRequestHistory;
 use App\Models\User;
+use App\Support\GaragePaymentSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,16 +16,19 @@ class ReportController extends Controller
 {
     public function index(Request $request): View
     {
-        $startDate = (string) $request->query('start_date', now()->subDays(30)->toDateString());
-        $endDate = (string) $request->query('end_date', now()->toDateString());
-        
-        try {
-            $start = CarbonImmutable::parse($startDate)->startOfDay();
-            $end = CarbonImmutable::parse($endDate)->endOfDay();
-        } catch (\Throwable) {
-            $start = now()->subDays(30)->startOfDay();
-            $end = now()->endOfDay();
+        $tab = (string) $request->query('tab', 'overview');
+        if (! in_array($tab, ['overview', 'transactions'], true)) {
+            $tab = 'overview';
         }
+
+        if ($tab === 'transactions') {
+            return view('reports.index', array_merge(
+                $this->transactionTabData($request),
+                ['reportTab' => 'transactions']
+            ));
+        }
+
+        [$start, $end] = $this->parseReportRange($request);
 
         $requestsCreated = ServiceRequest::query()
             ->whereBetween('created_at', [$start, $end])
@@ -37,22 +41,6 @@ class ReportController extends Controller
             ->whereBetween('created_at', [$start, $end])
             ->where('status', 'closed')
             ->count();
-
-        $invoicesIssued = Invoice::query()
-            ->whereNotNull('issued_at')
-            ->whereBetween('issued_at', [$start, $end])
-            ->count();
-
-        // Optimized: Combine payment queries into single query
-        $paymentStats = Invoice::query()
-            ->where('status', 'paid')
-            ->whereNotNull('paid_at')
-            ->whereBetween('paid_at', [$start, $end])
-            ->selectRaw('SUM(total_amount) as amount, COUNT(*) as count')
-            ->first();
-        
-        $paymentsReceivedAmount = (float) $paymentStats->amount;
-        $paymentsReceivedCount = $paymentStats->count;
 
         // Optimized: Combine feedback queries into single query
         $feedbackStats = ServiceRequestFeedback::query()
@@ -67,67 +55,128 @@ class ReportController extends Controller
             ->whereBetween('created_at', [$start, $end])
             ->count();
 
-        $closedRequests = ServiceRequest::query()
-            ->with(['customer:id,name', 'mechanic:id,name'])
-            ->where('status', 'closed')
-            ->where(function ($query) use ($start, $end): void {
-                $query->whereBetween('updated_at', [$start, $end])
-                    ->orWhereBetween('closed_at', [$start, $end]);
-            })
-            ->orderByDesc('updated_at')
-            ->limit(20)
-            ->get();
-
-        $paidInvoices = Invoice::query()
-            ->with(['serviceRequest:id,customer_id,vehicle_plate', 'serviceRequest.customer:id,name', 'paymentReceiver:id,name'])
-            ->where('status', 'paid')
-            ->whereNotNull('paid_at')
-            ->whereBetween('paid_at', [$start, $end])
-            ->orderByDesc('paid_at')
-            ->limit(20)
-            ->get();
-
-        $recentFeedback = ServiceRequestFeedback::query()
-            ->with(['serviceRequest:id,vehicle_plate', 'customer:id,name'])
-            ->whereBetween('created_at', [$start, $end])
-            ->orderByDesc('created_at')
-            ->limit(20)
-            ->get();
-
-        // Prepare chart data
-        $revenueChartData = $this->getRevenueChartData($start, $end);
+        // Prepare chart data (operational only — financial charts live on Transactions tab)
         $statusDistributionData = $this->getServiceRequestStatusDistribution($start, $end);
         $ratingsDistributionData = $this->getRatingsDistribution($start, $end);
         $userRegistrationData = $this->getUserRegistrationData($start, $end);
         $totalSummaryData = $this->getTotalSummaryData();
-        $monthlyComparisonData = $this->getMonthlyComparisonData($start, $end);
-
         return view('reports.index', [
+            'reportTab' => 'overview',
             'startDate' => $start->toDateString(),
             'endDate' => $end->toDateString(),
             'rangeStart' => $start,
             'rangeEnd' => $end,
             'requestsCreated' => $requestsCreated,
             'closedJobs' => $closedJobs,
-            'invoicesIssued' => $invoicesIssued,
-            'paymentsReceivedAmount' => $paymentsReceivedAmount,
-            'paymentsReceivedCount' => $paymentsReceivedCount,
             'feedbackCount' => $feedbackCount,
             'averageRating' => $averageRating,
             'newUsers' => $newUsers,
-            'closedRequests' => $closedRequests,
-            'paidInvoices' => $paidInvoices,
-            'recentFeedback' => $recentFeedback,
-            'revenueChartData' => $revenueChartData,
             'statusDistributionData' => $statusDistributionData,
             'ratingsDistributionData' => $ratingsDistributionData,
             'userRegistrationData' => $userRegistrationData,
             'totalSummaryData' => $totalSummaryData,
-            'monthlyComparisonData' => $monthlyComparisonData,
         ]);
     }
 
-    
+    /**
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    private function parseReportRange(Request $request): array
+    {
+        $startDate = (string) $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = (string) $request->query('end_date', now()->toDateString());
+
+        try {
+            $start = CarbonImmutable::parse($startDate)->startOfDay();
+            $end = CarbonImmutable::parse($endDate)->endOfDay();
+        } catch (\Throwable) {
+            $start = now()->subDays(30)->startOfDay()->toImmutable();
+            $end = now()->endOfDay()->toImmutable();
+        }
+
+        return [$start, $end];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function transactionTabData(Request $request): array
+    {
+        [$rangeStart, $rangeEnd] = $this->parseReportRange($request);
+
+        $invoicesIssued = Invoice::query()
+            ->whereNotNull('issued_at')
+            ->whereBetween('issued_at', [$rangeStart, $rangeEnd])
+            ->count();
+
+        $paymentStats = Invoice::query()
+            ->where('status', 'paid')
+            ->whereNotNull('paid_at')
+            ->whereBetween('paid_at', [$rangeStart, $rangeEnd])
+            ->selectRaw('SUM(total_amount) as amount, COUNT(*) as count')
+            ->first();
+
+        $paymentsReceivedAmount = (float) ($paymentStats?->amount ?? 0);
+        $paymentsReceivedCount = (int) ($paymentStats?->count ?? 0);
+
+        $revenueChartData = $this->getRevenueChartData($rangeStart, $rangeEnd);
+        $monthlyComparisonData = $this->getMonthlyComparisonData($rangeStart, $rangeEnd);
+        $totalSummaryData = $this->getTotalSummaryData();
+
+        $paidInvoices = Invoice::query()
+            ->with([
+                'serviceRequest.customer:id,name,email,phone',
+                'paymentReceiver:id,name',
+            ])
+            ->where('status', 'paid')
+            ->orderByDesc('paid_at')
+            ->orderByDesc('id')
+            ->paginate(25, ['*'], 'paid_page')
+            ->withQueryString();
+
+        $pendingProofInvoices = Invoice::query()
+            ->with([
+                'serviceRequest.customer:id,name,email,phone',
+            ])
+            ->where('status', 'issued')
+            ->where('customer_payment_status', 'pending')
+            ->orderByDesc('customer_payment_submitted_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $customerMethods = GaragePaymentSettings::getCustomerMethods();
+        $paymentMethodLabels = collect($customerMethods)
+            ->mapWithKeys(fn ($method, $key) => [$key => (string) ($method['label'] ?? \Illuminate\Support\Str::headline($key))])
+            ->merge([
+                'cash' => 'Cash',
+                'bank_transfer' => 'Bank Transfer',
+                'mobile_money' => 'Mobile Money',
+            ])
+            ->all();
+
+        return [
+            'startDate' => $rangeStart->toDateString(),
+            'endDate' => $rangeEnd->toDateString(),
+            'rangeStart' => $rangeStart,
+            'rangeEnd' => $rangeEnd,
+            'invoicesIssued' => $invoicesIssued,
+            'paymentsReceivedAmount' => $paymentsReceivedAmount,
+            'paymentsReceivedCount' => $paymentsReceivedCount,
+            'revenueChartData' => $revenueChartData,
+            'monthlyComparisonData' => $monthlyComparisonData,
+            'totalSummaryData' => $totalSummaryData,
+            'paidInvoices' => $paidInvoices,
+            'pendingProofInvoices' => $pendingProofInvoices,
+            'stats' => [
+                'paid_count' => Invoice::query()->where('status', 'paid')->count(),
+                'paid_volume' => (float) Invoice::query()->where('status', 'paid')->sum('total_amount'),
+                'pending_review' => $pendingProofInvoices->count(),
+            ],
+            'methods' => $customerMethods,
+            'paymentMethodLabels' => $paymentMethodLabels,
+        ];
+    }
+
     /**
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */

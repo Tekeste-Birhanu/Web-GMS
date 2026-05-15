@@ -35,7 +35,7 @@
         $links[] = [
             'label' => __('Reports'),
             'icon' => 'reports',
-            'href' => route('reports.index'),
+            'href' => route('reports.index', ['tab' => 'overview']),
             'patterns' => ['reports.*'],
         ];
         $links[] = [
@@ -157,6 +157,7 @@
             'inventory' => '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 8l9-5 9 5-9 5-9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>',
             'part-requests' => '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 10.5a1 1 0 0 0 1 .8h9.4a1 1 0 0 0 1-.78L21 8H7"/></svg>',
             'homepage' => '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+            'payments' => '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/><path d="M7 15.5h4"/></svg>',
             'audit-logs' => '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6"/><path d="M10 17h6"/></svg>',
             'notifications' => '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M15 18H5a2 2 0 0 1-2-2v-1a5 5 0 0 0 2-4V9a7 7 0 1 1 14 0v2a5 5 0 0 0 2 4v1a2 2 0 0 1-2 2h-4"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>',
             default => '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8"/></svg>',

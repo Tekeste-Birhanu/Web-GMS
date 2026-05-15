@@ -1,13 +1,31 @@
+@php
+    $reportTab = $reportTab ?? 'overview';
+@endphp
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between gap-4">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Reports') }}</h2>
-            <div class="flex items-center gap-2 print:hidden">
-                <button onclick="window.print()" class="inline-flex items-center rounded-md bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700">{{ __('Print') }}</button>
+        <div class="flex flex-col gap-3">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Reports') }}</h2>
+                <div class="flex items-center gap-2 print:hidden">
+                    <button onclick="window.print()" class="inline-flex items-center rounded-md bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700">{{ __('Print') }}</button>
+                </div>
             </div>
+            <nav class="flex flex-wrap gap-2 print:hidden" aria-label="{{ __('Report sections') }}">
+                <a
+                    href="{{ route('reports.index', array_merge(request()->only(['start_date', 'end_date']), ['tab' => 'overview'])) }}"
+                    class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $reportTab === 'overview' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}"
+                >{{ __('Overview') }}</a>
+                <a
+                    href="{{ route('reports.index', array_merge(request()->only(['start_date', 'end_date']), ['tab' => 'transactions'])) }}"
+                    class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $reportTab === 'transactions' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}"
+                >{{ __('Transactions') }}</a>
+            </nav>
         </div>
     </x-slot>
 
+    @if ($reportTab === 'transactions')
+        @include('reports.partials.transactions-tab')
+    @else
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         @media print {
@@ -227,34 +245,9 @@
 
             <!-- Total Summary Section (All-Time Metrics) -->
             <div class="mb-6">
-                <h3 class="text-lg font-semibold text-gray-800 mb-4">{{ __('All-Time Summary') }}</h3>
+                <h3 class="text-lg font-semibold text-gray-800">{{ __('All-Time Summary') }}</h3>
+                <p class="mt-1 mb-4 text-sm text-gray-500">{{ __('Revenue, invoices issued in period, and revenue charts are on the Transactions tab.') }}</p>
                 <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    <div class="summary-card bg-slate-50 border-slate-200" x-data="{ showTotalRevenueAmount: false }">
-                        <p class="metric-label text-gray-700">{{ __('Total Revenue') }}</p>
-                        <div class="flex items-center justify-between min-h-[2.5rem]">
-                            <p class="metric-value text-teal-600 flex-shrink-0" x-show="showTotalRevenueAmount">{{ __('ETB') }} {{ number_format($totalSummaryData['totalRevenue'], 2) }}</p>
-                            <p class="metric-value text-gray-400 flex-shrink-0" x-show="!showTotalRevenueAmount">{{ __('ETB') }} ******</p>
-                            <button
-                                type="button"
-                                class="inline-flex h-6 w-6 items-center justify-center rounded text-teal-600 hover:bg-teal-50 transition-colors flex-shrink-0"
-                                @click="showTotalRevenueAmount = !showTotalRevenueAmount"
-                                :title="showTotalRevenueAmount ? '{{ __('Hide amount') }}' : '{{ __('Show amount') }}'"
-                            >
-                                <svg x-show="!showTotalRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                </svg>
-                                <svg x-show="showTotalRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
-                                    <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.86"></path>
-                                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
-                                    <line x1="1" y1="1" x2="23" y2="23"></line>
-                                </svg>
-                            </button>
-                        </div>
-                        <p class="text-xs text-gray-500 mt-2">{{ __('All time') }}</p>
-                    </div>
-                    
                     <div class="summary-card bg-slate-50 border-slate-200">
                         <p class="metric-label text-gray-700">{{ __('Total Customers') }}</p>
                         <p class="metric-value text-blue-600">{{ number_format($totalSummaryData['totalCustomers']) }}</p>
@@ -295,6 +288,7 @@
 
             <div class="filter-section p-4 sm:p-6 print:hidden">
                 <form method="GET" action="{{ route('reports.index') }}" id="reportFilter" class="space-y-6">
+                    <input type="hidden" name="tab" value="overview">
                     <!-- Quick Presets -->
                     <div class="hidden sm:block">
                         <p class="text-sm font-medium text-gray-700 mb-3">{{ __('Quick Date Ranges') }}</p>
@@ -343,7 +337,7 @@
                         </div>
                         <div class="flex gap-3">
                             <x-primary-button type="submit" class="px-6 py-2.5">{{ __('Apply') }}</x-primary-button>
-                            <a href="{{ route('reports.index') }}" class="inline-flex items-center rounded-lg border border-gray-300 px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">{{ __('Reset') }}</a>
+                            <a href="{{ route('reports.index', ['tab' => 'overview']) }}" class="inline-flex items-center rounded-lg border border-gray-300 px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">{{ __('Reset') }}</a>
                         </div>
                     </div>
                 </form>
@@ -363,7 +357,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8 fade-in">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 fade-in">
                 <div class="summary-card">
                     <p class="metric-label">{{ __('Requests Created') }}</p>
                     <p class="metric-value text-gray-900">{{ number_format($requestsCreated) }}</p>
@@ -374,32 +368,6 @@
                     <p class="metric-value text-teal-600">{{ number_format($closedJobs) }}</p>
                 </div>
 
-                <div class="summary-card" x-data="{ showRevenueAmount: false }">
-                    <p class="metric-label">{{ __('Revenue') }}</p>
-                    <div class="flex items-center justify-between min-h-[2.5rem]">
-                        <p class="metric-value text-teal-600 flex-shrink-0" x-show="showRevenueAmount">{{ __('ETB') }} {{ number_format($paymentsReceivedAmount, 2) }}</p>
-                        <p class="metric-value text-gray-400 flex-shrink-0" x-show="!showRevenueAmount">{{ __('ETB') }} ******</p>
-                        <button
-                            type="button"
-                            class="inline-flex h-6 w-6 items-center justify-center rounded text-teal-600 hover:bg-teal-50 transition-colors flex-shrink-0"
-                            @click="showRevenueAmount = !showRevenueAmount"
-                            :title="showRevenueAmount ? '{{ __('Hide amount') }}' : '{{ __('Show amount') }}'"
-                        >
-                            <svg x-show="!showRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                <circle cx="12" cy="12" r="3"></circle>
-                            </svg>
-                            <svg x-show="showRevenueAmount" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
-                                <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.86"></path>
-                                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
-                                <line x1="1" y1="1" x2="23" y2="23"></line>
-                            </svg>
-                        </button>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-2">{{ __(':count paid invoices', ['count' => number_format($paymentsReceivedCount)]) }}</p>
-                </div>
-
                 <div class="summary-card">
                     <p class="metric-label">{{ __('New Users') }}</p>
                     <p class="metric-value text-teal-600">{{ number_format($newUsers) }}</p>
@@ -407,35 +375,24 @@
                 </div>
             </div>
 
-            <!-- Charts Section -->
+            <!-- Charts: operations & satisfaction (financial charts are on the Transactions tab) -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                <!-- Revenue Trend Chart -->
-                <div class="chart-card p-6 fade-in">
-                    <h3 class="section-title">{{ __('Revenue Trend') }}</h3>
-                    <div class="chart-container">
-                        <canvas id="revenueChart"></canvas>
-                    </div>
-                </div>
-
-                <!-- Service Request Status Distribution -->
                 <div class="chart-card p-6 fade-in">
                     <h3 class="section-title">{{ __('Service Request Status') }}</h3>
                     <div class="chart-container">
                         <canvas id="statusChart"></canvas>
                     </div>
                 </div>
-            </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-                <!-- Customer Ratings Distribution -->
                 <div class="chart-card p-6 fade-in">
                     <h3 class="section-title">{{ __('Customer Ratings Distribution') }}</h3>
                     <div class="chart-container">
                         <canvas id="ratingsChart"></canvas>
                     </div>
                 </div>
+            </div>
 
-                <!-- User Registration Trend -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
                 <div class="chart-card p-6 fade-in">
                     <h3 class="section-title">{{ __('User Registration Trend') }}</h3>
                     <div class="chart-container">
@@ -443,7 +400,6 @@
                     </div>
                 </div>
 
-                <!-- Performance Metrics -->
                 <div class="chart-card p-6 fade-in">
                     <h3 class="section-title">{{ __('Performance Metrics') }}</h3>
                     <div class="space-y-6">
@@ -456,18 +412,6 @@
                             </div>
                             <div class="progress-bar">
                                 <div class="progress-fill teal" style="width: {{ $requestsCreated > 0 ? min(($closedJobs / $requestsCreated) * 100, 100) : 0 }}%"></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex justify-between items-center mb-2">
-                                <span class="text-sm font-medium text-gray-700">{{ __('Payment Collection Rate') }}</span>
-                                <span class="font-bold text-gray-900">
-                                    {{ $invoicesIssued > 0 ? round(($paymentsReceivedCount / $invoicesIssued) * 100, 1) : 0 }}%
-                                </span>
-                            </div>
-                            <div class="progress-bar">
-                                <div class="progress-fill blue" style="width: {{ $invoicesIssued > 0 ? min(($paymentsReceivedCount / $invoicesIssued) * 100, 100) : 0 }}%"></div>
                             </div>
                         </div>
 
@@ -497,11 +441,7 @@
                     </div>
                 </div>
             </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                
-                
-                    </div>
+        </div>
     </div>
 
     <script>
@@ -568,62 +508,6 @@
             // Auto-submit form
             document.getElementById('reportFilter').submit();
         }
-        
-        // Revenue Trend Chart
-        const revenueCtx = document.getElementById('revenueChart').getContext('2d');
-        new Chart(revenueCtx, {
-            type: 'line',
-            data: {
-                labels: @json($revenueChartData['labels']),
-                datasets: [{
-                    label: '{{ __('Revenue (:currency)', ['currency' => __('ETB')]) }}',
-                    data: @json($revenueChartData['revenue']),
-                    borderColor: '#10b981',
-                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                    tension: 0.4,
-                    fill: true
-                }, {
-                    label: '{{ __('Transactions') }}',
-                    data: @json($revenueChartData['count']),
-                    borderColor: '#3b82f6',
-                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                    tension: 0.4,
-                    fill: true,
-                    yAxisID: 'y1'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                interaction: {
-                    mode: 'index',
-                    intersect: false,
-                },
-                scales: {
-                    y: {
-                        type: 'linear',
-                        display: true,
-                        position: 'left',
-                        title: {
-                            display: true,
-                            text: '{{ __('Revenue (:currency)', ['currency' => __('ETB')]) }}'
-                        }
-                    },
-                    y1: {
-                        type: 'linear',
-                        display: true,
-                        position: 'right',
-                        title: {
-                            display: true,
-                            text: '{{ __('Transactions') }}'
-                        },
-                        grid: {
-                            drawOnChartArea: false,
-                        },
-                    },
-                }
-            }
-        });
 
         // Service Request Status Distribution
         const statusCtx = document.getElementById('statusChart').getContext('2d');
@@ -725,5 +609,6 @@
             }
         });
     </script>
+    @endif
 </x-app-layout>
 
