@@ -1,7 +1,17 @@
 <x-guest-layout>
     <div class="mb-4 text-sm text-gray-600">
-        {{ __('Thanks for signing up! Enter the 6-digit OTP we emailed you to verify your account. If you did not receive it, you can resend a new code.') }}
+        @if (session('status') === 'email-changed-verification-required')
+            {{ __('Your email address was updated. Enter the 6-digit OTP we sent to your new email to continue. If you did not receive it, you can resend a new code.') }}
+        @else
+            {{ __('Thanks for signing up! Enter the 6-digit OTP we emailed you to verify your account. If you did not receive it, you can resend a new code.') }}
+        @endif
     </div>
+
+    @if (session('status') === 'email-changed-verification-required')
+        <div class="mb-4 font-medium text-sm text-teal-700">
+            {{ __('You must verify your new email before using the app.') }}
+        </div>
+    @endif
 
     @if (session('status') == 'verification-link-sent')
         <div class="mb-4 font-medium text-sm text-green-600">

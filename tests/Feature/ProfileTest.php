@@ -36,11 +36,12 @@ class ProfileTest extends TestCase
                 'kebele' => 'Bole',
                 'email' => 'test@example.com',
                 'email_locale' => 'en',
+                'current_password' => 'password',
             ]);
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            ->assertRedirect(route('verification.notice'));
 
         $user->refresh();
 
@@ -276,11 +277,13 @@ class ProfileTest extends TestCase
             'phone' => '+251900000020',
         ]);
 
+        $originalEmail = $staff->email;
+
         $response = $this
             ->actingAs($staff)
             ->patch('/profile', [
                 'phone' => '+251911223355',
-                'email' => 'receptionist@example.com',
+                'email' => $originalEmail,
                 'email_locale' => 'am',
             ]);
 
@@ -293,7 +296,7 @@ class ProfileTest extends TestCase
         $this->assertSame('Official Name', $staff->name);
         $this->assertSame('Addis Ababa, Bole', $staff->address);
         $this->assertSame('+251911223355', $staff->phone);
-        $this->assertSame('receptionist@example.com', $staff->email);
+        $this->assertSame($originalEmail, $staff->email);
         $this->assertSame('am', $staff->email_locale);
     }
 

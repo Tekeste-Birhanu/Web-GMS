@@ -4,9 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Models\EmailVerificationOtp;
-use App\Notifications\EmailVerificationOtpNotification;
 use App\Notifications\NewDeviceLoginNotification;
+use App\Services\EmailVerificationOtpSender;
 use App\Services\LoginDeviceRecorder;
 use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +19,7 @@ class AuthenticatedSessionController extends Controller
     public function __construct(
         private readonly AuditLogger $auditLogger,
         private readonly LoginDeviceRecorder $loginDeviceRecorder,
+        private readonly EmailVerificationOtpSender $emailVerificationOtpSender,
     ) {}
 
     /**
@@ -76,7 +76,19 @@ class AuthenticatedSessionController extends Controller
         }
 
         if (! $user->hasVerifiedEmail()) {
-            $this->sendOtp($request, $user->id, $user);
+            try {
+                $this->emailVerificationOtpSender->send($user);
+                session()->flash('status', 'verification-link-sent');
+            } catch (Throwable $exception) {
+                report($exception);
+                $this->auditLogger->log($request, 'auth.verification_otp_failed', $user, [
+                    'context' => 'login_unverified_email',
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                    'error' => $exception->getMessage(),
+                ]);
+                session()->flash('verification_warning', __('Unable to send verification OTP right now. Please use "Resend Verification OTP".'));
+            }
 
             return redirect(route('verification.notice'));
         }
@@ -105,34 +117,6 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login', ['logged_out' => 1]);
-    }
-
-    private function sendOtp(Request $request, int $userId, object $user): void
-    {
-        $otpCode = (string) random_int(100000, 999999);
-
-        EmailVerificationOtp::query()->updateOrCreate(
-            ['user_id' => $userId],
-            [
-                'code_hash' => hash('sha256', $otpCode),
-                'expires_at' => now()->addMinutes(10),
-                'attempts' => 0,
-            ]
-        );
-
-        try {
-            $user->notify(new EmailVerificationOtpNotification($otpCode));
-            session()->flash('status', 'verification-link-sent');
-        } catch (Throwable $exception) {
-            report($exception);
-            $this->auditLogger->log($request, 'auth.verification_otp_failed', is_object($user) ? ($user->id ?? null) : null, [
-                'context' => 'login_unverified_email',
-                'user_id' => $user->id ?? null,
-                'email' => $user->email ?? null,
-                'error' => $exception->getMessage(),
-            ]);
-            session()->flash('verification_warning', __('Unable to send verification OTP right now. Please use "Resend Verification OTP".'));
-        }
     }
 
     private function homeRoute(string $role): string

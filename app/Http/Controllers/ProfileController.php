@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
+use App\Services\EmailVerificationOtpSender;
 use App\Support\AuditLogger;
+use App\Support\GoogleAuthIntent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -16,6 +19,7 @@ class ProfileController extends Controller
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
+        private readonly EmailVerificationOtpSender $emailVerificationOtpSender,
     ) {}
 
     public function edit(Request $request): View
@@ -28,40 +32,35 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
-        $before = [
-            'name' => $user->name,
-            'email' => $user->email,
-            'email_locale' => $user->email_locale,
-            'phone' => $user->phone,
-            'address' => $user->address,
-            'profile_photo_path' => $user->profile_photo_path,
-        ];
-
         $validated = $request->validated();
+        $emailIsChanging = $request->emailIsChanging();
 
-        if ($user->isCustomer()) {
-            $validated['address'] = trim($validated['city']).', '.trim($validated['kebele']);
-            unset($validated['city'], $validated['kebele']);
-            $user->fill(Arr::except($validated, ['profile_photo', 'remove_profile_photo']));
-        } else {
-            unset($validated['city'], $validated['kebele']);
-            $user->fill(Arr::only($validated, ['phone', 'email', 'email_locale']));
+        if ($emailIsChanging && $user->password_set_at === null && ! $user->mustConfirmEmailChangeWithGoogle()) {
+            return Redirect::route('profile.edit')
+                ->withErrors([
+                    'email' => __('Set a password before changing your email, or contact an administrator.'),
+                ]);
         }
 
-        if (($validated['remove_profile_photo'] ?? false) && $user->profile_photo_path) {
-            Storage::disk('public')->delete($user->profile_photo_path);
-            $user->profile_photo_path = null;
+        if ($emailIsChanging && $user->mustConfirmEmailChangeWithGoogle()) {
+            $this->applyProfileFields($user, $validated, $request, applyEmail: false);
+            $user->save();
+
+            $request->session()->put([
+                GoogleAuthIntent::SESSION_INTENT => GoogleAuthIntent::CONFIRM_EMAIL_CHANGE,
+                GoogleAuthIntent::PENDING_EMAIL => $validated['email'],
+                GoogleAuthIntent::PENDING_EMAIL_LOCALE => $validated['email_locale'],
+            ]);
+
+            return Redirect::route('profile.email.google-confirm')
+                ->with('status', 'confirm-email-with-google');
         }
 
-        if ($request->hasFile('profile_photo')) {
-            if ($user->profile_photo_path) {
-                Storage::disk('public')->delete($user->profile_photo_path);
-            }
+        $before = $this->profileAuditSnapshot($user);
 
-            $user->profile_photo_path = $request->file('profile_photo')->store('profile-photos', 'public');
-        }
+        $this->applyProfileFields($user, $validated, $request, applyEmail: true);
 
-        if ($user->isDirty('email')) {
+        if ($emailIsChanging) {
             $user->email_verified_at = null;
         }
 
@@ -69,15 +68,15 @@ class ProfileController extends Controller
 
         $this->auditLogger->log($request, 'profile.updated', $user, [
             'before' => $before,
-            'after' => [
-                'name' => $user->name,
-                'email' => $user->email,
-                'email_locale' => $user->email_locale,
-                'phone' => $user->phone,
-                'address' => $user->address,
-                'profile_photo_path' => $user->profile_photo_path,
-            ],
+            'after' => $this->profileAuditSnapshot($user),
         ]);
+
+        if ($emailIsChanging) {
+            $this->emailVerificationOtpSender->send($user->fresh());
+
+            return Redirect::route('verification.notice')
+                ->with('status', 'email-changed-verification-required');
+        }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
@@ -119,5 +118,64 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return Redirect::to('/');
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function applyProfileFields(
+        User $user,
+        array $validated,
+        Request $request,
+        bool $applyEmail,
+    ): void {
+        if ($user->isCustomer()) {
+            $validated['address'] = trim($validated['city']).', '.trim($validated['kebele']);
+            unset($validated['city'], $validated['kebele']);
+
+            $fillable = Arr::except($validated, ['profile_photo', 'remove_profile_photo', 'current_password']);
+
+            if (! $applyEmail) {
+                unset($fillable['email'], $fillable['email_locale']);
+            }
+
+            $user->fill($fillable);
+        } else {
+            $fields = ['phone', 'email_locale'];
+
+            if ($applyEmail) {
+                $fields[] = 'email';
+            }
+
+            $user->fill(Arr::only($validated, $fields));
+        }
+
+        if (($validated['remove_profile_photo'] ?? false) && $user->profile_photo_path) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+            $user->profile_photo_path = null;
+        }
+
+        if ($request->hasFile('profile_photo')) {
+            if ($user->profile_photo_path) {
+                Storage::disk('public')->delete($user->profile_photo_path);
+            }
+
+            $user->profile_photo_path = $request->file('profile_photo')->store('profile-photos', 'public');
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function profileAuditSnapshot(User $user): array
+    {
+        return [
+            'name' => $user->name,
+            'email' => $user->email,
+            'email_locale' => $user->email_locale,
+            'phone' => $user->phone,
+            'address' => $user->address,
+            'profile_photo_path' => $user->profile_photo_path,
+        ];
     }
 }

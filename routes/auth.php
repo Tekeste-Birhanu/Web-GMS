@@ -27,8 +27,6 @@ Route::middleware('guest')->group(function () {
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
     Route::get('auth/google/redirect', [GoogleAuthenticatedSessionController::class, 'redirect'])
         ->name('google.redirect');
-    Route::get('auth/google/callback', [GoogleAuthenticatedSessionController::class, 'callback'])
-        ->name('google.callback');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
@@ -43,10 +41,16 @@ Route::middleware('guest')->group(function () {
         ->name('password.store');
 });
 
+Route::get('auth/google/callback', [GoogleAuthenticatedSessionController::class, 'callback'])
+    ->name('google.callback');
+
 Route::get('security/new-device/{user}/reset-password', NewDevicePasswordResetController::class)
     ->name('security.new-device.reset-password');
 
 Route::middleware(['auth', 'profile.completed'])->group(function () {
+    Route::get('profile/email/google-confirm', [GoogleAuthenticatedSessionController::class, 'redirectForEmailChange'])
+        ->name('profile.email.google-confirm');
+
     Route::get('profile/complete', [ProfileCompletionController::class, 'show'])
         ->name('profile.complete.show');
     Route::post('profile/complete', [ProfileCompletionController::class, 'update'])

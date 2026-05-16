@@ -61,6 +61,18 @@ class ProfileUpdateRequest extends FormRequest
             $rules['kebele'] = ['prohibited'];
         }
 
+        if ($this->emailIsChanging() && $this->user()->password_set_at !== null) {
+            $rules['current_password'] = ['required', 'current_password'];
+        }
+
         return $rules;
+    }
+
+    public function emailIsChanging(): bool
+    {
+        $submitted = strtolower((string) $this->input('email', ''));
+        $current = strtolower((string) $this->user()->email);
+
+        return $submitted !== '' && $submitted !== $current;
     }
 }

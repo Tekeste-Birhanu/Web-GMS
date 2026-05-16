@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\HomepageContentController;
-use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\TestimonialModerationController;
+use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\ChapaPaymentController;
@@ -29,7 +29,7 @@ Route::post('/payments/chapa/webhook', [ChapaPaymentController::class, 'webhook'
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified', 'profile.completed'])->name('dashboard');
 
-Route::middleware(['auth', 'profile.completed'])->group(function () {
+Route::middleware(['auth', 'verified', 'profile.completed'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

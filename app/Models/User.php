@@ -116,4 +116,14 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return filled($this->phone) && filled($this->address);
     }
+
+    public function usesGoogleSignIn(): bool
+    {
+        return $this->auth_provider === 'google' && filled($this->google_id);
+    }
+
+    public function mustConfirmEmailChangeWithGoogle(): bool
+    {
+        return $this->usesGoogleSignIn() && $this->password_set_at === null;
+    }
 }

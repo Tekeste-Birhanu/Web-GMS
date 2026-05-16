@@ -142,8 +142,35 @@
 
         <div>
             <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
+            <x-text-input
+                id="email"
+                name="email"
+                type="email"
+                class="mt-1 block w-full"
+                :value="old('email', $user->email)"
+                required
+                autocomplete="username"
+                data-original-email="{{ $user->email }}"
+            />
             <x-input-error class="mt-2" :messages="$errors->get('email')" />
+
+            @if ($user->mustConfirmEmailChangeWithGoogle())
+                <p id="google-email-change-hint" class="mt-2 hidden text-sm text-gray-600">
+                    {{ __('Changing your email requires confirming with Google. Other changes save normally.') }}
+                </p>
+            @elseif ($user->password_set_at !== null)
+                <div id="email-change-password-field" class="mt-3 hidden">
+                    <x-input-label for="current_password" :value="__('Current password to change email')" />
+                    <x-text-input
+                        id="current_password"
+                        name="current_password"
+                        type="password"
+                        class="mt-1 block w-full"
+                        autocomplete="current-password"
+                    />
+                    <x-input-error class="mt-2" :messages="$errors->get('current_password')" />
+                </div>
+            @endif
 
             @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
                 <div>
@@ -273,6 +300,34 @@
             }
 
             photoInput.addEventListener('change', renderPhotoSelection);
+
+            const emailInput = document.getElementById('email');
+            const passwordField = document.getElementById('email-change-password-field');
+            const googleHint = document.getElementById('google-email-change-hint');
+
+            const syncEmailChangeUi = () => {
+                if (!emailInput) {
+                    return;
+                }
+
+                const original = (emailInput.dataset.originalEmail || '').trim().toLowerCase();
+                const current = (emailInput.value || '').trim().toLowerCase();
+                const changed = original !== '' && current !== original;
+
+                if (passwordField) {
+                    passwordField.classList.toggle('hidden', !changed);
+                }
+
+                if (googleHint) {
+                    googleHint.classList.toggle('hidden', !changed);
+                }
+            };
+
+            if (emailInput) {
+                emailInput.addEventListener('input', syncEmailChangeUi);
+                emailInput.addEventListener('change', syncEmailChangeUi);
+                syncEmailChangeUi();
+            }
         })();
     </script>
 </section>
