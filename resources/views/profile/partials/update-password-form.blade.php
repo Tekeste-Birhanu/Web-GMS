@@ -4,23 +4,33 @@
             {{ __('Update Password') }}
         </h2>
 
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
-        </p>
-
         <p class="mt-2 text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-3 py-2">
             {{ __('When you change your password, every other device and browser session is signed out. This device stays signed in.') }}
         </p>
     </header>
 
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6" x-data="{ showPasswords: false }">
+    <form
+        x-ref="form"
+        method="post"
+        action="{{ route('password.update') }}"
+        class="mt-6 space-y-6"
+        x-data="profilePasswordForm({
+            fieldIds: {
+                current: 'update_password_current_password',
+                password: 'update_password_password',
+                confirm: 'update_password_password_confirmation',
+            },
+            initialErrors: @js($errors->updatePassword->getMessages()),
+        })"
+        @submit.prevent="submit"
+    >
         @csrf
         @method('put')
 
         <div>
             <x-input-label for="update_password_current_password" :value="__('Current Password')" />
             <x-text-input id="update_password_current_password" name="current_password" type="password" x-bind:type="showPasswords ? 'text' : 'password'" :password-toggle="false" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
+            <x-profile-password-field-errors field="current_password" />
         </div>
 
         <div>
@@ -42,30 +52,32 @@
                     </svg>
                 </button>
             </div>
-            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
+            <x-password-strength input="update_password_password" compact />
+            <x-profile-password-field-errors field="password" />
         </div>
 
         <div>
             <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
             <x-text-input id="update_password_password_confirmation" name="password_confirmation" type="password" x-bind:type="showPasswords ? 'text' : 'password'" :password-toggle="false" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-2" />
+            <x-password-match password-input="update_password_password" confirm-input="update_password_password_confirmation" />
+            <x-profile-password-field-errors field="password_confirmation" />
         </div>
 
         <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
+            <x-primary-button x-bind:disabled="submitting">
+                <span x-show="!submitting">{{ __('Save') }}</span>
+                <span x-show="submitting" x-cloak>{{ __('Saving...') }}</span>
+            </x-primary-button>
 
-            @if (session('status') === 'password-updated')
-                <div
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 3000)"
-                    class="text-sm text-gray-600"
-                >
-                    <p>{{ __('Saved.') }}</p>
-                    <p>{{ __('You can still log in with Google.') }}</p>
-                </div>
-            @endif
+            <div
+                x-show="successMessage"
+                x-cloak
+                x-transition
+                class="text-sm text-gray-600"
+            >
+                <p x-text="successMessage"></p>
+                <p x-show="successGoogleNote" x-text="successGoogleNote"></p>
+            </div>
         </div>
     </form>
 </section>

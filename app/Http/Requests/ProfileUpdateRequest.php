@@ -32,15 +32,12 @@ class ProfileUpdateRequest extends FormRequest
     {
         $supportedLocales = config('app.supported_locales', ['en', 'am']);
 
-        return [
-            'name' => ['required', 'string', 'max:255'],
+        $rules = [
             'phone' => [
                 'nullable',
                 'regex:/^\+251[79]\d{8}$/',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
-            'city' => ['required', 'string', 'max:120'],
-            'kebele' => ['required', 'string', 'max:120'],
             'email' => [
                 'required',
                 'string',
@@ -53,5 +50,17 @@ class ProfileUpdateRequest extends FormRequest
             'remove_profile_photo' => ['nullable', 'boolean'],
             'email_locale' => ['required', 'string', Rule::in($supportedLocales)],
         ];
+
+        if ($this->user()->isCustomer()) {
+            $rules['name'] = ['required', 'string', 'max:255'];
+            $rules['city'] = ['required', 'string', 'max:120'];
+            $rules['kebele'] = ['required', 'string', 'max:120'];
+        } else {
+            $rules['name'] = ['prohibited'];
+            $rules['city'] = ['prohibited'];
+            $rules['kebele'] = ['prohibited'];
+        }
+
+        return $rules;
     }
 }

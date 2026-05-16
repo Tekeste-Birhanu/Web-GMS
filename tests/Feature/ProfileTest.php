@@ -237,6 +237,91 @@ class ProfileTest extends TestCase
         $this->assertNotNull($user->fresh());
     }
 
+    public function test_non_admin_staff_profile_does_not_show_address(): void
+    {
+        $staff = User::factory()->create([
+            'role' => 'receptionist',
+            'address' => 'Addis Ababa, Bole',
+        ]);
+
+        $response = $this->actingAs($staff)->get('/profile');
+
+        $response
+            ->assertOk()
+            ->assertDontSee('Addis Ababa, Bole', false)
+            ->assertDontSee(__('Address'), false);
+    }
+
+    public function test_admin_profile_shows_read_only_address(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'address' => 'Hawassa, Tabor',
+        ]);
+
+        $response = $this->actingAs($admin)->get('/profile');
+
+        $response
+            ->assertOk()
+            ->assertSee('Hawassa, Tabor', false)
+            ->assertSee(__('Address'), false);
+    }
+
+    public function test_staff_profile_cannot_change_name_or_address(): void
+    {
+        $staff = User::factory()->create([
+            'role' => 'receptionist',
+            'name' => 'Official Name',
+            'address' => 'Addis Ababa, Bole',
+            'phone' => '+251900000020',
+        ]);
+
+        $response = $this
+            ->actingAs($staff)
+            ->patch('/profile', [
+                'phone' => '+251911223355',
+                'email' => 'receptionist@example.com',
+                'email_locale' => 'am',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $staff->refresh();
+
+        $this->assertSame('Official Name', $staff->name);
+        $this->assertSame('Addis Ababa, Bole', $staff->address);
+        $this->assertSame('+251911223355', $staff->phone);
+        $this->assertSame('receptionist@example.com', $staff->email);
+        $this->assertSame('am', $staff->email_locale);
+    }
+
+    public function test_staff_profile_rejects_tampered_name_or_address_fields(): void
+    {
+        $staff = User::factory()->create([
+            'role' => 'mechanic',
+            'name' => 'Mechanic One',
+            'address' => 'Adama, Kebele 01',
+        ]);
+
+        $response = $this
+            ->actingAs($staff)
+            ->from('/profile')
+            ->patch('/profile', [
+                'name' => 'Hacked Name',
+                'phone' => $staff->phone,
+                'city' => 'Hawassa',
+                'kebele' => 'Tabor',
+                'email' => $staff->email,
+                'email_locale' => 'en',
+            ]);
+
+        $response
+            ->assertSessionHasErrors(['name', 'city', 'kebele'])
+            ->assertRedirect('/profile');
+    }
+
     public function test_non_customer_cannot_delete_own_account(): void
     {
         $admin = User::factory()->create([

@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -79,6 +80,35 @@ class PasswordResetTest extends TestCase
                 ->assertRedirect(route('login'));
 
             $this->assertDatabaseMissing('sessions', ['id' => 'stale-session-id']);
+
+            return true;
+        });
+    }
+
+    public function test_password_reset_rejects_reusing_current_password(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create([
+            'password' => Hash::make('Password1!'),
+            'password_set_at' => now(),
+        ]);
+
+        $this->post('/forgot-password', ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+            $response = $this->from('/reset-password/'.$notification->token)->post('/reset-password', [
+                'token' => $notification->token,
+                'email' => $user->email,
+                'password' => 'Password1!',
+                'password_confirmation' => 'Password1!',
+            ]);
+
+            $response
+                ->assertRedirect('/reset-password/'.$notification->token)
+                ->assertSessionHasErrors('password');
+
+            $this->assertTrue(Hash::check('Password1!', $user->refresh()->password));
 
             return true;
         });

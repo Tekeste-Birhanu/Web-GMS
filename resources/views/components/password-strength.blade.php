@@ -23,65 +23,39 @@
             field.addEventListener('input', () => this.password = field.value || '');
             field.addEventListener('change', () => this.password = field.value || '');
         },
+        checkPassed(check) {
+            return check.test(this.password);
+        },
         get passedCount() {
             return this.checks.filter(check => check.test(this.password)).length;
         },
-        get suggestions() {
-            return this.checks.filter(check => !check.test(this.password)).slice(0, 3);
-        },
-        get strengthLabel() {
-            if (!this.password.length) return @js(__('Password strength'));
-            if (this.passedCount <= 2) return @js(__('Weak password'));
-            if (this.passedCount <= 4) return @js(__('Good password'));
-            return @js(__('Strong password'));
-        },
-        get strengthPercent() {
-            if (!this.password.length) return 0;
-            return Math.max(15, (this.passedCount / this.checks.length) * 100);
+        get isComplete() {
+            return this.password.length > 0 && this.passedCount === this.checks.length;
         }
     }"
 >
-    <div class="flex items-center justify-between gap-3">
-        <p
-            class="text-xs font-semibold"
-            x-text="strengthLabel"
-            x-bind:class="{
-                'text-slate-500': !password.length,
-                'text-red-600': password.length && passedCount <= 2,
-                'text-amber-600': password.length && passedCount > 2 && passedCount <= 4,
-                'text-teal-700': password.length && passedCount === checks.length
-            }"
-        ></p>
-        <p class="text-xs text-slate-500" x-show="password.length" x-text="passedCount + '/5'"></p>
-    </div>
-
-    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-        <div
-            class="h-full rounded-full transition-all duration-200"
-            x-bind:style="'width: ' + strengthPercent + '%'"
-            x-bind:class="{
-                'bg-slate-200': !password.length,
-                'bg-red-500': password.length && passedCount <= 2,
-                'bg-amber-500': password.length && passedCount > 2 && passedCount <= 4,
-                'bg-teal-600': password.length && passedCount === checks.length
-            }"
-        ></div>
-    </div>
-
-    <p class="mt-2 text-xs text-slate-500" x-show="!password.length">
-        {{ __('Use a mix of letters, numbers, and symbols for a safer password.') }}
+    <p class="text-xs text-gray-500" x-show="!password.length">
+        {{ __('Use at least 8 characters with uppercase and lowercase letters, a number, and a symbol.') }}
     </p>
 
-    <ul class="{{ $compact ? 'mt-2 space-y-1' : 'mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2' }}" x-show="password.length && suggestions.length">
-        <template x-for="suggestion in suggestions" x-bind:key="suggestion.key">
-            <li class="flex items-start gap-2 text-xs text-slate-600">
-                <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"></span>
-                <span x-text="suggestion.label"></span>
+    <ul class="{{ $compact ? 'mt-2 space-y-1' : 'mt-3 space-y-1' }}" x-show="password.length" x-cloak>
+        <template x-for="check in checks" x-bind:key="check.key">
+            <li class="flex items-start gap-2 text-xs">
+                <span
+                    class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+                    x-bind:class="checkPassed(check) ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700'"
+                    aria-hidden="true"
+                    x-text="checkPassed(check) ? '✓' : '·'"
+                ></span>
+                <span
+                    x-text="check.label"
+                    x-bind:class="checkPassed(check) ? 'text-gray-600' : 'text-gray-500'"
+                ></span>
             </li>
         </template>
     </ul>
 
-    <p class="mt-2 text-xs font-medium text-teal-700" x-show="password.length && passedCount === checks.length">
-        {{ __('Nice. This password meets all strength suggestions.') }}
+    <p class="mt-2 text-xs font-medium text-teal-700" x-show="isComplete" x-cloak aria-live="polite">
+        {{ __('Nice. This password meets all requirements.') }}
     </p>
 </div>

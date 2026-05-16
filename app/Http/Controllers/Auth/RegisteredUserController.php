@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
+use App\Support\StrongPassword;
 use Illuminate\View\View;
 use Throwable;
 use Illuminate\Support\Arr;
@@ -47,7 +47,7 @@ class RegisteredUserController extends Controller
             'city' => ['required', 'string', 'max:120'],
             'kebele' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
+            'password' => ['required', 'confirmed', StrongPassword::rule()],
         ]);
 
         $user = User::create([

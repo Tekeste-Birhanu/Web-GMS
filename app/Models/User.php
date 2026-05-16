@@ -107,6 +107,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return config('app.locale', 'en');
     }
 
+    public function isCustomer(): bool
+    {
+        return $this->role === 'customer';
+    }
+
     public function hasCompletedProfile(): bool
     {
         return filled($this->phone) && filled($this->address);

@@ -1,4 +1,5 @@
 import './bootstrap';
+import './profile-password-form';
 
 import Alpine from 'alpinejs';
 

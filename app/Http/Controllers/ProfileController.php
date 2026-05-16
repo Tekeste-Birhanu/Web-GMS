@@ -38,10 +38,15 @@ class ProfileController extends Controller
         ];
 
         $validated = $request->validated();
-        $validated['address'] = trim($validated['city']).', '.trim($validated['kebele']);
-        unset($validated['city'], $validated['kebele']);
 
-        $user->fill(Arr::except($validated, ['profile_photo', 'remove_profile_photo']));
+        if ($user->isCustomer()) {
+            $validated['address'] = trim($validated['city']).', '.trim($validated['kebele']);
+            unset($validated['city'], $validated['kebele']);
+            $user->fill(Arr::except($validated, ['profile_photo', 'remove_profile_photo']));
+        } else {
+            unset($validated['city'], $validated['kebele']);
+            $user->fill(Arr::only($validated, ['phone', 'email', 'email_locale']));
+        }
 
         if (($validated['remove_profile_photo'] ?? false) && $user->profile_photo_path) {
             Storage::disk('public')->delete($user->profile_photo_path);

@@ -3,16 +3,17 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Services\FlushUserWebSessions;
 use App\Support\AuditLogger;
+use App\Models\User;
+use App\Rules\DifferentFromCurrentPassword;
+use App\Support\StrongPassword;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
 class NewPasswordController extends Controller
@@ -36,10 +37,17 @@ class NewPasswordController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $user = User::query()->where('email', $request->input('email'))->first();
+
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', Rules\Password::min(8)->mixedCase()->numbers()->symbols()],
+            'password' => [
+                'required',
+                'confirmed',
+                StrongPassword::rule(),
+                new DifferentFromCurrentPassword($user),
+            ],
         ]);
 
         // Here we will attempt to reset the user's password. If it is successful we

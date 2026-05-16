@@ -5,7 +5,13 @@
         </h2>
 
         <p class="mt-1 text-sm text-gray-600">
-            {{ __("Update your account's profile information, phone number, city, kebele, and email.") }}
+            @if ($user->isCustomer())
+                {{ __("Update your account's profile information, phone number, city, kebele, and email.") }}
+            @elseif ($user->role === 'admin')
+                {{ __('Update your profile photo, phone number, email, and email language. Your name and address are managed in user management.') }}
+            @else
+                {{ __('Update your profile photo, phone number, email, and email language. Your name is managed by an administrator.') }}
+            @endif
         </p>
     </header>
 
@@ -64,31 +70,75 @@
             </div>
         </div>
 
-        <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
-            <x-input-error class="mt-2" :messages="$errors->get('name')" />
-        </div>
+        @if ($user->isCustomer())
+            <div>
+                <x-input-label for="name" :value="__('Name')" />
+                <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
+                <x-input-error class="mt-2" :messages="$errors->get('name')" />
+            </div>
+        @else
+            <div>
+                <x-input-label :value="__('Name')" />
+                <p class="mt-1 text-sm text-gray-900">{{ $user->name }}</p>
+            </div>
+        @endif
+
+        @php
+            $phoneValue = old('phone', $user->phone ?? '');
+        @endphp
 
         <div>
             <x-input-label for="phone" :value="__('Phone Number')" />
-            <x-text-input id="phone" name="phone" type="tel" class="mt-1 block w-full" :value="old('phone', $user->phone)" autocomplete="tel" />
+            @if ($user->isCustomer())
+                <x-text-input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    class="mt-1 block w-full"
+                    value="{{ $phoneValue }}"
+                    autocomplete="tel"
+                    placeholder="{{ __('e.g. +251911234567') }}"
+                />
+            @else
+                <x-text-input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    class="mt-1 block w-full"
+                    value="{{ $phoneValue }}"
+                    autocomplete="tel"
+                    autofocus
+                    placeholder="{{ __('e.g. +251911234567') }}"
+                />
+                @if (blank($phoneValue))
+                    <p class="mt-1 text-xs text-amber-700">
+                        {{ __('No phone number on file yet. Enter your number and save.') }}
+                    </p>
+                @endif
+            @endif
             <x-input-error class="mt-2" :messages="$errors->get('phone')" />
         </div>
 
-        <div>
-            <x-input-label :value="__('Address')" />
-            <div class="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                    <x-text-input id="city" name="city" type="text" class="block w-full" :value="old('city', $defaultCity)" autocomplete="address-level2" :placeholder="__('City')" />
-                    <x-input-error class="mt-2" :messages="$errors->get('city')" />
-                </div>
-                <div>
-                    <x-text-input id="kebele" name="kebele" type="text" class="block w-full" :value="old('kebele', $defaultKebele)" autocomplete="off" :placeholder="__('Kebele')" />
-                    <x-input-error class="mt-2" :messages="$errors->get('kebele')" />
+        @if ($user->isCustomer())
+            <div>
+                <x-input-label :value="__('Address')" />
+                <div class="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <x-text-input id="city" name="city" type="text" class="block w-full" :value="old('city', $defaultCity)" autocomplete="address-level2" :placeholder="__('City')" />
+                        <x-input-error class="mt-2" :messages="$errors->get('city')" />
+                    </div>
+                    <div>
+                        <x-text-input id="kebele" name="kebele" type="text" class="block w-full" :value="old('kebele', $defaultKebele)" autocomplete="off" :placeholder="__('Kebele')" />
+                        <x-input-error class="mt-2" :messages="$errors->get('kebele')" />
+                    </div>
                 </div>
             </div>
-        </div>
+        @elseif ($user->role === 'admin')
+            <div>
+                <x-input-label :value="__('Address')" />
+                <p class="mt-1 text-sm text-gray-900">{{ $user->address ?: '—' }}</p>
+            </div>
+        @endif
 
         <div>
             <x-input-label for="email" :value="__('Email')" />
