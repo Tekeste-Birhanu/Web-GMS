@@ -107,7 +107,7 @@ Route::middleware(['auth', 'verified', 'profile.completed'])->group(function () 
             ->name('service-requests.show');
     });
 
-    Route::middleware('role:customer,receptionist,chief_mechanic,mechanic,admin')->group(function () {
+    Route::middleware('role:customer,receptionist,admin')->group(function () {
         Route::get('/receipts/{invoice}', [InvoiceController::class, 'showReceipt'])
             ->whereNumber('invoice')
             ->name('receipts.show');
@@ -116,7 +116,7 @@ Route::middleware(['auth', 'verified', 'profile.completed'])->group(function () 
             ->name('receipts.download');
     });
 
-    Route::middleware('role:customer,receptionist,chief_mechanic,admin')->group(function () {
+    Route::middleware('role:customer,receptionist,admin')->group(function () {
         Route::get('/payments/offline/proof/{invoice}', [InvoiceController::class, 'showCustomerPaymentProof'])
             ->whereNumber('invoice')
             ->name('payments.offline.proof.show');

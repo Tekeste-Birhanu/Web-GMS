@@ -18,6 +18,7 @@ class PartRequest extends Model
         'received_by',
         'quantity_requested',
         'quantity_issued',
+        'unit_cost_snapshot',
         'status',
         'note',
         'decision_note',
@@ -32,6 +33,7 @@ class PartRequest extends Model
         return [
             'quantity_requested' => 'integer',
             'quantity_issued' => 'integer',
+            'unit_cost_snapshot' => 'decimal:2',
             'requested_at' => 'datetime',
             'handled_at' => 'datetime',
             'received_at' => 'datetime',

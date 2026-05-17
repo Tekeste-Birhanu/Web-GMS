@@ -219,7 +219,7 @@ class InvoiceController extends Controller
         $serviceRequest = $invoice->serviceRequest;
         $user = $request->user();
 
-        $canView = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true)
+        $canView = in_array($user->role, ['admin', 'receptionist'], true)
             || ($user->role === 'customer' && $serviceRequest && (int) $serviceRequest->customer_id === (int) $user->id);
 
         if (! $canView) {
@@ -373,9 +373,8 @@ class InvoiceController extends Controller
         $serviceRequest = $invoice->serviceRequest;
         $user = $request->user();
 
-        $canView = in_array($user->role, ['admin', 'receptionist', 'chief_mechanic'], true)
-            || ($user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id)
-            || ($user->role === 'mechanic' && $serviceRequest->assignedMechanics->contains(fn ($mechanic) => (int) $mechanic->id === (int) $user->id));
+        $canView = in_array($user->role, ['admin', 'receptionist'], true)
+            || ($user->role === 'customer' && (int) $serviceRequest->customer_id === (int) $user->id);
 
         if (! $canView) {
             abort(403);

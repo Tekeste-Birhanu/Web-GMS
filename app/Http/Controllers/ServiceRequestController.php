@@ -343,8 +343,8 @@ class ServiceRequestController extends Controller
                 ->get();
         }
 
-        $partsForUsage = collect();
         $partsForRequest = collect();
+        $receivedPartLines = collect();
         $isAssignedMechanic = in_array($user->role, ['mechanic', 'chief_mechanic'], true)
             && $serviceRequest->assignedMechanics->contains(fn (User $mechanic) => (int) $mechanic->id === (int) $user->id);
 
@@ -355,8 +355,8 @@ class ServiceRequestController extends Controller
                 ->get(['id', 'name', 'sku', 'unit', 'quantity_on_hand']);
         }
 
-        if ($isAssignedMechanic && $serviceRequest->status === 'in_progress') {
-            $partsForUsage = $partsForRequest;
+        if ($isAssignedMechanic && in_array($serviceRequest->status, ['in_progress', 'changes_required'], true)) {
+            $receivedPartLines = $this->receivedPartAllowances($serviceRequest)->values();
         }
 
         if (
@@ -374,8 +374,8 @@ class ServiceRequestController extends Controller
         return view('service-requests.show', [
             'serviceRequest' => $serviceRequest,
             'mechanics' => $mechanics,
-            'partsForUsage' => $partsForUsage,
             'partsForRequest' => $partsForRequest,
+            'receivedPartLines' => $receivedPartLines,
         ]);
     }
 
@@ -403,6 +403,18 @@ class ServiceRequestController extends Controller
         ]);
 
         $part = Part::query()->findOrFail((int) $validated['part_id']);
+
+        $hasPendingRequest = PartRequest::query()
+            ->where('service_request_id', $serviceRequest->id)
+            ->where('part_id', $part->id)
+            ->where('status', 'pending')
+            ->exists();
+
+        if ($hasPendingRequest) {
+            throw ValidationException::withMessages([
+                'part_id' => 'A pending request for this part already exists on this job.',
+            ]);
+        }
 
         PartRequest::create([
             'service_request_id' => $serviceRequest->id,
@@ -433,6 +445,16 @@ class ServiceRequestController extends Controller
             'quantity_requested' => (int) $validated['quantity_requested'],
             'note' => $validated['note'] ?? null,
         ]);
+
+        $this->notifyRoleUsers(
+            ['inventory_manager'],
+            'part_request.pending',
+            'New Part Request',
+            $user->name.' requested '.$validated['quantity_requested'].' '.$part->unit.' of '.$part->name.' for request #'.$serviceRequest->id.'.',
+            $serviceRequest,
+            [],
+            route('inventory.requests', absolute: false)
+        );
 
         return back()->with('status', 'part-requested');
     }
@@ -742,7 +764,7 @@ class ServiceRequestController extends Controller
             'invoice_notes' => ['nullable', 'string', 'max:2000'],
             'part_usages' => ['nullable', 'array'],
             'part_usages.*.part_id' => ['nullable', 'integer'],
-            'part_usages.*.quantity' => ['nullable', 'integer', 'min:1'],
+            'part_usages.*.quantity' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $targetStatus = $validated['status'];
@@ -851,10 +873,14 @@ class ServiceRequestController extends Controller
                     return null;
                 }
 
-                if ($partId <= 0 || $quantity <= 0) {
+                if ($partId <= 0 || $quantity < 0) {
                     throw ValidationException::withMessages([
                         'part_usages' => 'Each used part row needs both part and quantity.',
                     ]);
+                }
+
+                if ($partId > 0 && $quantity === 0) {
+                    return null;
                 }
 
                 return ['part_id' => $partId, 'quantity' => $quantity];
@@ -886,114 +912,12 @@ class ServiceRequestController extends Controller
             &$issuedInvoice
         ): void {
             if ($targetStatus === 'pending_approval') {
-                $existingUsage = $serviceRequest->parts()
-                    ->pluck('part_service_request.quantity_used', 'parts.id')
-                    ->map(fn ($quantity) => (int) $quantity);
-
-                $selectedPartIds = $partsToUse->keys()
-                    ->map(fn ($partId) => (int) $partId)
-                    ->values();
-
-                $allAffectedPartIds = $selectedPartIds
-                    ->merge($existingUsage->keys()->map(fn ($partId) => (int) $partId))
-                    ->unique()
-                    ->values();
-
-                $syncData = [];
-                $partSummary = [];
-
-                if ($allAffectedPartIds->isNotEmpty()) {
-                    $parts = Part::query()
-                        ->whereIn('id', $allAffectedPartIds->all())
-                        ->lockForUpdate()
-                        ->get()
-                        ->keyBy('id');
-
-                    foreach ($selectedPartIds as $partId) {
-                        $part = $parts->get($partId);
-
-                        if (! $part || ! $part->is_active) {
-                            throw ValidationException::withMessages([
-                                'part_usages' => 'One or more selected parts are invalid or inactive.',
-                            ]);
-                        }
-                    }
-
-                    foreach ($allAffectedPartIds as $partId) {
-                        $part = $parts->get($partId);
-
-                        if (! $part) {
-                            continue;
-                        }
-
-                        $previousQuantity = (int) ($existingUsage->get($partId) ?? 0);
-                        $newQuantity = (int) ($partsToUse->get($partId) ?? 0);
-                        $quantityDelta = $newQuantity - $previousQuantity;
-
-                        if ($quantityDelta === 0) {
-                            continue;
-                        }
-
-                        $quantityBefore = (int) $part->quantity_on_hand;
-
-                        if ($quantityDelta > 0 && $quantityBefore < $quantityDelta) {
-                            throw ValidationException::withMessages([
-                                'part_usages' => $part->name.' needs '.$quantityDelta.' more '.$part->unit.', but only '.$quantityBefore.' available.',
-                            ]);
-                        }
-
-                        if ($quantityDelta > 0) {
-                            $part->decrement('quantity_on_hand', $quantityDelta);
-                        } else {
-                            $part->increment('quantity_on_hand', abs($quantityDelta));
-                        }
-
-                        $part->refresh();
-
-                        PartStockMovement::create([
-                            'part_id' => $part->id,
-                            'service_request_id' => $serviceRequest->id,
-                            'user_id' => $user->id,
-                            'movement_type' => $quantityDelta > 0 ? 'used_in_job' : 'job_usage_adjustment',
-                            'quantity_change' => (int) $part->quantity_on_hand - $quantityBefore,
-                            'quantity_before' => $quantityBefore,
-                            'quantity_after' => (int) $part->quantity_on_hand,
-                            'reason' => $quantityDelta > 0
-                                ? 'Part usage submitted by mechanic'
-                                : 'Part usage adjusted after review',
-                            'meta' => [
-                                'submitted_status' => 'pending_approval',
-                                'previous_quantity' => $previousQuantity,
-                                'new_quantity' => $newQuantity,
-                            ],
-                        ]);
-                    }
-
-                    foreach ($selectedPartIds as $partId) {
-                        $part = $parts->get($partId);
-                        if (! $part) {
-                            continue;
-                        }
-
-                        $quantityUsed = (int) ($partsToUse->get($partId) ?? 0);
-                        $syncData[$partId] = [
-                            'quantity_used' => $quantityUsed,
-                            'unit_cost_snapshot' => $part->unit_cost,
-                            'used_at' => now(),
-                        ];
-
-                        $partSummary[] = $part->name.' x'.$quantityUsed;
-                    }
-                }
-
-                $serviceRequest->parts()->sync($syncData);
-
-                if ($partSummary !== []) {
-                    $partsLine = 'Parts used: '.implode(', ', $partSummary);
-                    $historyNote = $historyNote !== null && trim($historyNote) !== ''
-                        ? trim($historyNote)."\n".$partsLine
-                        : $partsLine;
-                }
+                $historyNote = $this->syncBillingFromReceivedParts(
+                    $serviceRequest,
+                    $partsToUse,
+                    $user,
+                    $historyNote
+                );
             }
 
             $serviceRequest->update($updatePayload);
@@ -1310,6 +1234,115 @@ class ServiceRequestController extends Controller
             $title,
             $message
         );
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, array{part_id: int, name: string, sku: string, unit: string, max_quantity: int, unit_cost: float}>
+     */
+    private function receivedPartAllowances(ServiceRequest $serviceRequest): \Illuminate\Support\Collection
+    {
+        return PartRequest::query()
+            ->where('service_request_id', $serviceRequest->id)
+            ->where('status', 'received')
+            ->with('part:id,name,sku,unit,unit_cost')
+            ->get()
+            ->groupBy('part_id')
+            ->map(function ($requests) {
+                /** @var PartRequest $first */
+                $first = $requests->first();
+                $part = $first->part;
+
+                $snapshot = $requests
+                    ->first(fn (PartRequest $request) => $request->unit_cost_snapshot !== null)
+                    ?->unit_cost_snapshot;
+
+                return [
+                    'part_id' => (int) $part->id,
+                    'name' => (string) $part->name,
+                    'sku' => (string) $part->sku,
+                    'unit' => (string) $part->unit,
+                    'max_quantity' => (int) $requests->sum('quantity_issued'),
+                    'unit_cost' => (float) ($snapshot ?? $part->unit_cost ?? 0),
+                ];
+            });
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, int>  $partsToUse
+     */
+    private function syncBillingFromReceivedParts(
+        ServiceRequest $serviceRequest,
+        \Illuminate\Support\Collection $partsToUse,
+        User $user,
+        ?string $historyNote,
+    ): ?string {
+        $allowances = $this->receivedPartAllowances($serviceRequest);
+
+        if ($partsToUse->isNotEmpty() && $allowances->isEmpty()) {
+            throw ValidationException::withMessages([
+                'part_usages' => 'Parts can only be billed after inventory issues them and you confirm receipt.',
+            ]);
+        }
+
+        $syncData = [];
+        $partSummary = [];
+
+        foreach ($partsToUse as $partId => $quantityUsed) {
+            $partId = (int) $partId;
+            $quantityUsed = (int) $quantityUsed;
+
+            $allowance = $allowances->get($partId);
+
+            if (! $allowance) {
+                throw ValidationException::withMessages([
+                    'part_usages' => 'One or more selected parts were not received from inventory for this job.',
+                ]);
+            }
+
+            if ($quantityUsed > (int) $allowance['max_quantity']) {
+                throw ValidationException::withMessages([
+                    'part_usages' => $allowance['name'].' usage cannot exceed '.$allowance['max_quantity'].' '.$allowance['unit'].' received from inventory.',
+                ]);
+            }
+
+            $syncData[$partId] = [
+                'quantity_used' => $quantityUsed,
+                'unit_cost_snapshot' => (float) $allowance['unit_cost'],
+                'used_at' => now(),
+            ];
+
+            $partSummary[] = $allowance['name'].' x'.$quantityUsed;
+
+            $part = Part::query()->find($partId);
+            if ($part) {
+                PartStockMovement::create([
+                    'part_id' => $part->id,
+                    'service_request_id' => $serviceRequest->id,
+                    'user_id' => $user->id,
+                    'movement_type' => 'billing_confirmed',
+                    'quantity_change' => 0,
+                    'quantity_before' => (int) $part->quantity_on_hand,
+                    'quantity_after' => (int) $part->quantity_on_hand,
+                    'reason' => 'Billing quantity confirmed for job approval',
+                    'meta' => [
+                        'quantity_billed' => $quantityUsed,
+                        'quantity_received' => (int) $allowance['max_quantity'],
+                    ],
+                ]);
+            }
+        }
+
+        $serviceRequest->parts()->sync($syncData);
+
+        if ($partSummary === []) {
+            return $historyNote;
+        }
+
+        $partsLine = 'Parts billed: '.implode(', ', $partSummary);
+
+        return $historyNote !== null && trim($historyNote) !== ''
+            ? trim($historyNote)."\n".$partsLine
+            : $partsLine;
     }
 
     private function canView(User $user, ServiceRequest $serviceRequest): bool

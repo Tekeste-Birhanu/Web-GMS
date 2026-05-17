@@ -308,6 +308,7 @@ class InventoryController extends Controller
             $lockedRequest->update([
                 'status' => 'issued',
                 'quantity_issued' => $quantityIssued,
+                'unit_cost_snapshot' => $part->unit_cost,
                 'handled_by' => $issuer->id,
                 'handled_at' => $issuedAt,
                 'decision_note' => $decisionNote,

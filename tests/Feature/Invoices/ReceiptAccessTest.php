@@ -12,12 +12,13 @@ class ReceiptAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_assigned_team_mechanic_can_view_paid_receipt(): void
+    public function test_assigned_mechanic_and_chief_mechanic_cannot_view_paid_receipt(): void
     {
         $receptionist = User::factory()->create(['role' => 'receptionist']);
         $customer = User::factory()->create(['role' => 'customer']);
         $leadMechanic = User::factory()->create(['role' => 'mechanic']);
         $teamMechanic = User::factory()->create(['role' => 'mechanic']);
+        $chiefMechanic = User::factory()->create(['role' => 'chief_mechanic']);
 
         $serviceRequest = ServiceRequest::query()->create([
             'customer_id' => $customer->id,
@@ -60,11 +61,13 @@ class ReceiptAccessTest extends TestCase
             'receipt_issued_at' => now()->subMinutes(30),
         ]);
 
-        $this
-            ->actingAs($teamMechanic)
+        $this->actingAs($teamMechanic)
             ->get(route('receipts.show', $invoice))
-            ->assertOk()
-            ->assertSee('Receipt '.$invoice->receipt_number);
+            ->assertForbidden();
+
+        $this->actingAs($chiefMechanic)
+            ->get(route('receipts.show', $invoice))
+            ->assertForbidden();
     }
 
     public function test_unassigned_mechanic_cannot_view_paid_receipt(): void

@@ -103,6 +103,30 @@ class CustomerPaymentProofTest extends TestCase
         $this->assertNotNull($invoice->receipt_number);
     }
 
+    public function test_mechanic_and_chief_mechanic_cannot_view_customer_payment_proof(): void
+    {
+        Storage::fake('local');
+        [$invoice, $customer] = $this->createIssuedInvoice();
+        $mechanic = User::factory()->create(['role' => 'mechanic']);
+        $chiefMechanic = User::factory()->create(['role' => 'chief_mechanic']);
+
+        $this->actingAs($customer)->post(route('payments.offline.submit', $invoice), [
+            'payment_method' => 'bank_transfer',
+            'payment_reference' => 'TXN-9002',
+            'payment_proof' => UploadedFile::fake()->create('proof.jpg', 120, 'image/jpeg'),
+        ])->assertRedirect();
+
+        $invoice->refresh();
+
+        $this->actingAs($mechanic)
+            ->get(route('payments.offline.proof.show', $invoice))
+            ->assertForbidden();
+
+        $this->actingAs($chiefMechanic)
+            ->get(route('payments.offline.proof.show', $invoice))
+            ->assertForbidden();
+    }
+
     public function test_receptionist_can_reject_customer_submitted_payment_proof(): void
     {
         Storage::fake('local');

@@ -82,6 +82,12 @@
                     && $invoice->status === 'issued'
                     && $invoice->customer_payment_status === 'pending';
 
+                $canViewCustomerPaymentProof = in_array($user->role, ['receptionist', 'admin'], true)
+                    || ($isCustomerOwner && $invoice && $invoice->customer_payment_status);
+
+                $canViewReceipt = in_array($user->role, ['receptionist', 'admin'], true)
+                    || $isCustomerOwner;
+
                 $statusClasses = [
                     'pending' => 'bg-amber-100 text-amber-800',
                     'awaiting_dropoff' => 'bg-amber-100 text-amber-800',
@@ -174,6 +180,15 @@
                 $statusActionHelper = $isApprovalReviewer && $serviceRequest->status === 'pending_approval'
                     ? 'Approving this job issues the invoice in the same step. Note is required for Request Changes.'
                     : 'Only valid next status values are shown. Note is required for Request Changes.';
+
+                $canRequestParts = $isAssignedMechanic && in_array($serviceRequest->status, ['in_progress', 'changes_required'], true);
+                $defaultUsageRows = $receivedPartLines->map(fn ($line) => [
+                    'part_id' => (string) $line['part_id'],
+                    'quantity' => (string) $line['max_quantity'],
+                ])->values();
+                if ($defaultUsageRows->isEmpty()) {
+                    $defaultUsageRows = collect([['part_id' => '', 'quantity' => '']]);
+                }
             @endphp
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -294,7 +309,7 @@
                                     @endif
                                 </div>
 
-                                @if ($invoice->customer_payment_status)
+                                @if ($invoice->customer_payment_status && $canViewCustomerPaymentProof)
                                     <div class="mt-2 space-y-1 rounded-md border border-gray-200 p-2 text-xs text-gray-600">
                                         <p class="flex items-center gap-2">
                                             <span class="inline-flex rounded-full px-2 py-0.5 font-semibold {{ $customerPaymentStatusClasses[$invoice->customer_payment_status] ?? 'bg-gray-100 text-gray-700' }}">
@@ -324,7 +339,7 @@
                                     </div>
                                 @endif
 
-                                @if ($invoice->status === 'paid')
+                                @if ($invoice->status === 'paid' && $canViewReceipt)
                                     <div class="mt-3 flex gap-2 border-t border-gray-200 pt-3">
                                         <a
                                             href="{{ route('receipts.show', $invoice) }}"
@@ -333,6 +348,8 @@
                                             {{ __('View Receipt') }}
                                         </a>
                                     </div>
+                                @elseif ($invoice->status === 'paid' && $isAssignedMechanic)
+                                    <p class="mt-3 border-t border-gray-200 pt-3 text-xs text-gray-500">{{ __('Invoice is paid. Receipt is available from reception or the customer.') }}</p>
                                 @endif
                             @endif
 
@@ -590,6 +607,80 @@
                             </div>
                         </div>
                     @endif
+                    @if ($canRequestParts)
+                        <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                            <div class="p-6 space-y-4">
+                                <h3 class="font-semibold text-gray-800">{{ __('Request Parts from Inventory') }}</h3>
+                                <p class="text-xs text-gray-500">{{ __('Request parts before use. Inventory will issue them; confirm receipt, then declare usage when submitting for approval.') }}</p>
+
+                                @if ($partsForRequest->isEmpty())
+                                    <p class="text-xs text-amber-700">{{ __('No active parts in inventory.') }}</p>
+                                @else
+                                    <form method="POST" action="{{ route('service-requests.part-requests.store', $serviceRequest) }}" class="space-y-3">
+                                        @csrf
+                                        <div>
+                                            <label class="mb-1 block text-xs text-gray-500">{{ __('Part') }}</label>
+                                            <select name="part_id" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
+                                                <option value="">{{ __('Select part') }}</option>
+                                                @foreach ($partsForRequest as $part)
+                                                    <option value="{{ $part->id }}" @selected((string) old('part_id') === (string) $part->id)>
+                                                        {{ $part->name }} ({{ $part->sku }}) — {{ __('Stock:') }} {{ $part->quantity_on_hand }} {{ $part->unit }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                            <x-input-error class="mt-1" :messages="$errors->get('part_id')" />
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-xs text-gray-500">{{ __('Quantity') }}</label>
+                                            <input type="number" name="quantity_requested" min="1" step="1" value="{{ old('quantity_requested', 1) }}" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" required>
+                                            <x-input-error class="mt-1" :messages="$errors->get('quantity_requested')" />
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-xs text-gray-500">{{ __('Note (Optional)') }}</label>
+                                            <textarea name="note" rows="2" class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Why this part is needed') }}">{{ old('note') }}</textarea>
+                                        </div>
+                                        <x-input-error class="mt-1" :messages="$errors->get('part_request')" />
+                                        <x-primary-button class="w-full justify-center">{{ __('Send Request') }}</x-primary-button>
+                                    </form>
+                                @endif
+
+                                @if ($serviceRequest->partRequests->isNotEmpty())
+                                    <div class="border-t border-gray-200 pt-4 space-y-2">
+                                        <p class="text-xs font-semibold uppercase text-gray-500">{{ __('Part Requests on This Job') }}</p>
+                                        @foreach ($serviceRequest->partRequests->sortByDesc('created_at') as $partRequest)
+                                            <div class="rounded-md border border-gray-200 p-3 text-sm">
+                                                <div class="flex items-start justify-between gap-2">
+                                                    <div>
+                                                        <p class="font-semibold text-gray-900">{{ $partRequest->part?->name }}</p>
+                                                        <p class="text-xs text-gray-500">{{ $partRequest->part?->sku }} · {{ __('Requested:') }} {{ $partRequest->quantity_requested }} {{ $partRequest->part?->unit }}</p>
+                                                        @if ($partRequest->quantity_issued)
+                                                            <p class="text-xs text-gray-600">{{ __('Issued:') }} {{ $partRequest->quantity_issued }} {{ $partRequest->part?->unit }}</p>
+                                                        @endif
+                                                    </div>
+                                                    <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ match ($partRequest->status) {
+                                                        'pending' => 'bg-amber-100 text-amber-800',
+                                                        'issued' => 'bg-teal-100 text-teal-800',
+                                                        'received' => 'bg-emerald-100 text-emerald-800',
+                                                        'denied' => 'bg-rose-100 text-rose-700',
+                                                        default => 'bg-gray-100 text-gray-700',
+                                                    } }}">{{ \Illuminate\Support\Str::headline($partRequest->status) }}</span>
+                                                </div>
+                                                @if ($partRequest->status === 'issued' && (int) $partRequest->requested_by === (int) $user->id)
+                                                    <form method="POST" action="{{ route('service-requests.part-requests.receive', $partRequest) }}" class="mt-3 space-y-2">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <textarea name="receipt_note" rows="2" class="block w-full rounded-md border-gray-300 text-sm focus:border-teal-500 focus:ring-teal-500" placeholder="{{ __('Receipt note (optional)') }}"></textarea>
+                                                        <x-primary-button class="w-full justify-center text-sm">{{ __('Confirm Receipt') }}</x-primary-button>
+                                                    </form>
+                                                @endif
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+
                     @if ($canCancelNow)
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                             <div class="p-6">
@@ -703,86 +794,68 @@
                                             </div>
                                         </div>
                                     @endif
-                                    @if ($isAssignedMechanic && $serviceRequest->status === 'in_progress')
+                                    @if ($isLeadMechanic && $serviceRequest->status === 'in_progress')
                                         <div class="space-y-3 rounded-md border border-gray-200 p-3" x-data="{
-                                            rows: {{ old('part_usages') ? json_encode(array_values(old('part_usages'))) : '[{"part_id":"","quantity":""}]' }},
-                                            stockByPart: @js($partsForUsage->pluck('quantity_on_hand', 'id')),
-                                            partUnitByPart: @js($partsForUsage->pluck('unit', 'id')),
-                                            selectedStock(partId) {
-                                                const key = String(partId || '');
-                                                return Number(this.stockByPart[key] ?? 0);
+                                            rows: {{ old('part_usages') ? json_encode(array_values(old('part_usages'))) : json_encode($defaultUsageRows) }},
+                                            maxByPart: @js($receivedPartLines->pluck('max_quantity', 'part_id')),
+                                            unitByPart: @js($receivedPartLines->pluck('unit', 'part_id')),
+                                            maxQty(row) {
+                                                const key = String(row.part_id || '');
+                                                return Number(this.maxByPart[key] ?? 0);
                                             },
-                                            selectedUnit(partId) {
-                                                const key = String(partId || '');
-                                                return String(this.partUnitByPart[key] ?? 'pcs');
+                                            partUnit(row) {
+                                                const key = String(row.part_id || '');
+                                                return String(this.unitByPart[key] ?? 'pcs');
                                             },
                                             isQtyExceeding(row) {
-                                                if (!row.part_id || !row.quantity) return false;
-                                                return Number(row.quantity) > this.selectedStock(row.part_id);
+                                                if (!row.part_id || row.quantity === '') return false;
+                                                return Number(row.quantity) > this.maxQty(row);
                                             }
                                         }">
-                                            <div class="flex items-center justify-between">
-                                                <p class="text-xs font-semibold uppercase text-gray-500">{{ __('Parts Usage (Optional)') }}</p>
-                                                <button
-                                                    type="button"
-                                                    class="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                                                    @click="rows.push({ part_id: '', quantity: '' })"
-                                                >
-                                                    + Add part
-                                                </button>
-                                            </div>
+                                            <p class="text-xs font-semibold uppercase text-gray-500">{{ __('Parts Used (for billing)') }}</p>
+                                            <p class="text-xs text-gray-500">{{ __('Only parts received from inventory. Stock was reduced when inventory issued them.') }}</p>
 
-                                            @if ($partsForUsage->isEmpty())
-                                                <p class="text-xs text-amber-700">{{ __('No active parts available in inventory.') }}</p>
+                                            @if ($receivedPartLines->isEmpty())
+                                                <p class="text-xs text-amber-700">{{ __('No received parts yet. Request parts, wait for inventory to issue, confirm receipt, then submit for approval.') }}</p>
                                             @else
                                                 <template x-for="(row, i) in rows" :key="i">
                                                     <div class="grid grid-cols-12 items-end gap-2 text-sm">
                                                         <div class="col-span-7">
                                                             <label class="mb-1 block text-xs text-gray-500">{{ __('Part') }}</label>
                                                             <select
-                                                                class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500"
+                                                                class="block w-full rounded-md border-gray-300 bg-gray-50 focus:border-teal-500 focus:ring-teal-500"
                                                                 :name="`part_usages[${i}][part_id]`"
                                                                 x-model="row.part_id"
+                                                                required
                                                             >
-                                                                <option value="">{{ __('Select part') }}</option>
-                                                                @foreach ($partsForUsage as $part)
-                                                                    <option value="{{ $part->id }}">{{ $part->name }} ({{ $part->sku }}) - {{ __('Stock:') }} {{ $part->quantity_on_hand }} {{ $part->unit }}</option>
+                                                                @foreach ($receivedPartLines as $line)
+                                                                    <option value="{{ $line['part_id'] }}">{{ $line['name'] }} ({{ $line['sku'] }}) — {{ __('Received:') }} {{ $line['max_quantity'] }} {{ $line['unit'] }}</option>
                                                                 @endforeach
                                                             </select>
                                                         </div>
 
-                                                        <div class="col-span-3">
-                                                            <label class="mb-1 block text-xs text-gray-500">{{ __('Qty') }}</label>
+                                                        <div class="col-span-5">
+                                                            <label class="mb-1 block text-xs text-gray-500">{{ __('Qty used') }}</label>
                                                             <input
                                                                 type="number"
-                                                                min="1"
+                                                                min="0"
                                                                 step="1"
                                                                 class="block w-full rounded-md border-gray-300 focus:border-teal-500 focus:ring-teal-500"
                                                                 :name="`part_usages[${i}][quantity]`"
                                                                 x-model="row.quantity"
-                                                                :max="row.part_id ? selectedStock(row.part_id) : null"
+                                                                :max="maxQty(row)"
                                                                 :aria-invalid="isQtyExceeding(row)"
-                                                                placeholder="{{ __('Qty') }}"
+                                                                required
                                                             >
-                                                            <p x-show="isQtyExceeding(row)" class="mt-1 text-xs text-rose-700">
-                                                                Quantity exceeds available stock (<span x-text="selectedStock(row.part_id)"></span> <span x-text="selectedUnit(row.part_id)"></span>).
+                                                            <p class="mt-1 text-xs text-gray-500" x-show="row.part_id">
+                                                                {{ __('Max') }}: <span x-text="maxQty(row)"></span> <span x-text="partUnit(row)"></span>
                                                             </p>
-                                                        </div>
-
-                                                        <div class="col-span-2">
-                                                            <button
-                                                                type="button"
-                                                                class="inline-flex h-12 w-full items-center justify-center rounded-md border border-red-300 px-3 text-sm font-bold leading-none text-red-600 hover:bg-red-50 focus:border-red-500 focus:ring-red-500"
-                                                                @click="rows.splice(i, 1); if (!rows.length) rows.push({ part_id: '', quantity: '' })"
-                                                                title="Remove part row" aria-label="Remove part row"
-                                                            >
-                                                                X
-                                                            </button>
+                                                            <p x-show="isQtyExceeding(row)" class="mt-1 text-xs text-rose-700">{{ __('Cannot exceed received quantity.') }}</p>
                                                         </div>
                                                     </div>
                                                 </template>
 
-                                                <p class="text-xs text-gray-500">{{ __('Add only parts you actually used.') }}</p>
+                                                <p class="text-xs text-gray-500">{{ __('Enter quantity actually used (can be less than received).') }}</p>
                                                 <x-input-error class="mt-2" :messages="$errors->get('part_usages')" />
                                             @endif
                                         </div>
