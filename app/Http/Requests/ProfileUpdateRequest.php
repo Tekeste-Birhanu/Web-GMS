@@ -51,7 +51,7 @@ class ProfileUpdateRequest extends FormRequest
             'email_locale' => ['required', 'string', Rule::in($supportedLocales)],
         ];
 
-        if ($this->user()->isCustomer()) {
+        if ($this->user()->isCustomer() || $this->user()->isAdmin()) {
             $rules['name'] = ['required', 'string', 'max:255'];
             $rules['city'] = ['required', 'string', 'max:120'];
             $rules['kebele'] = ['required', 'string', 'max:120'];

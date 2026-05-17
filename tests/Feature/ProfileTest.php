@@ -253,19 +253,56 @@ class ProfileTest extends TestCase
             ->assertDontSee(__('Address'), false);
     }
 
-    public function test_admin_profile_shows_read_only_address(): void
+    public function test_admin_profile_shows_editable_name_and_address(): void
     {
         $admin = User::factory()->create([
             'role' => 'admin',
+            'name' => 'System Admin',
             'address' => 'Hawassa, Tabor',
+            'phone' => '+251900000099',
         ]);
 
         $response = $this->actingAs($admin)->get('/profile');
 
         $response
             ->assertOk()
-            ->assertSee('Hawassa, Tabor', false)
-            ->assertSee(__('Address'), false);
+            ->assertSee('name="name"', false)
+            ->assertSee('name="city"', false)
+            ->assertSee('name="kebele"', false)
+            ->assertSee('value="Hawassa"', false)
+            ->assertSee('value="Tabor"', false)
+            ->assertDontSee(__('Edit name and address in user management'), false);
+    }
+
+    public function test_admin_can_update_name_and_address_on_profile(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'name' => 'System Admin',
+            'address' => 'Hawassa, Tabor',
+            'phone' => '+251900000099',
+        ]);
+
+        $response = $this
+            ->actingAs($admin)
+            ->patch('/profile', [
+                'name' => 'Updated Admin',
+                'phone' => '+251911223355',
+                'city' => 'Addis Ababa',
+                'kebele' => 'Bole',
+                'email' => $admin->email,
+                'email_locale' => 'en',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $admin->refresh();
+
+        $this->assertSame('Updated Admin', $admin->name);
+        $this->assertSame('Addis Ababa, Bole', $admin->address);
+        $this->assertSame('+251911223355', $admin->phone);
     }
 
     public function test_staff_profile_cannot_change_name_or_address(): void

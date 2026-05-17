@@ -5,10 +5,8 @@
         </h2>
 
         <p class="mt-1 text-sm text-gray-600">
-            @if ($user->isCustomer())
+            @if ($user->isCustomer() || $user->isAdmin())
                 {{ __("Update your account's profile information, phone number, city, kebele, and email.") }}
-            @elseif ($user->role === 'admin')
-                {{ __('Update your profile photo, phone number, email, and email language. Your name and address are managed in user management.') }}
             @else
                 {{ __('Update your profile photo, phone number, email, and email language. Your name is managed by an administrator.') }}
             @endif
@@ -70,7 +68,7 @@
             </div>
         </div>
 
-        @if ($user->isCustomer())
+        @if ($user->isCustomer() || $user->isAdmin())
             <div>
                 <x-input-label for="name" :value="__('Name')" />
                 <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
@@ -89,7 +87,7 @@
 
         <div>
             <x-input-label for="phone" :value="__('Phone Number')" />
-            @if ($user->isCustomer())
+            @if ($user->isCustomer() || $user->isAdmin())
                 <x-text-input
                     id="phone"
                     name="phone"
@@ -119,7 +117,7 @@
             <x-input-error class="mt-2" :messages="$errors->get('phone')" />
         </div>
 
-        @if ($user->isCustomer())
+        @if ($user->isCustomer() || $user->isAdmin())
             <div>
                 <x-input-label :value="__('Address')" />
                 <div class="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -132,11 +130,6 @@
                         <x-input-error class="mt-2" :messages="$errors->get('kebele')" />
                     </div>
                 </div>
-            </div>
-        @elseif ($user->role === 'admin')
-            <div>
-                <x-input-label :value="__('Address')" />
-                <p class="mt-1 text-sm text-gray-900">{{ $user->address ?: '—' }}</p>
             </div>
         @endif
 

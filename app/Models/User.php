@@ -112,6 +112,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role === 'customer';
     }
 
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
     public function hasCompletedProfile(): bool
     {
         return filled($this->phone) && filled($this->address);

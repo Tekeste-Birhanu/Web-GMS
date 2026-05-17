@@ -129,7 +129,7 @@ class ProfileController extends Controller
         Request $request,
         bool $applyEmail,
     ): void {
-        if ($user->isCustomer()) {
+        if ($user->isCustomer() || $user->isAdmin()) {
             $validated['address'] = trim($validated['city']).', '.trim($validated['kebele']);
             unset($validated['city'], $validated['kebele']);
 

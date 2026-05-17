@@ -105,6 +105,36 @@ class UserManagementTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_update_own_name_and_address(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+            'name' => 'System Admin',
+            'address' => 'Addis Ababa, Bole',
+            'phone' => '+251900000100',
+        ]);
+
+        $response = $this
+            ->actingAs($admin)
+            ->patch(route('admin.users.update', $admin), [
+                'name' => 'Updated Admin',
+                'email' => $admin->email,
+                'phone' => '0919000100',
+                'address' => 'Hawassa, Tabor',
+                'role' => 'admin',
+            ]);
+
+        $response->assertRedirect(route('admin.users.index'));
+
+        $this->assertDatabaseHas('users', [
+            'id' => $admin->id,
+            'name' => 'Updated Admin',
+            'phone' => '+251919000100',
+            'address' => 'Hawassa, Tabor',
+            'role' => 'admin',
+        ]);
+    }
+
     public function test_admin_cannot_edit_customer_credentials(): void
     {
         $admin = User::factory()->create([
