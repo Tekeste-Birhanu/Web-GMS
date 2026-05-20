@@ -96,7 +96,7 @@
 @endunless
 
 <main class="{{ $editable ? 'pt-0' : 'pt-16' }}">
-    <section id="home" class="relative flex min-h-[84vh] items-center overflow-hidden">
+    <section id="home" class="relative flex min-h-[calc(100dvh-4rem)] scroll-mt-16 items-center overflow-hidden">
         <div class="absolute inset-0 z-0">
             <img alt="" class="h-full w-full object-cover" src="{{ $heroSrc }}">
             <div class="absolute inset-0 bg-slate-900/60 backdrop-brightness-50"></div>
@@ -145,7 +145,8 @@
         </div>
     </section>
 
-    <section id="services" class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+    <section id="services" class="flex min-h-[calc(100dvh-4rem)] flex-col justify-center scroll-mt-16 bg-[#f6faf9] py-16 sm:py-20">
+        <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         @if ($editable)
             <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h2 class="min-w-0 flex-1 text-3xl font-black text-slate-900 md:text-4xl">{{ __('Services') }}</h2>
@@ -155,8 +156,12 @@
             </div>
             @error('services.cards') <p class="mb-4 text-sm text-rose-600">{{ $message }}</p> @enderror
         @else
-            <div class="mb-12 text-center md:text-left">
+            <div class="mb-10 text-center md:mb-12 md:text-left">
+                <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#008080]">{{ __('What we offer') }}</p>
                 <h2 class="text-3xl font-black text-slate-900 md:text-4xl">{{ __('Services') }}</h2>
+                <p class="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600 md:mx-0">
+                    {{ __('Complete garage solutions—from routine maintenance to complex repairs.') }}
+                </p>
             </div>
         @endif
 
@@ -167,7 +172,7 @@
                     $cardBullets = $card['bullets'] ?? [];
                     $cardBulletsText = is_array($cardBullets) ? implode("\n", $cardBullets) : (string) $cardBullets;
                 @endphp
-                <article class="group relative w-full shrink-0 rounded-xl border border-slate-200 bg-white p-8 transition-all hover:border-[#008080] sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] @if($editable) ring-1 ring-teal-100 @endif" @if($editable) data-service-card-row @endif>
+                <article class="group relative flex w-full shrink-0 flex-col rounded-xl border border-slate-200 bg-white p-8 shadow-sm transition-all hover:border-[#008080] hover:shadow-md sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] @if($editable) ring-1 ring-teal-100 @endif" @if($editable) data-service-card-row @endif>
                     @if ($editable)
                         <button type="button" class="remove-service-card absolute right-3 top-3 text-xs font-bold uppercase tracking-wide text-rose-600 hover:text-rose-700" data-remove-service-card>{{ __('Remove') }}</button>
                     @endif
@@ -201,9 +206,14 @@
                     @else
                         <h3 class="mb-4 text-xl font-semibold text-slate-900">{{ $card['title'] ?? '' }}</h3>
                         @if (! empty($card['bullets']) && is_array($card['bullets']))
-                            <ul class="mt-2 space-y-2 text-sm text-slate-600">
+                            <ul class="mt-auto space-y-2.5 pt-4 text-sm text-slate-600">
                                 @foreach ($card['bullets'] as $line)
-                                    <li>{{ $line }}</li>
+                                    <li class="flex gap-2">
+                                        <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#008080]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        <span>{{ $line }}</span>
+                                    </li>
                                 @endforeach
                             </ul>
                         @endif
@@ -211,10 +221,11 @@
                 </article>
             @endforeach
         </div>
+        </div>
     </section>
 
-    <section id="about" class="overflow-hidden bg-slate-900 py-20 text-white sm:py-24 lg:py-24">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="about" class="flex min-h-[calc(100dvh-4rem)] flex-col justify-center scroll-mt-16 overflow-hidden bg-slate-900 py-16 text-white sm:py-20">
+        <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col items-center gap-12 lg:flex-row lg:gap-16">
                 <div class="relative w-full lg:w-1/2">
                     <div class="absolute -left-12 -top-12 hidden h-64 w-64 rounded-full bg-[#006565]/20 blur-3xl md:block"></div>
@@ -250,8 +261,8 @@
         </div>
     </section>
 
-    <section id="testimonials" class="bg-white py-20 sm:py-24">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="testimonials" class="flex min-h-[calc(100dvh-4rem)] flex-col justify-center scroll-mt-16 bg-white py-16 sm:py-20">
+        <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto max-w-3xl text-center">
                 <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{{ __('Reviews') }}</p>
                 <h2 class="text-3xl font-black text-slate-900 sm:text-4xl">{{ __('What Our Customers Say') }}</h2>
@@ -344,8 +355,8 @@
         </div>
     </section>
 
-    <section id="contact" class="bg-slate-50 py-20 sm:py-24">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="contact" class="flex min-h-[calc(100dvh-4rem)] flex-col justify-center scroll-mt-16 bg-slate-50 py-16 sm:py-20">
+        <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto max-w-3xl text-center">
                 @if ($editable)
                     <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{{ __('Contact') }}</p>
@@ -453,44 +464,109 @@
     </section>
 </main>
 
-<footer class="border-t border-slate-800 bg-slate-900 py-20 sm:py-24 lg:py-28">
-    <div class="mx-auto flex max-w-7xl flex-col items-center gap-12 px-4 text-center sm:gap-14 sm:px-6 lg:px-8">
-        <div class="mx-auto flex w-full max-w-xl flex-col items-center space-y-3 text-center">
+<footer class="border-t border-slate-800 bg-slate-950 text-slate-300">
+    <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
             @if ($editable)
+            <div class="mx-auto max-w-2xl space-y-4 rounded-xl border border-slate-700 bg-slate-900/60 p-6">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('Footer content') }}</p>
                 <label class="sr-only" for="footer_brand">{{ __('Footer brand') }}</label>
-                <input id="footer_brand" type="text" name="footer[brand]" value="{{ old('footer.brand', data_get($c, 'footer.brand')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2.5 text-center text-lg font-bold text-white focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
-                @error('footer.brand') <p class="w-full text-center text-sm text-amber-200">{{ $message }}</p> @enderror
+                <input id="footer_brand" type="text" name="footer[brand]" value="{{ old('footer.brand', data_get($c, 'footer.brand')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2.5 text-lg font-bold text-white focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
+                @error('footer.brand') <p class="text-sm text-amber-200">{{ $message }}</p> @enderror
                 <label class="sr-only" for="footer_location">{{ __('Location') }}</label>
-                <input id="footer_location" type="text" name="footer[location]" value="{{ old('footer.location', data_get($c, 'footer.location')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-center text-sm text-slate-200 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
-                @error('footer.location') <p class="w-full text-center text-sm text-amber-200">{{ $message }}</p> @enderror
+                <input id="footer_location" type="text" name="footer[location]" value="{{ old('footer.location', data_get($c, 'footer.location')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
+                @error('footer.location') <p class="text-sm text-amber-200">{{ $message }}</p> @enderror
                 <label class="sr-only" for="footer_copyright_year">{{ __('Copyright year') }}</label>
-                <input id="footer_copyright_year" type="text" name="footer[copyright_year]" value="{{ old('footer.copyright_year', data_get($c, 'footer.copyright_year')) }}" required class="w-full max-w-xs rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-center text-sm text-slate-300 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40" placeholder="2026">
-                @error('footer.copyright_year') <p class="w-full text-center text-sm text-amber-200">{{ $message }}</p> @enderror
+                <input id="footer_copyright_year" type="text" name="footer[copyright_year]" value="{{ old('footer.copyright_year', data_get($c, 'footer.copyright_year')) }}" required class="w-full max-w-xs rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-300 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40" placeholder="2026">
+                @error('footer.copyright_year') <p class="text-sm text-amber-200">{{ $message }}</p> @enderror
                 <label class="sr-only" for="footer_rights">{{ __('Rights line') }}</label>
-                <input id="footer_rights" type="text" name="footer[rights]" value="{{ old('footer.rights', data_get($c, 'footer.rights')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-center text-sm text-slate-400 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
-                @error('footer.rights') <p class="w-full text-center text-sm text-amber-200">{{ $message }}</p> @enderror
-                <div class="flex justify-center gap-3 py-1 text-slate-600" aria-hidden="true">
-                    <span>·</span><span>·</span><span>·</span>
-                </div>
+                <input id="footer_rights" type="text" name="footer[rights]" value="{{ old('footer.rights', data_get($c, 'footer.rights')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-400 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
+                @error('footer.rights') <p class="text-sm text-amber-200">{{ $message }}</p> @enderror
                 <label class="sr-only" for="footer_developed_by">{{ __('Developed by') }}</label>
-                <input id="footer_developed_by" type="text" name="footer[developed_by]" value="{{ old('footer.developed_by', data_get($c, 'footer.developed_by')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-center text-sm text-slate-400 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
-                @error('footer.developed_by') <p class="w-full text-center text-sm text-amber-200">{{ $message }}</p> @enderror
+                <input id="footer_developed_by" type="text" name="footer[developed_by]" value="{{ old('footer.developed_by', data_get($c, 'footer.developed_by')) }}" required class="w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-400 focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/40">
+                @error('footer.developed_by') <p class="text-sm text-amber-200">{{ $message }}</p> @enderror
+            </div>
             @else
-                <span class="text-xl font-bold text-white sm:text-2xl">{{ data_get($c, 'footer.brand') }}</span>
-                <span class="text-base text-slate-300 sm:text-lg">{{ data_get($c, 'footer.location') }}</span>
-                <span class="text-sm text-slate-400 sm:text-base">© {{ data_get($c, 'footer.copyright_year') }}</span>
-                <span class="text-sm text-slate-400 sm:text-base">{{ data_get($c, 'footer.rights') }}</span>
-                <div class="flex justify-center gap-3 py-1 text-slate-600" aria-hidden="true">
-                    <span>·</span><span>·</span><span>·</span>
+            <div class="grid grid-cols-2 gap-x-8 gap-y-10 sm:gap-x-10 lg:grid-cols-12 lg:gap-x-12 lg:gap-y-0">
+                <div class="col-span-2 lg:col-span-4">
+                    <a href="{{ route('homepage') }}#home" class="inline-flex items-center gap-3">
+                        <img src="{{ asset('images/logo.png') }}" alt="" class="h-10 w-10 object-contain" width="40" height="40">
+                        <span class="text-base font-bold tracking-tight text-white">{{ data_get($c, 'footer.brand', $brandShort) }}</span>
+                    </a>
+                    <p class="mt-4 max-w-xs text-sm leading-6 text-slate-400">
+                        {{ __('Build trust with every service. Professional garage management for customers and teams.') }}
+                    </p>
+                    <p class="mt-4 flex items-center gap-2 text-sm text-slate-500">
+                        <svg class="h-4 w-4 shrink-0 text-teal-500/90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        {{ data_get($c, 'footer.location') }}
+                    </p>
+                    @if (Route::has('register'))
+                        <a href="{{ route('register') }}" class="mt-6 inline-flex items-center text-sm font-semibold text-teal-400 transition-colors hover:text-teal-300">
+                            {{ __('Get started') }}
+                            <svg class="ms-1.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </a>
+                    @endif
                 </div>
-                <span class="text-sm text-slate-400 sm:text-base">{{ data_get($c, 'footer.developed_by') }}</span>
+
+                <nav class="lg:col-span-2" aria-label="{{ __('Site navigation') }}">
+                    <h3 class="text-sm font-semibold text-white">{{ __('Explore') }}</h3>
+                    <ul class="mt-4 space-y-3 text-sm">
+                        <li><a href="#home" class="text-slate-400 transition-colors hover:text-white">{{ __('Home') }}</a></li>
+                        <li><a href="#services" class="text-slate-400 transition-colors hover:text-white">{{ __('Services') }}</a></li>
+                        <li><a href="#about" class="text-slate-400 transition-colors hover:text-white">{{ __('About Us') }}</a></li>
+                        <li><a href="#testimonials" class="text-slate-400 transition-colors hover:text-white">{{ __('Reviews') }}</a></li>
+                        <li><a href="#contact" class="text-slate-400 transition-colors hover:text-white">{{ __('Contact') }}</a></li>
+                    </ul>
+                </nav>
+
+                <nav class="lg:col-span-2" aria-label="{{ __('Legal') }}">
+                    <h3 class="text-sm font-semibold text-white">{{ __('Legal') }}</h3>
+                    <ul class="mt-4 space-y-3 text-sm">
+                        <li><a href="{{ route('legal.terms') }}" class="text-slate-400 transition-colors hover:text-white">{{ __('Terms of Service') }}</a></li>
+                        <li><a href="{{ route('legal.privacy') }}" class="text-slate-400 transition-colors hover:text-white">{{ __('Privacy Policy') }}</a></li>
+                    </ul>
+                </nav>
+
+                <div class="col-span-2 lg:col-span-4">
+                    <h3 class="text-sm font-semibold text-white">{{ __('Support') }}</h3>
+                    <p class="mt-4 max-w-sm text-sm leading-6 text-slate-400">
+                        {{ __('Questions about your service request or account? We are here to help.') }}
+                    </p>
+                    <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                        <a href="{{ route('legal.support') }}" class="inline-flex items-center justify-center rounded-md bg-[#008080] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#006565]">
+                            {{ __('Contact us') }}
+                        </a>
+                        @if (Route::has('login'))
+                            <a href="{{ route('login') }}" class="inline-flex items-center justify-center rounded-md border border-slate-700 bg-slate-900/50 px-5 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-600 hover:bg-slate-900">
+                                {{ __('Customer portal') }}
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-12 border-t border-slate-800/80 pt-8">
+                <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                    <p class="text-sm text-slate-500">
+                        © {{ data_get($c, 'footer.copyright_year', date('Y')) }} {{ data_get($c, 'footer.brand', $brandShort) }} · {{ data_get($c, 'footer.rights', __('All rights reserved.')) }}
+                    </p>
+                    <nav class="flex flex-wrap items-center gap-x-1 gap-y-2 text-sm text-slate-500" aria-label="{{ __('Footer links') }}">
+                        <a href="{{ route('legal.privacy') }}" class="px-2 py-1 transition-colors hover:text-slate-300">{{ __('Privacy Policy') }}</a>
+                        <span class="text-slate-700" aria-hidden="true">·</span>
+                        <a href="{{ route('legal.terms') }}" class="px-2 py-1 transition-colors hover:text-slate-300">{{ __('Terms of Service') }}</a>
+                        <span class="text-slate-700" aria-hidden="true">·</span>
+                        <a href="{{ route('legal.support') }}" class="px-2 py-1 transition-colors hover:text-slate-300">{{ __('Support') }}</a>
+                    </nav>
+                </div>
+                @if (filled(data_get($c, 'footer.developed_by')))
+                    <p class="mt-4 text-center text-xs text-slate-600 lg:text-end">{{ data_get($c, 'footer.developed_by') }}</p>
+                @endif
+            </div>
             @endif
-        </div>
-        <div class="flex flex-wrap justify-center gap-x-10 gap-y-4 text-xs uppercase tracking-widest sm:gap-x-12">
-            <a class="text-slate-400 transition-colors hover:text-teal-400 hover:underline" href="#">{{ __('Terms') }}</a>
-            <a class="text-slate-400 transition-colors hover:text-teal-400 hover:underline" href="#">{{ __('Privacy') }}</a>
-            <a class="text-slate-400 transition-colors hover:text-teal-400 hover:underline" href="#">{{ __('Support') }}</a>
-        </div>
     </div>
 </footer>
 
@@ -574,12 +650,14 @@
 
         toggleBtn?.addEventListener('click', () => setOverlayOpen(true));
         closeEls.forEach((el) => el.addEventListener('click', () => setOverlayOpen(false)));
-        overlay?.querySelectorAll('a[href^=\"#\"], a[href*=\"#home\"]').forEach((a) => {
+        overlay?.querySelectorAll('a[href^="#"]').forEach((a) => {
             a.addEventListener('click', () => setOverlayOpen(false));
         });
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') setOverlayOpen(false);
         });
+
+        const navHeight = 64;
 
         const setActiveLink = (targetId) => {
             navLinks.forEach((link) => {
@@ -591,6 +669,38 @@
                 link.classList.toggle('text-slate-600', !isActive);
             });
         };
+
+        const scrollToSection = (id, updateHash = true) => {
+            const target = document.getElementById(id);
+            if (!target) {
+                return;
+            }
+
+            const top = target.getBoundingClientRect().top + window.scrollY - navHeight;
+
+            window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+
+            if (updateHash) {
+                history.pushState(null, '', `#${id}`);
+            }
+
+            setActiveLink(id);
+        };
+
+        document.querySelectorAll('a[href^="#"]').forEach((link) => {
+            const href = link.getAttribute('href') ?? '';
+            const id = href.length > 1 ? href.slice(1) : '';
+
+            if (id === '' || !document.getElementById(id)) {
+                return;
+            }
+
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                scrollToSection(id);
+                setOverlayOpen(false);
+            });
+        });
 
         const getActiveSection = () => {
             const offset = window.scrollY + 112;
@@ -610,8 +720,21 @@
         };
 
         window.addEventListener('scroll', syncActiveNav, { passive: true });
-        window.addEventListener('hashchange', syncActiveNav);
-        window.addEventListener('load', syncActiveNav);
+        window.addEventListener('hashchange', () => {
+            const id = window.location.hash.replace('#', '');
+            if (id && document.getElementById(id)) {
+                scrollToSection(id, false);
+            } else {
+                syncActiveNav();
+            }
+        });
+        window.addEventListener('load', () => {
+            syncActiveNav();
+            const id = window.location.hash.replace('#', '');
+            if (id && document.getElementById(id)) {
+                requestAnimationFrame(() => scrollToSection(id, false));
+            }
+        });
         syncActiveNav();
     })();
 </script>
