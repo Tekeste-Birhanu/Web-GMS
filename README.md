@@ -14,7 +14,7 @@ Web-GMS is a single-branch garage operations platform built with Laravel 12. It 
 - Service request lifecycle and status history
 - Multi-mechanic assignment and lead mechanic support
 - Inventory control and part request handoff
-- Invoice issuing, payment recording, and receipt generation
+- Invoice issuing, payment recording, receipt generation, and Chapa online payments (test mode)
 - Reporting and audit logs
 - In-app notifications
 
@@ -36,10 +36,10 @@ Implemented:
 - In-app notifications and email notifications (verification and selected workflow events)
 - In-app low-stock alerts for inventory managers
 - Daily admin summary command via scheduler
+- Chapa payment gateway (initialize, callback, webhook verification) — **test/sandbox mode only** (not live production keys)
 
 Not implemented in current code:
 
-- Chapa payment gateway integration
 - SMS gateway integration
 - Offline-first sync mode
 - Multi-branch coordination
@@ -118,12 +118,26 @@ Optional (one command local startup):
 composer run dev
 ```
 
+## Chapa payments (test mode)
+
+Online payments use the [Chapa](https://developer.chapa.co) API. This project was developed and demonstrated using **Chapa test (sandbox) credentials**, not live production keys.
+
+- Use test keys from the Chapa dashboard (secret keys are typically prefixed with `CHASECK_TEST-`).
+- Configure in `.env`:
+  - `CHAPA_SECRET_KEY` — test secret key
+  - `CHAPA_PUBLIC_KEY` — test public key (if used)
+  - `CHAPA_WEBHOOK_SECRET` — webhook signing secret from Chapa
+  - `CHAPA_BASE_URL=https://api.chapa.co/v1`
+- Follow Chapa’s sandbox documentation for test checkout; **no real money** is charged in test mode.
+- **Live mode** (production merchant keys) is not enabled for this academic release. Complete Chapa onboarding and replace keys before accepting real payments.
+
 ## Common Issues
 
 - Database connection fails: verify `DB_*` in `.env` and ensure MySQL is running.
 - `APP_KEY` missing: run `php artisan key:generate`.
 - Emails not sending: check `MAIL_*` and ensure the queue worker is running.
 - No notifications: run `php artisan queue:listen`.
+- Chapa checkout fails: set `CHAPA_SECRET_KEY` (test key) and `CHAPA_BASE_URL`; ensure the customer has an email on their profile.
 
 ## Homepage CMS (Admin)
 
@@ -169,7 +183,7 @@ These are defined in `.env.example` and can be changed before running `php artis
 
 ## Known Limits
 
-- Online payment gateway (Chapa) not integrated.
+- Chapa is integrated for development/demo in **test mode only**; live production payments are not enabled.
 - SMS notifications not integrated.
 - Single-branch scope only.
 
