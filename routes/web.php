@@ -50,6 +50,7 @@ Route::middleware(['auth', 'verified', 'profile.completed', 'admin'])->prefix('a
 
     Route::get('/website/homepage', [HomepageContentController::class, 'edit'])->name('website.homepage.edit');
     Route::put('/website/homepage', [HomepageContentController::class, 'update'])->name('website.homepage.update');
+    Route::put('/website/settings', [HomepageContentController::class, 'updateSettings'])->name('website.settings.update');
 
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::put('/transactions/payment-methods', [TransactionController::class, 'updatePaymentMethods'])->name('transactions.payment-methods.update');

@@ -8,22 +8,49 @@
     <x-slot name="header">
         <div class="flex w-full flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div class="min-w-0">
-                <h2 class="text-xl font-semibold text-slate-800">{{ __('Website content') }}</h2>
-                <p class="mt-1 text-sm text-slate-500">{{ __('Edit the page as visitors see it, then save.') }}</p>
+                <h2 class="text-xl font-semibold text-slate-800">{{ __('Website') }}</h2>
+                <p class="mt-1 text-sm text-slate-500">{{ __('Manage your public-facing content and payment accounts.') }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('homepage') }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
                     {{ __('View live site') }}
-            </a>
+                </a>
             </div>
         </div>
+        <nav class="mt-3 flex flex-wrap gap-2" aria-label="{{ __('Website sections') }}">
+            <a href="{{ route('admin.website.homepage.edit', ['tab' => 'homepage']) }}"
+               class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $tab === 'homepage' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}">
+                {{ __('Homepage') }}
+            </a>
+            <a href="{{ route('admin.website.homepage.edit', ['tab' => 'payment-accounts']) }}"
+               class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $tab === 'payment-accounts' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}">
+                {{ __('Payment Accounts') }}
+            </a>
+            <a href="{{ route('admin.website.homepage.edit', ['tab' => 'settings']) }}"
+               class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $tab === 'settings' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}">
+                {{ __('Settings') }}
+            </a>
+        </nav>
     </x-slot>
 
     <div class="pb-10">
         <div class="mx-auto max-w-[100rem] px-4 sm:px-6 lg:px-8">
+
             @if (session('status') === 'website-content-updated')
                 <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                     {{ __('Website content saved.') }}
+                </div>
+            @endif
+
+            @if (session('status') === 'payment-methods-updated')
+                <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                    {{ __('Payment accounts updated.') }}
+                </div>
+            @endif
+
+            @if (session('status') === 'app-settings-updated')
+                <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                    {{ __('Application settings updated successfully.') }}
                 </div>
             @endif
 
@@ -33,7 +60,286 @@
                 </div>
             @endif
 
-            <form id="website-content-form" method="post" action="{{ route('admin.website.homepage.update') }}" class="space-y-4">
+            @if ($tab === 'payment-accounts')
+                {{-- Payment Accounts tab --}}
+                <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm ring-1 ring-slate-900/5">
+                    <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-teal-50/80 to-white px-5 py-4">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm" aria-hidden="true">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"/></svg>
+                            </span>
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">{{ __('Payout details') }}</h3>
+                                <p class="text-xs text-slate-500">{{ __('These accounts are shown to customers on the payment page.') }}</p>
+                            </div>
+                        </div>
+                        <button type="button" id="add-account-card" class="inline-flex items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 hover:border-teal-400 hover:text-teal-700 transition">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            {{ __('Add account') }}
+                        </button>
+                    </div>
+
+                    <form id="payment-accounts-form" method="post" action="{{ route('admin.transactions.payment-methods.update') }}" class="p-5 sm:p-6">
+                        @csrf
+                        @method('PUT')
+
+                        <div id="account-cards" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach ($methods as $i => $method)
+                                <div class="relative rounded-xl border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-slate-900/5 transition hover:border-teal-200/60" data-account-card>
+                                    <button type="button" data-remove-account class="absolute right-3 top-3 text-xs font-bold uppercase tracking-wide text-rose-600 hover:text-rose-700">{{ __('Remove') }}</button>
+                                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 mt-4">
+                                        <div class="sm:col-span-2">
+                                            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{{ __('Name') }}</label>
+                                            <input name="accounts[{{ $i }}][label]" type="text" value="{{ old('accounts.'.$i.'.label', $method['label']) }}" required placeholder="e.g. CBE" class="block w-full rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{{ __('Type') }}</label>
+                                            <input name="accounts[{{ $i }}][type]" type="text" value="{{ old('accounts.'.$i.'.type', $method['type']) }}" required placeholder="e.g. Bank Transfer" class="block w-full rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{{ __('Icon') }}</label>
+                                            <select name="accounts[{{ $i }}][icon]" class="block w-full rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                                                <option value="bank" @selected(old('accounts.'.$i.'.icon', $method['icon'] ?? 'bank') === 'bank')>{{ __('Bank') }}</option>
+                                                <option value="phone" @selected(old('accounts.'.$i.'.icon', $method['icon'] ?? 'bank') === 'phone')>{{ __('Mobile') }}</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{{ __('Acct. name') }}</label>
+                                            <input name="accounts[{{ $i }}][account_name]" type="text" value="{{ old('accounts.'.$i.'.account_name', $method['account_name'] ?? '') }}" placeholder="e.g. Rohobot Garage" class="block w-full rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{{ __('Number') }}</label>
+                                            <input name="accounts[{{ $i }}][account_number]" type="text" value="{{ old('accounts.'.$i.'.account_number', $method['account_number'] ?? '') }}" placeholder="e.g. 1000123456789" class="block w-full rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="mt-8 flex justify-end border-t border-slate-100 pt-6">
+                            <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-teal-600/20 transition hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                                {{ __('Save accounts') }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                {{-- Account card template --}}
+                <template id="account-card-template">
+                    <div class="relative rounded-xl border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-slate-900/5 transition hover:border-teal-200/60" data-account-card>
+                        <button type="button" data-remove-account class="absolute right-3 top-3 text-xs font-bold uppercase tracking-wide text-rose-600 hover:text-rose-700">{{ __('Remove') }}</button>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 mt-4">
+                            <div class="sm:col-span-2">
+                                <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{{ __('Name') }}</label>
+                                <input name="accounts[__INDEX__][label]" type="text" value="" required placeholder="e.g. CBE" class="block w-full rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{{ __('Type') }}</label>
+                                <input name="accounts[__INDEX__][type]" type="text" value="" required placeholder="e.g. Bank Transfer" class="block w-full rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{{ __('Icon') }}</label>
+                                <select name="accounts[__INDEX__][icon]" class="block w-full rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                                    <option value="bank">{{ __('Bank') }}</option>
+                                    <option value="phone">{{ __('Mobile') }}</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{{ __('Acct. name') }}</label>
+                                <input name="accounts[__INDEX__][account_name]" type="text" value="" placeholder="e.g. Rohobot Garage" class="block w-full rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{{ __('Number') }}</label>
+                                <input name="accounts[__INDEX__][account_number]" type="text" value="" placeholder="e.g. 1000123456789" class="block w-full rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+            @elseif ($tab === 'settings')
+                {{-- Settings tab --}}
+                <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm ring-1 ring-slate-900/5">
+                    <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-teal-50/80 to-white px-5 py-4">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm" aria-hidden="true">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                            </span>
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">{{ __('Application Settings') }}</h3>
+                                <p class="text-xs text-slate-500">{{ __('Configure app name, logo, and branding.') }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" action="{{ route('admin.website.settings.update') }}" class="p-5 sm:p-6">
+                        @csrf
+                        @method('PUT')
+
+                        <div class="space-y-6">
+                            {{-- App Name --}}
+                            <div>
+                                <label for="app_name" class="block text-sm font-semibold text-slate-700">
+                                    {{ __('Application Name') }}
+                                    <span class="text-rose-500">*</span>
+                                </label>
+                                <p class="mt-1 text-xs text-slate-500">{{ __('This name appears throughout the application, in emails, and on receipts.') }}</p>
+                                <input 
+                                    type="text" 
+                                    name="app_name" 
+                                    id="app_name" 
+                                    value="{{ old('app_name', $appSettings['app_name']) }}" 
+                                    required
+                                    maxlength="100"
+                                    class="mt-2 block w-full max-w-xl rounded-lg border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm"
+                                    placeholder="e.g. Rohobot Garage"
+                                >
+                                @error('app_name')
+                                    <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            {{-- App Logo URL --}}
+                            <div>
+                                <label for="app_logo_url" class="block text-sm font-semibold text-slate-700">
+                                    {{ __('Logo URL') }}
+                                </label>
+                                <p class="mt-1 text-xs text-slate-500">{{ __('Full URL to your logo image (PNG, SVG, or JPG). Leave empty to use default.') }}</p>
+                                <input 
+                                    type="url" 
+                                    name="app_logo_url" 
+                                    id="app_logo_url" 
+                                    value="{{ old('app_logo_url', $appSettings['app_logo_url']) }}"
+                                    maxlength="500"
+                                    class="mt-2 block w-full max-w-xl rounded-lg border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm"
+                                    placeholder="https://example.com/logo.png"
+                                >
+                                @error('app_logo_url')
+                                    <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
+                                @enderror
+                                @if($appSettings['app_logo_url'])
+                                    <div class="mt-3">
+                                        <p class="text-xs font-medium text-slate-600 mb-2">{{ __('Current logo:') }}</p>
+                                        <img src="{{ $appSettings['app_logo_url'] }}" alt="App Logo" class="h-16 w-auto rounded border border-slate-200 bg-white p-2">
+                                    </div>
+                                @endif
+                            </div>
+
+                            {{-- Favicon URL --}}
+                            <div>
+                                <label for="app_favicon_url" class="block text-sm font-semibold text-slate-700">
+                                    {{ __('Favicon URL') }}
+                                </label>
+                                <p class="mt-1 text-xs text-slate-500">{{ __('Full URL to your favicon (ICO or PNG, 32x32 or 64x64). Leave empty to use default.') }}</p>
+                                <input 
+                                    type="url" 
+                                    name="app_favicon_url" 
+                                    id="app_favicon_url" 
+                                    value="{{ old('app_favicon_url', $appSettings['app_favicon_url']) }}"
+                                    maxlength="500"
+                                    class="mt-2 block w-full max-w-xl rounded-lg border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm"
+                                    placeholder="https://example.com/favicon.ico"
+                                >
+                                @error('app_favicon_url')
+                                    <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
+                                @enderror
+                                @if($appSettings['app_favicon_url'])
+                                    <div class="mt-3">
+                                        <p class="text-xs font-medium text-slate-600 mb-2">{{ __('Current favicon:') }}</p>
+                                        <img src="{{ $appSettings['app_favicon_url'] }}" alt="Favicon" class="h-8 w-8 rounded border border-slate-200 bg-white p-1">
+                                    </div>
+                                @endif
+                            </div>
+
+                            {{-- Contact Email --}}
+                            <div>
+                                <label for="contact_email" class="block text-sm font-semibold text-slate-700">
+                                    {{ __('Contact Email') }}
+                                    <span class="text-rose-500">*</span>
+                                </label>
+                                <p class="mt-1 text-xs text-slate-500">{{ __('This email is used as the "from" address for system emails.') }}</p>
+                                <input 
+                                    type="email" 
+                                    name="contact_email" 
+                                    id="contact_email" 
+                                    value="{{ old('contact_email', $appSettings['contact_email']) }}"
+                                    required
+                                    maxlength="255"
+                                    class="mt-2 block w-full max-w-xl rounded-lg border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm"
+                                    placeholder="contact@example.com"
+                                >
+                                @error('contact_email')
+                                    <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            {{-- Primary Color --}}
+                            <div>
+                                <label for="primary_color" class="block text-sm font-semibold text-slate-700">
+                                    {{ __('Primary Brand Color') }}
+                                </label>
+                                <p class="mt-1 text-xs text-slate-500">{{ __('Hex color code for your brand (e.g., #008080). Used for accents and buttons.') }}</p>
+                                <div class="mt-2 flex items-center gap-3">
+                                    <input 
+                                        type="color" 
+                                        name="primary_color" 
+                                        id="primary_color" 
+                                        value="{{ old('primary_color', $appSettings['primary_color']) }}"
+                                        class="h-10 w-20 rounded border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500"
+                                    >
+                                    <input 
+                                        type="text" 
+                                        id="primary_color_text"
+                                        value="{{ old('primary_color', $appSettings['primary_color']) }}"
+                                        pattern="^#[0-9A-Fa-f]{6}$"
+                                        maxlength="7"
+                                        class="block w-32 rounded-lg border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm font-mono"
+                                        placeholder="#008080"
+                                    >
+                                </div>
+                                @error('primary_color')
+                                    <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <div class="mt-8 flex justify-end border-t border-slate-100 pt-6">
+                            <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-teal-600/20 transition hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
+                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+                                </svg>
+                                {{ __('Save settings') }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <script>
+                    // Sync color picker with text input
+                    (() => {
+                        const colorPicker = document.getElementById('primary_color');
+                        const colorText = document.getElementById('primary_color_text');
+                        
+                        if (colorPicker && colorText) {
+                            colorPicker.addEventListener('input', (e) => {
+                                colorText.value = e.target.value;
+                            });
+                            
+                            colorText.addEventListener('input', (e) => {
+                                if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+                                    colorPicker.value = e.target.value;
+                                }
+                            });
+                        }
+                    })();
+                </script>
+
+            @else
+                {{-- Homepage tab --}}
+                <form id="website-content-form" method="post" action="{{ route('admin.website.homepage.update') }}" class="space-y-4">
                 @csrf
                 @method('PUT')
 
@@ -62,6 +368,8 @@
                     </button>
                 </div>
             </form>
+
+            @endif {{-- end tab --}}
 
             <template id="service-card-template">
                 <article class="group relative w-full shrink-0 rounded-xl border border-slate-200 bg-white p-8 ring-1 ring-teal-100 transition-all hover:border-[#008080] sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]" data-service-card-row>
@@ -236,6 +544,49 @@
                 reindexServiceCards();
                 reindexContactCards();
             });
+        })();
+    </script>
+
+    <script>
+        // Payment account cards (add/remove/reindex)
+        (() => {
+            const container = document.getElementById('account-cards');
+            const template = document.getElementById('account-card-template');
+            const addBtn = document.getElementById('add-account-card');
+            const form = document.getElementById('payment-accounts-form');
+
+            if (!container || !template || !addBtn || !form) return;
+
+            const reindex = () => {
+                container.querySelectorAll('[data-account-card]').forEach((card, i) => {
+                    card.querySelectorAll('[name^="accounts["]').forEach((el) => {
+                        el.name = el.name.replace(/accounts\[\d+\]/, `accounts[${i}]`);
+                    });
+                });
+            };
+
+            const bindCard = (card) => {
+                card.querySelector('[data-remove-account]')?.addEventListener('click', () => {
+                    card.remove();
+                    reindex();
+                });
+            };
+
+            container.querySelectorAll('[data-account-card]').forEach(bindCard);
+
+            addBtn.addEventListener('click', () => {
+                const idx = container.querySelectorAll('[data-account-card]').length;
+                const html = template.innerHTML.replace(/__INDEX__/g, String(idx));
+                const wrap = document.createElement('div');
+                wrap.innerHTML = html.trim();
+                const card = wrap.firstElementChild;
+                if (!card) return;
+                container.appendChild(card);
+                bindCard(card);
+                reindex();
+            });
+
+            form.addEventListener('submit', reindex);
         })();
     </script>
 </x-app-layout>

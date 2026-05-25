@@ -13,8 +13,12 @@ use Illuminate\View\View;
 
 class HomepageContentController extends Controller
 {
-    public function edit(): View
+    public function edit(Request $request): View
     {
+        $tab = in_array($request->query('tab'), ['homepage', 'payment-accounts', 'settings'], true)
+            ? $request->query('tab')
+            : 'homepage';
+
         $testimonials = ServiceRequestFeedback::query()
             ->approvedForHomepage()
             ->with(['customer:id,name', 'serviceRequest:id,vehicle_plate'])
@@ -22,9 +26,20 @@ class HomepageContentController extends Controller
             ->limit(6)
             ->get();
 
+        $appSettings = [
+            'app_name' => config('app.name', 'Garage Management System'),
+            'app_logo_url' => WebsiteContent::get()['app_logo_url'] ?? '',
+            'app_favicon_url' => WebsiteContent::get()['app_favicon_url'] ?? '',
+            'contact_email' => config('mail.from.address', ''),
+            'primary_color' => WebsiteContent::get()['primary_color'] ?? '#008080',
+        ];
+
         return view('admin.website.homepage-edit', [
-            'content' => WebsiteContent::get(),
+            'tab'          => $tab,
+            'content'      => WebsiteContent::get(),
             'testimonials' => $testimonials,
+            'methods'      => \App\Support\GaragePaymentSettings::getCustomerMethods(),
+            'appSettings'  => $appSettings,
         ]);
     }
 
@@ -181,5 +196,74 @@ class HomepageContentController extends Controller
         return redirect()
             ->route('admin.website.homepage.edit')
             ->with('status', 'website-content-updated');
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'app_name' => ['required', 'string', 'max:100'],
+            'app_logo_url' => ['nullable', 'string', 'max:500', 'url'],
+            'app_favicon_url' => ['nullable', 'string', 'max:500', 'url'],
+            'contact_email' => ['required', 'email', 'max:255'],
+            'primary_color' => ['nullable', 'string', 'max:20', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+        ]);
+
+        // Store in WebsiteContent
+        $currentContent = WebsiteContent::get();
+        $currentContent['app_logo_url'] = $validated['app_logo_url'] ?? '';
+        $currentContent['app_favicon_url'] = $validated['app_favicon_url'] ?? '';
+        $currentContent['primary_color'] = $validated['primary_color'] ?? '#008080';
+        WebsiteContent::put($currentContent);
+
+        // Update .env file for app name and contact email
+        $this->updateEnvFile([
+            'APP_NAME' => $validated['app_name'],
+            'MAIL_FROM_ADDRESS' => $validated['contact_email'],
+        ]);
+
+        return redirect()
+            ->route('admin.website.homepage.edit', ['tab' => 'settings'])
+            ->with('status', 'app-settings-updated');
+    }
+
+    private function updateEnvFile(array $data): void
+    {
+        $envPath = base_path('.env');
+        
+        if (!file_exists($envPath)) {
+            return;
+        }
+
+        $envContent = file_get_contents($envPath);
+
+        foreach ($data as $key => $value) {
+            // Escape value if it contains spaces or special characters
+            $escapedValue = $this->escapeEnvValue($value);
+            
+            // Check if key exists
+            if (preg_match("/^{$key}=.*/m", $envContent)) {
+                // Update existing key
+                $envContent = preg_replace(
+                    "/^{$key}=.*/m",
+                    "{$key}={$escapedValue}",
+                    $envContent
+                );
+            } else {
+                // Append new key
+                $envContent .= "\n{$key}={$escapedValue}";
+            }
+        }
+
+        file_put_contents($envPath, $envContent);
+    }
+
+    private function escapeEnvValue(string $value): string
+    {
+        // If value contains spaces or special characters, wrap in quotes
+        if (preg_match('/\s/', $value) || preg_match('/[#$&*(){}[\]|\\\\]/', $value)) {
+            return '"' . str_replace('"', '\\"', $value) . '"';
+        }
+        
+        return $value;
     }
 }
