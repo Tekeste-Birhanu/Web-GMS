@@ -215,7 +215,95 @@
                         </div>
                     </div>
                 </div>
+            @elseif ($isChiefDashboard ?? false)
+                {{-- Chief Mechanic dashboard: workshop oversight without financial data --}}
+
+                {{-- Row 1: Operational KPIs --}}
+                <div class="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+                    <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-3 sm:p-4">
+                        <div class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-sky-600 ring-1 ring-sky-100">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg>
+                        </div>
+                        <p class="mt-3 text-xs uppercase tracking-wide text-gray-500">{{ __('Requests Today') }}</p>
+                        <p class="mt-1 text-2xl font-bold text-gray-900">{{ number_format($kpis['requests_today']) }}</p>
+                    </div>
+                    <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-3 sm:p-4">
+                        <div class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-100">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                        </div>
+                        <p class="mt-3 text-xs uppercase tracking-wide text-gray-500">{{ __('In Progress') }}</p>
+                        <p class="mt-1 text-2xl font-bold text-teal-700">{{ number_format($kpis['in_progress']) }}</p>
+                    </div>
+                    <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-3 sm:p-4">
+                        <div class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600 ring-1 ring-violet-100">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12"></path><path d="M6 22h12"></path><path d="M8 2v5a4 4 0 0 0 4 4 4 4 0 0 0 4-4V2"></path><path d="M16 22v-5a4 4 0 0 0-4-4 4 4 0 0 0-4 4v5"></path></svg>
+                        </div>
+                        <p class="mt-3 text-xs uppercase tracking-wide text-gray-500">{{ __('Pending Approval') }}</p>
+                        <p class="mt-1 text-2xl font-bold text-amber-700">{{ number_format($kpis['pending_approval']) }}</p>
+                    </div>
+                    <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-3 sm:p-4">
+                        <div class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"></path><circle cx="12" cy="12" r="9"></circle></svg>
+                        </div>
+                        <p class="mt-3 text-xs uppercase tracking-wide text-gray-500">{{ __('Closed Today') }}</p>
+                        <p class="mt-1 text-2xl font-bold text-emerald-700">{{ number_format($kpis['closed_today']) }}</p>
+                    </div>
+                    <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-3 sm:p-4">
+                        <div class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600 ring-1 ring-rose-100">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                        </div>
+                        <p class="mt-3 text-xs uppercase tracking-wide text-gray-500">{{ __('Low Stock Parts') }}</p>
+                        <p class="mt-1 text-2xl font-bold {{ $kpis['low_stock_parts'] > 0 ? 'text-red-600' : 'text-gray-900' }}">{{ number_format($kpis['low_stock_parts']) }}</p>
+                    </div>
+                    <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-3 sm:p-4">
+                        <div class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-orange-600 ring-1 ring-orange-100">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        </div>
+                        <p class="mt-3 text-xs uppercase tracking-wide text-gray-500">{{ __('Unassigned Requests') }}</p>
+                        <p class="mt-1 text-2xl font-bold {{ $kpis['unassigned_requests'] > 0 ? 'text-orange-600' : 'text-gray-900' }}">{{ number_format($kpis['unassigned_requests']) }}</p>
+                    </div>
+                </div>
+
+                {{-- Row 2: Pending approvals + My assigned jobs --}}
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-4 sm:p-6">
+                        <div class="flex items-center justify-between gap-3">
+                            <h3 class="text-lg font-semibold text-gray-800">{{ __('Pending Approvals') }}</h3>
+                        </div>
+                        <div class="mt-4 space-y-3">
+                            @forelse ($pendingApprovals as $requestItem)
+                                <a href="{{ route('service-requests.show', $requestItem) }}" class="block rounded-md border border-gray-200 p-3 hover:border-teal-300 hover:bg-teal-50/30">
+                                    <p class="font-semibold text-gray-900">Request #{{ $requestItem->id }}</p>
+                                    <p class="text-sm text-gray-700">{{ $requestItem->customer?->name ?? __('Customer') }} | {{ $requestItem->vehicle_plate }}</p>
+                                    <p class="text-xs text-gray-500">{{ __('Mechanic') }}: {{ $requestItem->mechanic?->name ?? __('Unassigned') }}</p>
+                                </a>
+                            @empty
+                                <p class="text-sm text-gray-500">{{ __('No pending approvals.') }}</p>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-4 sm:p-6">
+                        <div class="flex items-center justify-between gap-3">
+                            <h3 class="text-lg font-semibold text-gray-800">{{ __('My Current Jobs') }}</h3>
+                            <a href="{{ route('service-requests.index') }}" class="text-sm text-teal-600 hover:text-teal-800">{{ __('Open my requests') }}</a>
+                        </div>
+                        <div class="mt-4 space-y-3">
+                            @forelse ($myRequests as $requestItem)
+                                <a href="{{ route('service-requests.show', $requestItem) }}" class="block rounded-md border border-gray-200 p-3 hover:border-teal-300 hover:bg-teal-50/30">
+                                    <p class="font-semibold text-gray-900">Request #{{ $requestItem->id }}</p>
+                                    <p class="text-sm text-gray-700">{{ $requestItem->customer?->name ?? __('Customer') }} | {{ $requestItem->vehicle_plate }}</p>
+                                    <p class="text-xs text-gray-500">{{ __('Status') }}: {{ \Illuminate\Support\Str::headline($requestItem->status) }}</p>
+                                </a>
+                            @empty
+                                <p class="text-sm text-gray-500">{{ __('No active jobs assigned to you.') }}</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+
             @else
+                {{-- Admin / Receptionist dashboard --}}
                 <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
                     <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-3 sm:p-4">
                         <div class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-sky-600 ring-1 ring-sky-100">
@@ -293,21 +381,20 @@
                             <p class="mt-1 text-2xl font-bold {{ $kpis['low_stock_parts'] > 0 ? 'text-red-600' : 'text-gray-900' }}">{{ number_format($kpis['low_stock_parts']) }}</p>
                         </div>
                         <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-3 sm:p-4">
-                            <div class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-100">
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14"></path><path d="M5 8h14"></path><path d="M5 12h10"></path><path d="M5 16h8"></path><circle cx="17" cy="16" r="3"></circle></svg>
+                            <div class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-orange-600 ring-1 ring-orange-100">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                             </div>
-                            <p class="mt-3 text-xs uppercase tracking-wide text-gray-500">{{ __('Pending Part Requests') }}</p>
-                            <p class="mt-1 text-2xl font-bold {{ $kpis['pending_part_requests'] > 0 ? 'text-amber-700' : 'text-gray-900' }}">{{ number_format($kpis['pending_part_requests']) }}</p>
+                            <p class="mt-3 text-xs uppercase tracking-wide text-gray-500">{{ __('Unassigned Requests') }}</p>
+                            <p class="mt-1 text-2xl font-bold {{ $kpis['unassigned_requests'] > 0 ? 'text-orange-600' : 'text-gray-900' }}">{{ number_format($kpis['unassigned_requests']) }}</p>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        @if (auth()->user()->role === 'receptionist')
                         <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-4 sm:p-6">
                             <div class="flex items-center justify-between gap-3">
                                 <h3 class="text-lg font-semibold text-gray-800">{{ __('Pending Approvals') }}</h3>
-                                @if (auth()->user()->role === 'receptionist')
-                                    <a href="{{ route('approvals.index') }}" class="text-sm text-teal-600 hover:text-teal-800">{{ __('Open approvals') }}</a>
-                                @endif
+                                <a href="{{ route('approvals.index') }}" class="text-sm text-teal-600 hover:text-teal-800">{{ __('Open approvals') }}</a>
                             </div>
                             <div class="mt-4 space-y-3">
                                 @forelse ($pendingApprovals as $requestItem)
@@ -321,26 +408,7 @@
                                 @endforelse
                             </div>
                         </div>
-
-                        <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-4 sm:p-6">
-                            <div class="flex items-center justify-between gap-3">
-                                <h3 class="text-lg font-semibold text-gray-800">{{ __('Pending Part Requests') }}</h3>
-                                @if (auth()->user()->role === 'inventory_manager')
-                                    <a href="{{ route('inventory.index') }}" class="text-sm text-teal-600 hover:text-teal-800">{{ __('Open inventory') }}</a>
-                                @endif
-                            </div>
-                            <div class="mt-4 space-y-3">
-                                @forelse ($pendingPartRequests as $partRequest)
-                                    <a href="{{ route('service-requests.show', $partRequest->serviceRequest) }}" class="block rounded-md border border-gray-200 p-3 hover:border-teal-300 hover:bg-teal-50/30">
-                                        <p class="font-semibold text-gray-900">Request #{{ $partRequest->service_request_id }} - {{ $partRequest->part?->name ?? __('Part') }}</p>
-                                        <p class="text-sm text-gray-700">{{ __('Qty') }}: {{ $partRequest->quantity_requested }} {{ $partRequest->part?->unit ?? '' }}</p>
-                                        <p class="text-xs text-gray-500">{{ __('By') }}: {{ $partRequest->requester?->name ?? __('Mechanic') }} @if($partRequest->requested_at) | {{ $partRequest->requested_at->format('Y-m-d H:i') }} @endif</p>
-                                    </a>
-                                @empty
-                                    <p class="text-sm text-gray-500 sm:text-right">{{ __('No pending part requests.') }}</p>
-                                @endforelse
-                            </div>
-                        </div>
+                        @endif
                     </div>
                 @else
                 <div class="bg-white shadow-sm rounded-xl sm:rounded-lg p-4 sm:p-6">

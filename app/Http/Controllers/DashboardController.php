@@ -58,6 +58,7 @@ class DashboardController extends Controller
         $start = Carbon::today();
         $end = Carbon::today()->endOfDay();
         $isMechanic = $user->role === 'mechanic';
+        $isChiefMechanic = $user->role === 'chief_mechanic';
         $isInventoryManager = $user->role === 'inventory_manager';
 
         if ($isInventoryManager) {
@@ -105,7 +106,47 @@ class DashboardController extends Controller
                 'activeRequests' => collect(),
                 'isCustomerDashboard' => false,
                 'isMechanicDashboard' => false,
+                'isChiefDashboard' => false,
                 'isInventoryDashboard' => true,
+            ]);
+        }
+
+        if ($isChiefMechanic) {
+            $kpis = [
+                'requests_today'   => ServiceRequest::query()->whereBetween('created_at', [$start, $end])->count(),
+                'in_progress'      => ServiceRequest::query()->where('status', 'in_progress')->count(),
+                'pending_approval' => ServiceRequest::query()->where('status', 'pending_approval')->count(),
+                'closed_today'     => ServiceRequest::query()->where('status', 'closed')->whereBetween('closed_at', [$start, $end])->count(),
+                'low_stock_parts'        => Part::query()->where('is_active', true)->whereColumn('quantity_on_hand', '<=', 'reorder_level')->count(),
+                'unassigned_requests'    => ServiceRequest::query()->where('status', 'vehicle_received')->doesntHave('assignedMechanics')->count(),
+            ];
+
+            $pendingApprovals = ServiceRequest::query()
+                ->with(['customer:id,name', 'mechanic:id,name'])
+                ->where('status', 'pending_approval')
+                ->latest('updated_at')
+                ->limit(8)
+                ->get();
+
+            $myRequests = ServiceRequest::query()
+                ->with(['customer:id,name', 'vehicle:id,plate_number,make,model,year'])
+                ->whereHas('assignedMechanics', fn ($query) => $query->where('users.id', $user->id))
+                ->whereIn('status', ['assigned', 'in_progress', 'changes_required', 'pending_approval'])
+                ->latest('updated_at')
+                ->limit(8)
+                ->get();
+
+            return view('dashboard', [
+                'kpis'                        => $kpis,
+                'pendingApprovals'            => $pendingApprovals,
+                'pendingPartRequests'         => collect(),
+                'awaitingReceiptPartRequests' => collect(),
+                'myRequests'                  => $myRequests,
+                'activeRequests'              => collect(),
+                'isCustomerDashboard'         => false,
+                'isMechanicDashboard'         => false,
+                'isChiefDashboard'            => true,
+                'isInventoryDashboard'        => false,
             ]);
         }
 
@@ -152,6 +193,7 @@ class DashboardController extends Controller
                 'activeRequests' => collect(),
                 'isCustomerDashboard' => false,
                 'isMechanicDashboard' => true,
+                'isChiefDashboard' => false,
                 'isInventoryDashboard' => false,
             ]);
         }
@@ -165,7 +207,7 @@ class DashboardController extends Controller
             'payments_received_today_count' => Invoice::query()->where('status', 'paid')->whereNotNull('paid_at')->whereBetween('paid_at', [$start, $end])->count(),
             'payments_received_today_amount' => (float) Invoice::query()->where('status', 'paid')->whereNotNull('paid_at')->whereBetween('paid_at', [$start, $end])->sum('total_amount'),
             'low_stock_parts' => Part::query()->where('is_active', true)->whereColumn('quantity_on_hand', '<=', 'reorder_level')->count(),
-            'pending_part_requests' => PartRequest::query()->where('status', 'pending')->count(),
+            'unassigned_requests' => ServiceRequest::query()->whereIn('status', ['vehicle_received'])->doesntHave('assignedMechanics')->count(),
         ];
 
         $pendingApprovals = ServiceRequest::query()
@@ -175,26 +217,16 @@ class DashboardController extends Controller
             ->limit(8)
             ->get();
 
-        $pendingPartRequests = PartRequest::query()
-            ->with([
-                'serviceRequest:id,vehicle_plate,vehicle_model',
-                'part:id,name,sku,unit',
-                'requester:id,name',
-            ])
-            ->where('status', 'pending')
-            ->latest('requested_at')
-            ->limit(8)
-            ->get();
-
         return view('dashboard', [
             'kpis' => $kpis,
             'pendingApprovals' => $pendingApprovals,
-            'pendingPartRequests' => $pendingPartRequests,
+            'pendingPartRequests' => collect(),
             'awaitingReceiptPartRequests' => collect(),
             'myRequests' => collect(),
             'activeRequests' => collect(),
             'isCustomerDashboard' => false,
             'isMechanicDashboard' => false,
+            'isChiefDashboard' => false,
             'isInventoryDashboard' => false,
         ]);
     }
