@@ -18,6 +18,10 @@
             </div>
         </div>
         <nav class="mt-3 flex flex-wrap gap-2" aria-label="{{ __('Website sections') }}">
+            <a href="{{ route('admin.website.homepage.edit', ['tab' => 'settings']) }}"
+               class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $tab === 'settings' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}">
+                {{ __('Settings') }}
+            </a>
             <a href="{{ route('admin.website.homepage.edit', ['tab' => 'homepage']) }}"
                class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $tab === 'homepage' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}">
                 {{ __('Homepage') }}
@@ -25,10 +29,6 @@
             <a href="{{ route('admin.website.homepage.edit', ['tab' => 'payment-accounts']) }}"
                class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $tab === 'payment-accounts' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}">
                 {{ __('Payment Accounts') }}
-            </a>
-            <a href="{{ route('admin.website.homepage.edit', ['tab' => 'settings']) }}"
-               class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $tab === 'settings' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}">
-                {{ __('Settings') }}
             </a>
         </nav>
     </x-slot>
