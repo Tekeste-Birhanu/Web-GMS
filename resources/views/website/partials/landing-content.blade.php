@@ -183,7 +183,7 @@
                         @include('website.partials.material-icon-select', [
                             'variant' => 'service',
                             'name' => 'services[cards]['.$index.'][icon]',
-                            'selected' => old('services.cards.'.$index.'.icon', $card['icon'] ?? 'build'),
+                            'selected' => (string) (old('services.cards.'.$index.'.icon') ?? $card['icon'] ?? 'build'),
                             'selectClass' => 'mb-4 block w-full service-card-icon-select',
                             'id' => 'service-icon-'.$index,
                         ])
@@ -396,7 +396,7 @@
                         @include('website.partials.material-icon-select', [
                             'variant' => 'contact',
                             'name' => 'contact[cards]['.$index.'][icon]',
-                            'selected' => old('contact.cards.'.$index.'.icon', $card['icon'] ?? 'mail'),
+                            'selected' => (string) (old('contact.cards.'.$index.'.icon') ?? $card['icon'] ?? 'mail'),
                             'selectClass' => 'contact-card-icon-select mb-3 w-full text-center',
                             'id' => 'contact-icon-'.$index,
                         ])

@@ -1,6 +1,6 @@
 @php
     $name = $name ?? '';
-    $selected = (string) ($selected ?? 'build');
+    $selected = is_array($selected) ? '' : (string) ($selected ?? 'build');
     $selectClass = $selectClass ?? '';
     $id = $id ?? null;
     $variant = $variant ?? 'service';
