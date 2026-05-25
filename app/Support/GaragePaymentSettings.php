@@ -9,104 +9,107 @@ class GaragePaymentSettings
     public const KEY = 'garage_payment_methods';
 
     /**
-     * @return array<string, array<string, mixed>>
+     * Default cards shown when no admin-saved data exists.
+     *
+     * @return list<array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}>
      */
-    public static function defaultCustomerMethods(): array
+    public static function defaultCards(): array
     {
         $raw = config('services.garage_payments.customer_methods', []);
+        if (! is_array($raw)) {
+            return [];
+        }
 
-        return is_array($raw) ? $raw : [];
+        // Support both indexed list and legacy keyed map from config
+        $cards = [];
+        foreach ($raw as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $cards[] = self::normalizeCard($row);
+        }
+
+        // Fallback: two blank cards so the UI always starts with something
+        if (empty($cards)) {
+            $cards = [
+                ['label' => 'CBE', 'type' => 'Bank Transfer', 'account_name' => null, 'account_number' => null, 'icon' => 'bank'],
+                ['label' => 'Telebirr', 'type' => 'Mobile Money', 'account_name' => null, 'account_number' => null, 'icon' => 'phone'],
+            ];
+        }
+
+        return $cards;
     }
 
     /**
-     * Config defaults merged with values saved by an admin.
+     * Returns the admin-saved list, falling back to defaults.
      *
-     * @return array<string, array{label: string, type: string, account_name: ?string, account_number: ?string, icon: ?string}>
+     * @return list<array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}>
      */
     public static function getCustomerMethods(): array
     {
-        $defaults = self::defaultCustomerMethods();
         $record = SiteContent::query()->where('key', self::KEY)->first();
         $payload = $record?->payload;
-        $stored = is_array($payload) && isset($payload['customer_methods']) && is_array($payload['customer_methods'])
-            ? $payload['customer_methods']
-            : [];
 
-        $out = [];
-        foreach ($defaults as $key => $defaultRow) {
-            if (! is_string($key) || ! is_array($defaultRow)) {
-                continue;
-            }
-            $row = is_array($stored[$key] ?? null) ? $stored[$key] : [];
-            $out[$key] = self::normalizeMethodRow($row, $defaultRow);
+        $stored = is_array($payload) && isset($payload['cards']) && is_array($payload['cards'])
+            ? $payload['cards']
+            : null;
+
+        // Legacy keyed format support
+        if ($stored === null && is_array($payload) && isset($payload['customer_methods']) && is_array($payload['customer_methods'])) {
+            $stored = array_values($payload['customer_methods']);
         }
 
-        return $out;
+        if (empty($stored)) {
+            return self::defaultCards();
+        }
+
+        return array_values(array_map(
+            static fn (mixed $row) => self::normalizeCard(is_array($row) ? $row : []),
+            $stored
+        ));
     }
 
     /**
-     * @param  array<string, array<string, mixed>>  $methods
+     * @param  list<array<string, mixed>>  $cards
      */
-    public static function putCustomerMethods(array $methods): void
+    public static function putCustomerMethods(array $cards): void
     {
-        $defaults = self::defaultCustomerMethods();
-        $toStore = [];
-        foreach ($defaults as $key => $defaultRow) {
-            if (! is_string($key) || ! is_array($defaultRow)) {
-                continue;
-            }
-            $row = $methods[$key] ?? [];
-            $row = is_array($row) ? $row : [];
-            $toStore[$key] = self::normalizeMethodRow($row, $defaultRow);
-        }
+        $normalized = array_values(array_map(
+            static fn (mixed $row) => self::normalizeCard(is_array($row) ? $row : []),
+            $cards
+        ));
 
         SiteContent::query()->updateOrCreate(
             ['key' => self::KEY],
-            ['payload' => ['customer_methods' => $toStore]]
+            ['payload' => ['cards' => $normalized]]
         );
     }
 
     /**
      * @param  array<string, mixed>  $row
-     * @param  array<string, mixed>  $fallback
-     * @return array{label: string, type: string, account_name: ?string, account_number: ?string, icon: ?string}
+     * @return array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}
      */
-    private static function normalizeMethodRow(array $row, array $fallback): array
+    public static function normalizeCard(array $row): array
     {
-        $label = trim((string) ($row['label'] ?? $fallback['label'] ?? ''));
-        if ($label === '') {
-            $label = trim((string) ($fallback['label'] ?? ''));
-        }
-
-        $type = trim((string) ($row['type'] ?? $fallback['type'] ?? ''));
-        if ($type === '') {
-            $type = trim((string) ($fallback['type'] ?? ''));
-        }
-
-        $accountName = $row['account_name'] ?? $fallback['account_name'] ?? null;
-        $accountNumber = $row['account_number'] ?? $fallback['account_number'] ?? null;
-        $icon = $row['icon'] ?? $fallback['icon'] ?? null;
-
         $strOrNull = static function (mixed $v): ?string {
             if ($v === null) {
                 return null;
             }
             $s = trim((string) $v);
-
             return $s === '' ? null : $s;
         };
 
-        $iconStr = $strOrNull($icon);
-        if ($iconStr !== null && ! in_array($iconStr, ['bank', 'phone'], true)) {
-            $iconStr = $strOrNull($fallback['icon'] ?? null) ?? 'bank';
+        $icon = $strOrNull($row['icon'] ?? null);
+        if (! in_array($icon, ['bank', 'phone'], true)) {
+            $icon = 'bank';
         }
 
         return [
-            'label' => $label,
-            'type' => $type,
-            'account_name' => $strOrNull($accountName),
-            'account_number' => $strOrNull($accountNumber),
-            'icon' => $iconStr,
+            'label'          => trim((string) ($row['label'] ?? '')),
+            'type'           => trim((string) ($row['type'] ?? '')),
+            'account_name'   => $strOrNull($row['account_name'] ?? null),
+            'account_number' => $strOrNull($row['account_number'] ?? null),
+            'icon'           => $icon,
         ];
     }
 }
