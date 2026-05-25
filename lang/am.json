@@ -503,5 +503,17 @@
   "When you set a password, every other device and browser session is signed out. This device stays signed in.": "የይለፍ ቃል ሲያዘጋጁ በሌሎች መሳሪያዎች እና አሳሾች ያሉ ሁሉም ክፍለ ጊዜዎች ይዘጋሉ። ይህ መሳሪያ ግን እንደተገባ ይቆያል።",
   "Type DELETE to confirm": "ለማረጋገጥ DELETE ይፃፉ",
   "Once your account is deleted, all of its resources and data will be permanently deleted. Since you haven't set a password yet, type 'DELETE' exactly to delete your account.": "መለያዎ ከተሰረዘ በኋላ ሁሉም ሀብቶቹ እና መረጃዎቹ በቋሚነት ይሰረዛሉ። እስካሁን የይለፍ ቃል ስላላዘጋጁ መለያዎን ለመሰረዝ 'DELETE' ትክክለኛውን ቅርጸ-ቃል በትክክል ይፃፉ።",
-  "You can still log in with Google.": "አሁንም በGoogle መግባት ይችላሉ።"
+  "You can still log in with Google.": "አሁንም በGoogle መግባት ይችላሉ።",
+  "Back to home": "ወደ መነሻ ተመለስ",
+  "Terms of Service": "የአገልግሎት ውሎች",
+  "Privacy Policy": "የግላዊነት ፖሊሲ",
+  "Legal": "ሕጋዊ",
+  "Contact us": "ያግኙን",
+  "Customer portal": "የደንበኛ መግቢያ",
+  "Explore": "ያስሱ",
+  "Get started": "ይጀምሩ",
+  "Footer links": "የግርጌ አገናኞች",
+  "All rights reserved.": "ሁሉም መብቶች የተጠበቁ ናቸው።",
+  "Questions about your service request or account? We are here to help.": "ስለ አገልግሎት ጥያቄዎ ወይም መለያዎ ጥያቄ አለ? ለመርዳት ዝግጁ ነን።",
+  "Build trust with every service. Professional garage management for customers and teams.": "በእያንዳንዱ አገልግሎት እምነት ይገነቡ። ለደንበኞች እና ለቡድኖች ባለሙያ የጋራዥ አስተዳደር።"
 }

@@ -2,7 +2,7 @@
     $c = $content ?? [];
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,7 +17,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-[#f6faf9] text-[#181c1c] selection:bg-[#008080] selection:text-white" style="font-family: 'Inter', sans-serif;">
+<body class="bg-[#f6faf9] text-[#181c1c] selection:bg-[#008080] selection:text-white" style="font-family: 'Inter', sans-serif; scroll-padding-top: 4rem;">
     @include('website.partials.landing-content', ['c' => $c, 'editable' => false])
 </body>
 </html>
