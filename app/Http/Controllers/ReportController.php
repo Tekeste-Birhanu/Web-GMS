@@ -28,7 +28,7 @@ class ReportController extends Controller
             ));
         }
 
-        [$start, $end] = $this->parseReportRange($request);
+        [$start, $end, $isAllTime] = $this->parseReportRange($request);
 
         $requestsCreated = ServiceRequest::query()
             ->whereBetween('created_at', [$start, $end])
@@ -47,7 +47,7 @@ class ReportController extends Controller
             ->whereBetween('created_at', [$start, $end])
             ->selectRaw('COUNT(*) as count, AVG(rating) as avg_rating')
             ->first();
-        
+
         $feedbackCount = $feedbackStats->count;
         $averageRating = (float) $feedbackStats->avg_rating;
 
@@ -59,9 +59,10 @@ class ReportController extends Controller
         $statusDistributionData = $this->getServiceRequestStatusDistribution($start, $end);
         $ratingsDistributionData = $this->getRatingsDistribution($start, $end);
         $userRegistrationData = $this->getUserRegistrationData($start, $end);
-        $totalSummaryData = $this->getTotalSummaryData();
+
         return view('reports.index', [
             'reportTab' => 'overview',
+            'isAllTime' => $isAllTime,
             'startDate' => $start->toDateString(),
             'endDate' => $end->toDateString(),
             'rangeStart' => $start,
@@ -74,15 +75,27 @@ class ReportController extends Controller
             'statusDistributionData' => $statusDistributionData,
             'ratingsDistributionData' => $ratingsDistributionData,
             'userRegistrationData' => $userRegistrationData,
-            'totalSummaryData' => $totalSummaryData,
         ]);
     }
 
     /**
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: bool}
      */
     private function parseReportRange(Request $request): array
     {
+        // All-time is the default when no date params are present, or when explicitly requested.
+        $isAllTime = $request->boolean('all_time', ! $request->hasAny(['start_date', 'end_date']));
+
+        if ($isAllTime) {
+            $earliest = ServiceRequest::query()->min('created_at');
+            $start = $earliest
+                ? CarbonImmutable::parse($earliest)->startOfDay()
+                : now()->startOfDay()->toImmutable();
+            $end = now()->endOfDay()->toImmutable();
+
+            return [$start, $end, true];
+        }
+
         $startDate = (string) $request->query('start_date', now()->subDays(30)->toDateString());
         $endDate = (string) $request->query('end_date', now()->toDateString());
 
@@ -94,7 +107,7 @@ class ReportController extends Controller
             $end = now()->endOfDay()->toImmutable();
         }
 
-        return [$start, $end];
+        return [$start, $end, false];
     }
 
     /**
@@ -102,7 +115,7 @@ class ReportController extends Controller
      */
     private function transactionTabData(Request $request): array
     {
-        [$rangeStart, $rangeEnd] = $this->parseReportRange($request);
+        [$rangeStart, $rangeEnd, $isAllTime] = $this->parseReportRange($request);
 
         $invoicesIssued = Invoice::query()
             ->whereNotNull('issued_at')
@@ -121,7 +134,6 @@ class ReportController extends Controller
 
         $revenueChartData = $this->getRevenueChartData($rangeStart, $rangeEnd);
         $monthlyComparisonData = $this->getMonthlyComparisonData($rangeStart, $rangeEnd);
-        $totalSummaryData = $this->getTotalSummaryData();
 
         $paidInvoices = Invoice::query()
             ->with([
@@ -129,6 +141,8 @@ class ReportController extends Controller
                 'paymentReceiver:id,name',
             ])
             ->where('status', 'paid')
+            ->whereNotNull('paid_at')
+            ->whereBetween('paid_at', [$rangeStart, $rangeEnd])
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->paginate(25, ['*'], 'paid_page')
@@ -144,8 +158,7 @@ class ReportController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        $customerMethods = GaragePaymentSettings::getCustomerMethods();
-        $paymentMethodLabels = collect($customerMethods)
+        $paymentMethodLabels = collect(GaragePaymentSettings::getCustomerMethods())
             ->mapWithKeys(fn ($method, $key) => [$key => (string) ($method['label'] ?? \Illuminate\Support\Str::headline($key))])
             ->merge([
                 'cash' => 'Cash',
@@ -155,6 +168,7 @@ class ReportController extends Controller
             ->all();
 
         return [
+            'isAllTime' => $isAllTime,
             'startDate' => $rangeStart->toDateString(),
             'endDate' => $rangeEnd->toDateString(),
             'rangeStart' => $rangeStart,
@@ -164,7 +178,6 @@ class ReportController extends Controller
             'paymentsReceivedCount' => $paymentsReceivedCount,
             'revenueChartData' => $revenueChartData,
             'monthlyComparisonData' => $monthlyComparisonData,
-            'totalSummaryData' => $totalSummaryData,
             'paidInvoices' => $paidInvoices,
             'pendingProofInvoices' => $pendingProofInvoices,
             'stats' => [
@@ -172,7 +185,6 @@ class ReportController extends Controller
                 'paid_volume' => (float) Invoice::query()->where('status', 'paid')->sum('total_amount'),
                 'pending_review' => $pendingProofInvoices->count(),
             ],
-            'methods' => $customerMethods,
             'paymentMethodLabels' => $paymentMethodLabels,
         ];
     }
@@ -195,21 +207,40 @@ class ReportController extends Controller
      */
     private function getRevenueChartData(CarbonImmutable $start, CarbonImmutable $end): array
     {
-        // Optimized: Limit to prevent performance issues with large date ranges
+        $daySpan = $start->diffInDays($end);
+
+        // Group by month for ranges longer than 90 days
+        if ($daySpan > 90) {
+            $revenueData = Invoice::query()
+                ->where('status', 'paid')
+                ->whereNotNull('paid_at')
+                ->whereBetween('paid_at', [$start, $end])
+                ->selectRaw("DATE_FORMAT(paid_at, '%Y-%m') as period, SUM(total_amount) as revenue")
+                ->groupBy('period')
+                ->orderBy('period')
+                ->get();
+
+            return [
+                'labels'  => $revenueData->pluck('period')->map(fn ($p) => CarbonImmutable::parse($p . '-01')->format('M Y')),
+                'revenue' => $revenueData->pluck('revenue')->map(fn ($amount) => round((float) $amount, 2)),
+                'grouping' => 'monthly',
+            ];
+        }
+
         $revenueData = Invoice::query()
             ->where('status', 'paid')
             ->whereNotNull('paid_at')
             ->whereBetween('paid_at', [$start, $end])
-            ->selectRaw('DATE(paid_at) as date, SUM(total_amount) as revenue, COUNT(*) as count')
+            ->selectRaw('DATE(paid_at) as date, SUM(total_amount) as revenue')
             ->groupBy('date')
             ->orderBy('date')
-            ->limit(100) // Maximum 100 data points
+            ->limit(100)
             ->get();
 
         return [
-            'labels' => $revenueData->pluck('date')->map(fn($date) => CarbonImmutable::parse($date)->format('M j')),
-            'revenue' => $revenueData->pluck('revenue')->map(fn($amount) => round((float) $amount, 2)),
-            'count' => $revenueData->pluck('count'),
+            'labels'  => $revenueData->pluck('date')->map(fn ($date) => CarbonImmutable::parse($date)->format('M j')),
+            'revenue' => $revenueData->pluck('revenue')->map(fn ($amount) => round((float) $amount, 2)),
+            'grouping' => 'daily',
         ];
     }
 
@@ -228,7 +259,6 @@ class ReportController extends Controller
         return [
             'labels' => $statusData->pluck('status')->map(fn($status) => ucfirst(str_replace('_', ' ', $status))),
             'data' => $statusData->pluck('count'),
-            'colors' => ['#10b981', '#f59e0b', '#ef4444', '#6b7280', '#8b5cf6'],
         ];
     }
 
@@ -268,18 +298,34 @@ class ReportController extends Controller
      */
     private function getUserRegistrationData(CarbonImmutable $start, CarbonImmutable $end): array
     {
-        // Optimized: Limit to prevent performance issues with large date ranges
+        $daySpan = $start->diffInDays($end);
+
+        // Group by month for ranges longer than 90 days to avoid a dense noisy line
+        if ($daySpan > 90) {
+            $userData = User::query()
+                ->whereBetween('created_at', [$start, $end])
+                ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as period, COUNT(*) as count")
+                ->groupBy('period')
+                ->orderBy('period')
+                ->get();
+
+            return [
+                'labels' => $userData->pluck('period')->map(fn ($p) => CarbonImmutable::parse($p . '-01')->format('M Y')),
+                'data'   => $userData->pluck('count'),
+            ];
+        }
+
         $userData = User::query()
             ->whereBetween('created_at', [$start, $end])
             ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
             ->groupBy('date')
             ->orderBy('date')
-            ->limit(100) // Maximum 100 data points
+            ->limit(100)
             ->get();
 
         return [
-            'labels' => $userData->pluck('date')->map(fn($date) => CarbonImmutable::parse($date)->format('M j')),
-            'data' => $userData->pluck('count'),
+            'labels' => $userData->pluck('date')->map(fn ($date) => CarbonImmutable::parse($date)->format('M j')),
+            'data'   => $userData->pluck('count'),
         ];
     }
 

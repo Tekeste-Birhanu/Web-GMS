@@ -1,24 +1,41 @@
 @php
     $reportTab = $reportTab ?? 'overview';
+    $isAllTime = $isAllTime ?? false;
+
+    // Detect which preset is active based on the current date range
+    $today = now()->toDateString();
+    $weekStart = now()->startOfWeek(\Carbon\Carbon::SUNDAY)->toDateString();
+    $monthStart = now()->startOfMonth()->toDateString();
+    $yearStart = now()->startOfYear()->toDateString();
+
+    $activePreset = match(true) {
+        $isAllTime => 'allTime',
+        ($startDate ?? null) === $today && ($endDate ?? null) === $today => 'daily',
+        ($startDate ?? null) === $weekStart && ($endDate ?? null) === $today => 'weekly',
+        ($startDate ?? null) === $monthStart && ($endDate ?? null) === $today => 'monthly',
+        ($startDate ?? null) === $yearStart && ($endDate ?? null) === $today => 'yearly',
+        default => null,
+    };
 @endphp
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col gap-3">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-3">
                 <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Reports') }}</h2>
-                <div class="flex items-center gap-2 print:hidden">
-                    <button onclick="window.print()" class="inline-flex items-center rounded-md bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700">{{ __('Print') }}</button>
-                </div>
+                <button onclick="window.print()" class="print:hidden inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                    {{ __('Print') }}
+                </button>
             </div>
             <nav class="flex flex-wrap gap-2 print:hidden" aria-label="{{ __('Report sections') }}">
                 <a
-                    href="{{ route('reports.index', array_merge(request()->only(['start_date', 'end_date']), ['tab' => 'overview'])) }}"
+                    href="{{ route('reports.index', array_merge(request()->only(['start_date', 'end_date', 'all_time']), ['tab' => 'overview'])) }}"
                     class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $reportTab === 'overview' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}"
-                >{{ __('Overview') }}</a>
+                >{{ __('Operational') }}</a>
                 <a
-                    href="{{ route('reports.index', array_merge(request()->only(['start_date', 'end_date']), ['tab' => 'transactions'])) }}"
+                    href="{{ route('reports.index', array_merge(request()->only(['start_date', 'end_date', 'all_time']), ['tab' => 'transactions'])) }}"
                     class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $reportTab === 'transactions' ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25' : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-300' }}"
-                >{{ __('Transactions') }}</a>
+                >{{ __('Financial') }}</a>
             </nav>
         </div>
     </x-slot>
@@ -144,11 +161,16 @@
             .metric-value {
                 font-size: 1.25rem;
             }
-            
+
             .summary-card {
-                padding: 0.75rem;
+                padding: 0.625rem;
+                border-radius: 8px;
             }
-            
+
+            .metric-label {
+                font-size: 0.65rem;
+            }
+
             .chart-container {
                 height: 250px;
                 margin: 1rem 0;
@@ -243,101 +265,50 @@
                 <p class="text-sm text-gray-600 mt-1">{{ __('Report from :start to :end', ['start' => $rangeStart->format('Y-m-d H:i'), 'end' => $rangeEnd->format('Y-m-d H:i')]) }}</p>
             </div>
 
-            <!-- Total Summary Section (All-Time Metrics) -->
-            <div class="mb-6">
-                <h3 class="text-lg font-semibold text-gray-800">{{ __('All-Time Summary') }}</h3>
-                <p class="mt-1 mb-4 text-sm text-gray-500">{{ __('Revenue, invoices issued in period, and revenue charts are on the Transactions tab.') }}</p>
-                <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    <div class="summary-card bg-slate-50 border-slate-200">
-                        <p class="metric-label text-gray-700">{{ __('Total Customers') }}</p>
-                        <p class="metric-value text-blue-600">{{ number_format($totalSummaryData['totalCustomers']) }}</p>
-                        <p class="text-xs text-gray-500 mt-2">{{ __('Unique customers') }}</p>
-                    </div>
-                    
-                    <div class="summary-card bg-slate-50 border-slate-200">
-                        <p class="metric-label text-gray-700">{{ __('Total Requests') }}</p>
-                        <p class="metric-value text-purple-600">{{ number_format($totalSummaryData['totalRequests']) }}</p>
-                        <p class="text-xs text-gray-500 mt-2">{{ __('All service requests') }}</p>
-                    </div>
-                    
-                    <div class="summary-card bg-slate-50 border-slate-200">
-                        <p class="metric-label text-gray-700">{{ __('Customer Rating') }}</p>
-                        <p class="metric-value text-amber-600">{{ number_format($totalSummaryData['overallRating'], 1) }}/5</p>
-                        <p class="text-xs text-gray-500 mt-2">{{ __('Overall average') }}</p>
-                    </div>
-                    
-                    <div class="summary-card bg-slate-50 border-slate-200">
-                        <p class="metric-label text-gray-700">{{ __('Daily Average') }}</p>
-                        <p class="metric-value text-orange-600">{{ number_format($totalSummaryData['dailyAverageRequests'], 1) }}</p>
-                        <p class="text-xs text-gray-500 mt-2">{{ __('Requests per day') }}</p>
-                    </div>
-                    
-                    <div class="summary-card bg-slate-50 border-slate-200">
-                        <p class="metric-label text-gray-700">{{ __('Completion Rate') }}</p>
-                        <p class="metric-value text-green-600">{{ number_format($totalSummaryData['completionRate'], 1) }}%</p>
-                        <p class="text-xs text-gray-500 mt-2">{{ __('Jobs completed') }}</p>
-                    </div>
-                    
-                    </div>
-            </div>
 
-            <!-- Filtered Period Summary Section -->
-            <div class="mb-6">
-                <h3 class="text-lg font-semibold text-gray-800 mb-4">{{ __('Filtered Period Summary') }}</h3>
-            </div>
 
-            <div class="filter-section p-4 sm:p-6 print:hidden">
-                <form method="GET" action="{{ route('reports.index') }}" id="reportFilter" class="space-y-6">
+            <div class="rounded-2xl border border-teal-100 bg-gradient-to-br from-white to-teal-50/40 p-4 shadow-sm ring-1 ring-teal-900/5 print:hidden">
+                <form method="GET" action="{{ route('reports.index') }}" id="reportFilter">
                     <input type="hidden" name="tab" value="overview">
-                    <!-- Quick Presets -->
-                    <div class="hidden sm:block">
-                        <p class="text-sm font-medium text-gray-700 mb-3">{{ __('Quick Date Ranges') }}</p>
-                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-                            <button type="button" onclick="setDateRange('today')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
-                                {{ __('Today') }}
-                            </button>
-                            <button type="button" onclick="setDateRange('yesterday')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
-                                {{ __('Yesterday') }}
-                            </button>
-                            <button type="button" onclick="setDateRange('thisWeek')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
-                                {{ __('This Week') }}
-                            </button>
-                            <button type="button" onclick="setDateRange('lastWeek')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
-                                {{ __('Last Week') }}
-                            </button>
-                            <button type="button" onclick="setDateRange('thisMonth')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
-                                {{ __('This Month') }}
-                            </button>
-                            <button type="button" onclick="setDateRange('lastMonth')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
-                                {{ __('Last Month') }}
-                            </button>
-                            <button type="button" onclick="setDateRange('last30Days')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
-                                {{ __('Last 30 Days') }}
-                            </button>
-                            <button type="button" onclick="setDateRange('last90Days')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700">
-                                {{ __('Last 90 Days') }}
-                            </button>
-                            <button type="button" onclick="setDateRange('thisYear')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700 font-semibold">
-                                {{ __('This Year') }}
-                            </button>
-                            <button type="button" onclick="setDateRange('lastYear')" class="preset-button inline-flex items-center justify-center border border-gray-300 px-3 py-2 text-sm text-gray-700 font-semibold">
-                                {{ __('Last Year') }}
-                            </button>
-                        </div>
-                    </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
-                        <div>
-                            <x-input-label for="start_date" :value="__('Start Date')" class="text-sm font-medium text-gray-700" />
-                            <x-text-input id="start_date" name="start_date" type="date" class="mt-1 block w-full date-input" :value="$startDate" />
+                    {{-- Mobile: two rows. Desktop: single row --}}
+                    <div class="flex flex-wrap items-end gap-2">
+                        {{-- Preset buttons --}}
+                        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                            <button type="button" onclick="setDateRange('allTime')" class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition hover:border-teal-400 hover:text-teal-800 {{ $activePreset === 'allTime' ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-200 bg-white text-slate-700' }}">
+                                {{ __('All Time') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('daily')" class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition hover:border-teal-400 hover:text-teal-800 {{ $activePreset === 'daily' ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-200 bg-white text-slate-700' }}">
+                                {{ __('Daily') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('weekly')" class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition hover:border-teal-400 hover:text-teal-800 {{ $activePreset === 'weekly' ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-200 bg-white text-slate-700' }}">
+                                {{ __('Weekly') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('monthly')" class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition hover:border-teal-400 hover:text-teal-800 {{ $activePreset === 'monthly' ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-200 bg-white text-slate-700' }}">
+                                {{ __('Monthly') }}
+                            </button>
+                            <button type="button" onclick="setDateRange('yearly')" class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition hover:border-teal-400 hover:text-teal-800 {{ $activePreset === 'yearly' ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-200 bg-white text-slate-700' }}">
+                                {{ __('Yearly') }}
+                            </button>
                         </div>
-                        <div>
-                            <x-input-label for="end_date" :value="__('End Date')" class="text-sm font-medium text-gray-700" />
-                            <x-text-input id="end_date" name="end_date" type="date" class="mt-1 block w-full date-input" :value="$endDate" />
-                        </div>
-                        <div class="flex gap-3">
-                            <x-primary-button type="submit" class="px-6 py-2.5">{{ __('Apply') }}</x-primary-button>
-                            <a href="{{ route('reports.index', ['tab' => 'overview']) }}" class="inline-flex items-center rounded-lg border border-gray-300 px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">{{ __('Reset') }}</a>
+
+                        {{-- Divider (desktop only) --}}
+                        <div class="hidden sm:block h-6 w-px bg-slate-200 self-center mx-1"></div>
+
+                        {{-- Date inputs + actions --}}
+                        <div class="flex flex-wrap items-end gap-2 w-full sm:w-auto">
+                            <div>
+                                <label for="start_date" class="block sm:hidden text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('From') }}</label>
+                                <input id="start_date" name="start_date" type="date" value="{{ $isAllTime ? '' : $startDate }}" class="mt-1 block rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                            </div>
+                            <div>
+                                <label for="end_date" class="block sm:hidden text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('To') }}</label>
+                                <input id="end_date" name="end_date" type="date" value="{{ $isAllTime ? '' : $endDate }}" class="mt-1 block rounded-lg border-slate-200 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700">{{ __('Apply') }}</button>
+                                <a href="{{ route('reports.index', ['tab' => 'overview']) }}" class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ __('Reset') }}</a>
+                            </div>
                         </div>
                     </div>
                 </form>
@@ -346,18 +317,25 @@
             <div class="text-sm text-gray-600 mb-4">
                 <div class="flex items-center justify-between flex-wrap gap-2">
                     <div>
-                        {{ __('Showing report from') }}
-                        <span class="font-semibold">{{ $rangeStart->format('Y-m-d H:i') }}</span>
-                        {{ __('to') }}
-                        <span class="font-semibold">{{ $rangeEnd->format('Y-m-d H:i') }}</span>
+                        @if ($isAllTime)
+                            <span class="font-semibold">{{ __('All-time data') }}</span>
+                            <span class="text-gray-400 ml-1">({{ __('from') }} {{ $rangeStart->format('M j, Y') }})</span>
+                        @else
+                            {{ __('Showing report from') }}
+                            <span class="font-semibold">{{ $rangeStart->format('Y-m-d') }}</span>
+                            {{ __('to') }}
+                            <span class="font-semibold">{{ $rangeEnd->format('Y-m-d') }}</span>
+                        @endif
                     </div>
-                    <div class="text-xs text-gray-500">
-                        {{ __('Duration') }}: <span class="font-semibold">{{ $rangeStart->diffForHumans($rangeEnd, true) }}</span>
-                    </div>
+                    @if (! $isAllTime)
+                        <div class="text-xs text-gray-500">
+                            {{ __('Duration') }}: <span class="font-semibold">{{ $rangeStart->diffForHumans($rangeEnd, true) }}</span>
+                        </div>
+                    @endif
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8 fade-in">
+            <div class="grid grid-cols-3 gap-3 mb-8 fade-in">
                 <div class="summary-card">
                     <p class="metric-label">{{ __('Requests Created') }}</p>
                     <p class="metric-value text-gray-900">{{ number_format($requestsCreated) }}</p>
@@ -371,7 +349,6 @@
                 <div class="summary-card">
                     <p class="metric-label">{{ __('New Users') }}</p>
                     <p class="metric-value text-teal-600">{{ number_format($newUsers) }}</p>
-                    <p class="text-xs text-gray-500 mt-2">{{ __('User growth') }}</p>
                 </div>
             </div>
 
@@ -450,9 +427,30 @@
             const today = new Date();
             const startDateInput = document.getElementById('start_date');
             const endDateInput = document.getElementById('end_date');
-            
+
+            // All Time: clear date inputs and submit with all_time=1
+            if (preset === 'allTime') {
+                startDateInput.value = '';
+                endDateInput.value = '';
+                const form = document.getElementById('reportFilter');
+                let allTimeInput = form.querySelector('input[name="all_time"]');
+                if (! allTimeInput) {
+                    allTimeInput = document.createElement('input');
+                    allTimeInput.type = 'hidden';
+                    allTimeInput.name = 'all_time';
+                    form.appendChild(allTimeInput);
+                }
+                allTimeInput.value = '1';
+                form.submit();
+                return;
+            }
+
+            // Remove all_time param for any specific range
+            const existingAllTime = document.querySelector('#reportFilter input[name="all_time"]');
+            if (existingAllTime) existingAllTime.remove();
+
             let startDate, endDate;
-            
+
             switch(preset) {
                 case 'today':
                     startDate = new Date(today);
@@ -463,151 +461,219 @@
                     startDate.setDate(startDate.getDate() - 1);
                     endDate = new Date(startDate);
                     break;
-                case 'thisWeek':
+                case 'daily':
+                    startDate = new Date(today);
+                    endDate = new Date(today);
+                    break;
+                case 'weekly':
                     startDate = new Date(today);
                     startDate.setDate(startDate.getDate() - today.getDay());
                     endDate = new Date(today);
                     break;
-                case 'lastWeek':
-                    startDate = new Date(today);
-                    startDate.setDate(startDate.getDate() - today.getDay() - 7);
-                    endDate = new Date(today);
-                    endDate.setDate(endDate.getDate() - today.getDay() - 1);
-                    break;
-                case 'thisMonth':
+                case 'monthly':
                     startDate = new Date(today.getFullYear(), today.getMonth(), 1);
                     endDate = new Date(today);
                     break;
-                case 'lastMonth':
-                    startDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-                    endDate = new Date(today.getFullYear(), today.getMonth(), 0);
-                    break;
-                case 'last30Days':
-                    startDate = new Date(today);
-                    startDate.setDate(startDate.getDate() - 30);
+                case 'yearly':
+                    startDate = new Date(today.getFullYear(), 0, 1);
                     endDate = new Date(today);
-                    break;
-                case 'last90Days':
-                    startDate = new Date(today);
-                    startDate.setDate(startDate.getDate() - 90);
-                    endDate = new Date(today);
-                    break;
-                case 'thisYear':
-                    startDate = new Date(today.getFullYear(), 0, 1); // January 1st of current year
-                    endDate = new Date(today);
-                    break;
-                case 'lastYear':
-                    startDate = new Date(today.getFullYear() - 1, 0, 1); // January 1st of last year
-                    endDate = new Date(today.getFullYear() - 1, 11, 31); // December 31st of last year
                     break;
             }
-            
+
             startDateInput.value = startDate.toISOString().split('T')[0];
             endDateInput.value = endDate.toISOString().split('T')[0];
-            
+
             // Auto-submit form
             document.getElementById('reportFilter').submit();
         }
 
         // Service Request Status Distribution
         const statusCtx = document.getElementById('statusChart').getContext('2d');
-        new Chart(statusCtx, {
-            type: 'doughnut',
-            data: {
-                labels: @json($statusDistributionData['labels']),
-                datasets: [{
-                    data: @json($statusDistributionData['data']),
-                    backgroundColor: @json($statusDistributionData['colors']),
-                    borderWidth: 2,
-                    borderColor: '#fff'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom'
-                    }
+        const statusLabels = @json($statusDistributionData['labels']);
+        const statusData = @json($statusDistributionData['data']);
+
+        if (statusData.length === 0 || statusData.every(v => v === 0)) {
+            const container = document.getElementById('statusChart').parentElement;
+            container.innerHTML = '<div class="flex items-center justify-center h-full text-sm text-gray-400">{{ __('No data for this period') }}</div>';
+        } else {
+            const statusPalette = [
+                '#10b981', '#f59e0b', '#ef4444', '#6b7280', '#8b5cf6',
+                '#0ea5e9', '#f97316', '#14b8a6', '#e11d48', '#84cc16'
+            ];
+            const statusColors = statusLabels.map((_, i) => statusPalette[i % statusPalette.length]);
+            const statusTotal = statusData.reduce((a, b) => a + b, 0);
+
+            const centerTotalPlugin = {
+                id: 'centerTotal',
+                beforeDraw(chart) {
+                    const { ctx, chartArea: { top, bottom, left, right } } = chart;
+                    const cx = (left + right) / 2;
+                    const cy = (top + bottom) / 2;
+                    ctx.save();
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#111827';
+                    ctx.font = 'bold 24px sans-serif';
+                    ctx.fillText(statusTotal, cx, cy - 8);
+                    ctx.fillStyle = '#6b7280';
+                    ctx.font = '12px sans-serif';
+                    ctx.fillText('{{ __('Total') }}', cx, cy + 14);
+                    ctx.restore();
                 }
-            }
-        });
+            };
+
+            new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: statusLabels.map((label, i) => `${label} (${statusData[i]})`),
+                    datasets: [{
+                        data: statusData,
+                        backgroundColor: statusColors,
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 12,
+                                font: { size: 12 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => {
+                                    const pct = statusTotal > 0 ? ((ctx.parsed / statusTotal) * 100).toFixed(1) : 0;
+                                    return ` ${ctx.label.split(' (')[0]}: ${ctx.parsed} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: [centerTotalPlugin]
+            });
+        }
 
         // User Registration Trend Chart
         const userRegistrationCtx = document.getElementById('userRegistrationChart').getContext('2d');
-        new Chart(userRegistrationCtx, {
-            type: 'line',
-            data: {
-                labels: @json($userRegistrationData['labels']),
-                datasets: [{
-                    label: '{{ __('New Users') }}',
-                    data: @json($userRegistrationData['data']),
-                    borderColor: '#14b8a6',
-                    backgroundColor: 'rgba(20, 184, 166, 0.1)',
-                    tension: 0.4,
-                    fill: true
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            stepSize: 1
-                        },
-                        title: {
+        const userRegistrationData = @json($userRegistrationData['data']);
+        const userRegistrationLabels = @json($userRegistrationData['labels']);
+        const userRegistrationTotal = userRegistrationData.reduce((a, b) => a + b, 0);
+
+        if (userRegistrationTotal === 0) {
+            const container = document.getElementById('userRegistrationChart').parentElement;
+            container.innerHTML = '<div class="flex items-center justify-center h-full text-sm text-gray-400">{{ __('No registrations for this period') }}</div>';
+        } else {
+            new Chart(userRegistrationCtx, {
+                type: 'line',
+                data: {
+                    labels: userRegistrationLabels,
+                    datasets: [{
+                        label: '{{ __('New Users') }}',
+                        data: userRegistrationData,
+                        borderColor: '#14b8a6',
+                        backgroundColor: 'rgba(20, 184, 166, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: userRegistrationData.length > 30 ? 0 : 3,
+                        pointHoverRadius: 5,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        subtitle: {
                             display: true,
-                            text: '{{ __('Number of Users') }}'
+                            text: `{{ __('Total') }}: ${userRegistrationTotal} {{ __('users') }}`,
+                            color: '#6b7280',
+                            font: { size: 12 },
+                            padding: { bottom: 8 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ${ctx.parsed.y} {{ __('new users') }}`
+                            }
                         }
                     }
-                },
-                plugins: {
-                    legend: {
-                        display: false
-                    }
                 }
-            }
-        });
+            });
+        }
 
         // Customer Ratings Distribution
         const ratingsCtx = document.getElementById('ratingsChart').getContext('2d');
-        new Chart(ratingsCtx, {
-            type: 'bar',
-            data: {
-                labels: @json($ratingsDistributionData['labels']),
-                datasets: [{
-                    label: '{{ __('Number of Ratings') }}',
-                    data: @json($ratingsDistributionData['data']),
-                    backgroundColor: [
-                        '#ef4444',
-                        '#f59e0b',
-                        '#eab308',
-                        '#84cc16',
-                        '#10b981'
-                    ],
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            stepSize: 1
+        const ratingsData = @json($ratingsDistributionData['data']);
+        const ratingsTotal = ratingsData.reduce((a, b) => a + b, 0);
+        const averageRating = {{ $feedbackCount > 0 ? number_format($averageRating, 2) : 0 }};
+
+        if (ratingsTotal === 0) {
+            const container = document.getElementById('ratingsChart').parentElement;
+            container.innerHTML = '<div class="flex items-center justify-center h-full text-sm text-gray-400">{{ __('No ratings for this period') }}</div>';
+        } else {
+            new Chart(ratingsCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['★', '★★', '★★★', '★★★★', '★★★★★'],
+                    datasets: [{
+                        label: '{{ __('Ratings') }}',
+                        data: ratingsData,
+                        backgroundColor: [
+                            '#ef4444',
+                            '#f97316',
+                            '#eab308',
+                            '#84cc16',
+                            '#10b981'
+                        ],
+                        borderWidth: 0,
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => {
+                                    const stars = ['1 Star', '2 Stars', '3 Stars', '4 Stars', '5 Stars'];
+                                    return stars[items[0].dataIndex];
+                                },
+                                label: ctx => {
+                                    const pct = ratingsTotal > 0 ? ((ctx.parsed.y / ratingsTotal) * 100).toFixed(1) : 0;
+                                    return ` ${ctx.parsed.y} ratings (${pct}%)`;
+                                }
+                            }
+                        },
+                        subtitle: {
+                            display: true,
+                            text: `{{ __('Average') }}: ${averageRating} / 5  ·  {{ __('Total') }}: ${ratingsTotal}`,
+                            color: '#6b7280',
+                            font: { size: 12 },
+                            padding: { bottom: 8 }
                         }
                     }
-                },
-                plugins: {
-                    legend: {
-                        display: false
-                    }
                 }
-            }
-        });
+            });
+        }
     </script>
     @endif
 </x-app-layout>
