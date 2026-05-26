@@ -175,11 +175,33 @@
                         </div>
                     </div>
 
-                    <form method="post" action="{{ route('admin.website.settings.update') }}" class="p-5 sm:p-6">
+                    <form method="post" action="{{ route('admin.website.settings.update') }}" class="p-5 sm:p-6" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
 
                         <div class="space-y-6">
+                            {{-- Brand Name --}}
+                            <div>
+                                <label for="brand_name" class="block text-sm font-semibold text-slate-700">
+                                    {{ __('Brand Name') }}
+                                    <span class="text-rose-500">*</span>
+                                </label>
+                                <p class="mt-1 text-xs text-slate-500">{{ __('Application-wide name next to the logo and in titles where the product brand appears.') }}</p>
+                                <input 
+                                    type="text" 
+                                    name="brand_name" 
+                                    id="brand_name" 
+                                    value="{{ old('brand_name', data_get($content, 'brand_name')) }}" 
+                                    required
+                                    maxlength="120"
+                                    class="mt-2 block w-full max-w-xl rounded-lg border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm"
+                                    placeholder="e.g. Rohobot Garage"
+                                >
+                                @error('brand_name')
+                                    <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+
                             {{-- App Name --}}
                             <div>
                                 <label for="app_name" class="block text-sm font-semibold text-slate-700">
@@ -202,56 +224,68 @@
                                 @enderror
                             </div>
 
-                            {{-- App Logo URL --}}
+                            {{-- App Logo --}}
                             <div>
-                                <label for="app_logo_url" class="block text-sm font-semibold text-slate-700">
-                                    {{ __('Logo URL') }}
+                                <label for="app_logo" class="block text-sm font-semibold text-slate-700">
+                                    {{ __('Logo') }}
                                 </label>
-                                <p class="mt-1 text-xs text-slate-500">{{ __('Full URL to your logo image (PNG, SVG, or JPG). Leave empty to use default.') }}</p>
-                                <input 
-                                    type="url" 
-                                    name="app_logo_url" 
-                                    id="app_logo_url" 
-                                    value="{{ old('app_logo_url', $appSettings['app_logo_url']) }}"
-                                    maxlength="500"
-                                    class="mt-2 block w-full max-w-xl rounded-lg border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm"
-                                    placeholder="https://example.com/logo.png"
-                                >
-                                @error('app_logo_url')
-                                    <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
-                                @enderror
+                                <p class="mt-1 text-xs text-slate-500">{{ __('Upload your logo image (PNG, SVG, or JPG). Recommended size: 200x60px.') }}</p>
+                                
                                 @if($appSettings['app_logo_url'])
-                                    <div class="mt-3">
+                                    <div class="mt-3 mb-3">
                                         <p class="text-xs font-medium text-slate-600 mb-2">{{ __('Current logo:') }}</p>
                                         <img src="{{ $appSettings['app_logo_url'] }}" alt="App Logo" class="h-16 w-auto rounded border border-slate-200 bg-white p-2">
                                     </div>
                                 @endif
-                            </div>
 
-                            {{-- Favicon URL --}}
-                            <div>
-                                <label for="app_favicon_url" class="block text-sm font-semibold text-slate-700">
-                                    {{ __('Favicon URL') }}
-                                </label>
-                                <p class="mt-1 text-xs text-slate-500">{{ __('Full URL to your favicon (ICO or PNG, 32x32 or 64x64). Leave empty to use default.') }}</p>
                                 <input 
-                                    type="url" 
-                                    name="app_favicon_url" 
-                                    id="app_favicon_url" 
-                                    value="{{ old('app_favicon_url', $appSettings['app_favicon_url']) }}"
-                                    maxlength="500"
-                                    class="mt-2 block w-full max-w-xl rounded-lg border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm"
-                                    placeholder="https://example.com/favicon.ico"
+                                    type="file" 
+                                    name="app_logo" 
+                                    id="app_logo" 
+                                    accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                                    class="mt-2 block w-full max-w-xl text-sm text-slate-500
+                                        file:mr-4 file:py-2 file:px-4
+                                        file:rounded-lg file:border-0
+                                        file:text-sm file:font-semibold
+                                        file:bg-teal-50 file:text-teal-700
+                                        hover:file:bg-teal-100
+                                        cursor-pointer"
                                 >
-                                @error('app_favicon_url')
+                                @error('app_logo')
                                     <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
                                 @enderror
+                            </div>
+
+                            {{-- Favicon --}}
+                            <div>
+                                <label for="app_favicon" class="block text-sm font-semibold text-slate-700">
+                                    {{ __('Favicon') }}
+                                </label>
+                                <p class="mt-1 text-xs text-slate-500">{{ __('Upload your favicon (ICO or PNG, 32x32 or 64x64).') }}</p>
+                                
                                 @if($appSettings['app_favicon_url'])
-                                    <div class="mt-3">
+                                    <div class="mt-3 mb-3">
                                         <p class="text-xs font-medium text-slate-600 mb-2">{{ __('Current favicon:') }}</p>
                                         <img src="{{ $appSettings['app_favicon_url'] }}" alt="Favicon" class="h-8 w-8 rounded border border-slate-200 bg-white p-1">
                                     </div>
                                 @endif
+
+                                <input 
+                                    type="file" 
+                                    name="app_favicon" 
+                                    id="app_favicon" 
+                                    accept="image/x-icon,image/png"
+                                    class="mt-2 block w-full max-w-xl text-sm text-slate-500
+                                        file:mr-4 file:py-2 file:px-4
+                                        file:rounded-lg file:border-0
+                                        file:text-sm file:font-semibold
+                                        file:bg-teal-50 file:text-teal-700
+                                        hover:file:bg-teal-100
+                                        cursor-pointer"
+                                >
+                                @error('app_favicon')
+                                    <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
+                                @enderror
                             </div>
 
                             {{-- Contact Email --}}
@@ -276,34 +310,7 @@
                                 @enderror
                             </div>
 
-                            {{-- Primary Color --}}
-                            <div>
-                                <label for="primary_color" class="block text-sm font-semibold text-slate-700">
-                                    {{ __('Primary Brand Color') }}
-                                </label>
-                                <p class="mt-1 text-xs text-slate-500">{{ __('Hex color code for your brand (e.g., #008080). Used for accents and buttons.') }}</p>
-                                <div class="mt-2 flex items-center gap-3">
-                                    <input 
-                                        type="color" 
-                                        name="primary_color" 
-                                        id="primary_color" 
-                                        value="{{ old('primary_color', $appSettings['primary_color']) }}"
-                                        class="h-10 w-20 rounded border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500"
-                                    >
-                                    <input 
-                                        type="text" 
-                                        id="primary_color_text"
-                                        value="{{ old('primary_color', $appSettings['primary_color']) }}"
-                                        pattern="^#[0-9A-Fa-f]{6}$"
-                                        maxlength="7"
-                                        class="block w-32 rounded-lg border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:text-sm font-mono"
-                                        placeholder="#008080"
-                                    >
-                                </div>
-                                @error('primary_color')
-                                    <p class="mt-1 text-sm text-rose-600">{{ $message }}</p>
-                                @enderror
-                            </div>
+                            
                         </div>
 
                         <div class="mt-8 flex justify-end border-t border-slate-100 pt-6">
@@ -317,25 +324,8 @@
                     </form>
                 </div>
 
-                <script>
-                    // Sync color picker with text input
-                    (() => {
-                        const colorPicker = document.getElementById('primary_color');
-                        const colorText = document.getElementById('primary_color_text');
-                        
-                        if (colorPicker && colorText) {
-                            colorPicker.addEventListener('input', (e) => {
-                                colorText.value = e.target.value;
-                            });
-                            
-                            colorText.addEventListener('input', (e) => {
-                                if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
-                                    colorPicker.value = e.target.value;
-                                }
-                            });
-                        }
-                    })();
-                </script>
+            
+                   
 
             @else
                 {{-- Homepage tab --}}
@@ -343,19 +333,9 @@
                 @csrf
                 @method('PUT')
 
-                <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-slate-200">
-                    <h3 class="text-sm font-semibold text-slate-800">{{ __('Page setup') }}</h3>
-                    <p class="mt-2 text-xs text-slate-500">{{ __('Marketing homepage tab title. Brand name is used across the dashboard, login, receipts, and public site.') }}</p>
-                    <label class="mt-3 block text-sm font-medium text-slate-700" for="page_title">{{ __('Page title') }}</label>
-                    <input id="page_title" name="page_title" type="text" value="{{ old('page_title', $content['page_title']) }}" required
-                        class="mt-1 block w-full max-w-xl rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
-                    @error('page_title') <p class="mt-1 text-sm text-rose-600">{{ $message }}</p> @enderror
-                    <label class="mt-4 block text-sm font-medium text-slate-700" for="brand_name">{{ __('Brand name') }}</label>
-                    <p class="mt-1 text-xs text-slate-500">{{ __('Application-wide name next to the logo and in titles where the product brand appears.') }}</p>
-                    <input id="brand_name" name="brand_name" type="text" value="{{ old('brand_name', data_get($content, 'brand_name')) }}" required
-                        class="mt-1 block w-full max-w-xl rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
-                    @error('brand_name') <p class="mt-1 text-sm text-rose-600">{{ $message }}</p> @enderror
-                </div>
+                {{-- Hidden CTA fields (not currently editable in UI but required by validation) --}}
+                <input type="hidden" name="cta[title]" value="{{ old('cta.title', data_get($content, 'cta.title', 'Ready to manage your garage in one system?')) }}">
+                <input type="hidden" name="cta[body]" value="{{ old('cta.body', data_get($content, 'cta.body', 'Use a single workflow for requests, inventory, approvals, invoices, and service history.')) }}">
 
                 <div class="overflow-hidden rounded-xl border-2 border-dashed border-teal-200 bg-[#f6faf9] shadow-inner" style="font-family: 'Inter', sans-serif;">
                     @include('website.partials.landing-content', ['c' => $content, 'editable' => true])
@@ -380,7 +360,13 @@
                     <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Icon') }}</label>
                     <select name="services[cards][__INDEX__][icon]" required class="service-card-icon-select mb-4 block w-full rounded-md border border-slate-300 bg-white text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
                         @foreach (config('marketing_icons.service_icons', []) as $slug => $label)
-                            <option value="{{ $slug }}" @selected($slug === 'build')>{{ __($label) }}</option>
+                            @php
+                                $translatedLabel = __($label);
+                                if (is_array($translatedLabel)) {
+                                    $translatedLabel = $label;
+                                }
+                            @endphp
+                            <option value="{{ $slug }}" @selected($slug === 'build')>{{ $translatedLabel }}</option>
                         @endforeach
                     </select>
                     <label class="mb-1 block text-xs font-semibold text-slate-500">{{ __('Card title') }}</label>
@@ -401,7 +387,13 @@
                     <label class="mb-1 block text-xs font-semibold text-slate-500">{{ __('Icon') }}</label>
                     <select name="contact[cards][__INDEX__][icon]" required class="contact-card-icon-select mb-3 w-full rounded-md border border-slate-300 bg-white text-center text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
                         @foreach (config('marketing_icons.contact_icons', []) as $slug => $label)
-                            <option value="{{ $slug }}" @selected($slug === 'mail')>{{ __($label) }}</option>
+                            @php
+                                $translatedLabel = __($label);
+                                if (is_array($translatedLabel)) {
+                                    $translatedLabel = $label;
+                                }
+                            @endphp
+                            <option value="{{ $slug }}" @selected($slug === 'mail')>{{ $translatedLabel }}</option>
                         @endforeach
                     </select>
                     <label class="mb-1 block text-xs font-semibold text-slate-500">{{ __('Card title') }}</label>

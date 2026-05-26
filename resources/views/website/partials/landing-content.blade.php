@@ -23,7 +23,10 @@
         <div class="mx-auto flex max-w-7xl flex-col px-4 sm:px-6 lg:px-8">
             <div class="flex h-16 items-center justify-between gap-4 lg:justify-start lg:gap-8">
             <a href="{{ route('homepage') }}" class="flex min-w-0 shrink-0 items-center gap-2 text-lg font-black tracking-tighter text-slate-900 sm:gap-3 sm:text-xl" aria-label="{{ $brandName }}">
-                <img src="{{ asset('images/logo.png') }}" alt="{{ $brandName }}" class="h-8 w-8 shrink-0 object-contain sm:h-10 sm:w-10 md:h-12 md:w-12" />
+                @php
+                    $logoUrl = \App\Support\WebsiteContent::get()['app_logo_url'] ?? asset('images/logo.png');
+                @endphp
+                <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="h-8 w-8 shrink-0 object-contain sm:h-10 sm:w-10 md:h-12 md:w-12" />
                 <span class="hidden truncate leading-none min-[390px]:inline-block sm:hidden">{{ $brandShort }}</span>
                 <span class="hidden truncate leading-none sm:inline-block">{{ $brandName }}</span>
             </a>
@@ -489,7 +492,10 @@
             <div class="grid grid-cols-2 gap-x-8 gap-y-10 sm:gap-x-10 lg:grid-cols-12 lg:gap-x-12 lg:gap-y-0">
                 <div class="col-span-2 lg:col-span-4">
                     <a href="{{ route('homepage') }}#home" class="inline-flex items-center gap-3">
-                        <img src="{{ asset('images/logo.png') }}" alt="" class="h-10 w-10 object-contain" width="40" height="40">
+                        @php
+                            $logoUrl = \App\Support\WebsiteContent::get()['app_logo_url'] ?? asset('images/logo.png');
+                        @endphp
+                        <img src="{{ $logoUrl }}" alt="" class="h-10 w-10 object-contain" width="40" height="40">
                         <span class="text-base font-bold tracking-tight text-white">{{ data_get($c, 'footer.brand', $brandShort) }}</span>
                     </a>
                     <p class="mt-4 max-w-xs text-sm leading-6 text-slate-400">

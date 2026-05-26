@@ -3,47 +3,14 @@
 namespace App\Support;
 
 use App\Models\SiteContent;
+use Illuminate\Support\Str;
 
 class GaragePaymentSettings
 {
     public const KEY = 'garage_payment_methods';
 
     /**
-     * Default cards shown when no admin-saved data exists.
-     *
-     * @return list<array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}>
-     */
-    public static function defaultCards(): array
-    {
-        $raw = config('services.garage_payments.customer_methods', []);
-        if (! is_array($raw)) {
-            return [];
-        }
-
-        // Support both indexed list and legacy keyed map from config
-        $cards = [];
-        foreach ($raw as $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-            $cards[] = self::normalizeCard($row);
-        }
-
-        // Fallback: two blank cards so the UI always starts with something
-        if (empty($cards)) {
-            $cards = [
-                ['label' => 'CBE', 'type' => 'Bank Transfer', 'account_name' => null, 'account_number' => null, 'icon' => 'bank'],
-                ['label' => 'Telebirr', 'type' => 'Mobile Money', 'account_name' => null, 'account_number' => null, 'icon' => 'phone'],
-            ];
-        }
-
-        return $cards;
-    }
-
-    /**
-     * Returns the admin-saved list, falling back to defaults.
-     *
-     * @return list<array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}>
+     * @return array<string, array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}>
      */
     public static function getCustomerMethods(): array
     {
@@ -54,19 +21,124 @@ class GaragePaymentSettings
             ? $payload['cards']
             : null;
 
-        // Legacy keyed format support
         if ($stored === null && is_array($payload) && isset($payload['customer_methods']) && is_array($payload['customer_methods'])) {
-            $stored = array_values($payload['customer_methods']);
+            return self::methodsFromKeyedRows($payload['customer_methods']);
         }
 
         if (empty($stored)) {
-            return self::defaultCards();
+            return self::defaultMethodsKeyed();
         }
 
-        return array_values(array_map(
-            static fn (mixed $row) => self::normalizeCard(is_array($row) ? $row : []),
-            $stored
-        ));
+        return self::keyCardRows($stored);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function getCustomerMethodKeys(): array
+    {
+        return array_keys(self::getCustomerMethods());
+    }
+
+    /**
+     * @return array<string, array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}>
+     */
+    private static function defaultMethodsKeyed(): array
+    {
+        $raw = config('services.garage_payments.customer_methods', []);
+        if (! is_array($raw) || $raw === []) {
+            return self::keyCardRows([
+                ['label' => 'CBE', 'type' => 'Bank Transfer', 'account_name' => null, 'account_number' => null, 'icon' => 'bank'],
+                ['label' => 'Telebirr', 'type' => 'Mobile Money', 'account_name' => null, 'account_number' => null, 'icon' => 'phone'],
+            ]);
+        }
+
+        return self::methodsFromKeyedRows($raw);
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $rows
+     * @return array<string, array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}>
+     */
+    private static function methodsFromKeyedRows(array $rows): array
+    {
+        $keyed = [];
+
+        foreach ($rows as $key => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $card = self::normalizeCard($row);
+            $methodKey = is_string($key) && $key !== ''
+                ? $key
+                : self::resolveMethodKey($row, $card, count($keyed), $keyed);
+
+            $keyed[$methodKey] = $card;
+        }
+
+        return $keyed;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return array<string, array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}>
+     */
+    private static function keyCardRows(array $rows): array
+    {
+        $keyed = [];
+
+        foreach ($rows as $index => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $card = self::normalizeCard($row);
+            $keyed[self::resolveMethodKey($row, $card, (int) $index, $keyed)] = $card;
+        }
+
+        return $keyed;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}  $card
+     * @param  array<string, array{label: string, type: string, account_name: ?string, account_number: ?string, icon: string}>  $existing
+     */
+    private static function resolveMethodKey(array $row, array $card, int $index, array $existing): string
+    {
+        $explicit = trim((string) ($row['key'] ?? ''));
+        if ($explicit !== '' && ! isset($existing[$explicit])) {
+            return $explicit;
+        }
+
+        $configMethods = config('services.garage_payments.customer_methods', []);
+        if (is_array($configMethods)) {
+            foreach ($configMethods as $configKey => $configRow) {
+                if (! is_string($configKey) || ! is_array($configRow) || isset($existing[$configKey])) {
+                    continue;
+                }
+
+                $configLabel = trim((string) ($configRow['label'] ?? ''));
+                if ($configLabel !== '' && strcasecmp($configLabel, $card['label']) === 0) {
+                    return $configKey;
+                }
+            }
+        }
+
+        $base = Str::slug($card['label'] !== '' ? $card['label'] : 'method');
+        if ($base === '') {
+            $base = 'method';
+        }
+
+        $candidate = $base;
+        $suffix = 2;
+        while (isset($existing[$candidate])) {
+            $candidate = $base.'_'.$suffix;
+            $suffix++;
+        }
+
+        return $candidate;
     }
 
     /**
@@ -74,10 +146,12 @@ class GaragePaymentSettings
      */
     public static function putCustomerMethods(array $cards): void
     {
-        $normalized = array_values(array_map(
-            static fn (mixed $row) => self::normalizeCard(is_array($row) ? $row : []),
-            $cards
-        ));
+        $keyed = self::keyCardRows($cards);
+        $normalized = [];
+
+        foreach ($keyed as $key => $card) {
+            $normalized[] = array_merge($card, ['key' => $key]);
+        }
 
         SiteContent::query()->updateOrCreate(
             ['key' => self::KEY],

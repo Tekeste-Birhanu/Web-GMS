@@ -413,12 +413,10 @@ class InvoiceController extends Controller
      */
     private function customerPaymentMethodKeys(): array
     {
-        $methods = GaragePaymentSettings::getCustomerMethods();
-
         return array_values(array_unique([
             'bank_transfer',
             'mobile_money',
-            ...array_keys(is_array($methods) ? $methods : []),
+            ...GaragePaymentSettings::getCustomerMethodKeys(),
         ]));
     }
 

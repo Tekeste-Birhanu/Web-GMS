@@ -114,8 +114,6 @@ class HomepageContentController extends Controller
         }
 
         $validated = $request->validate([
-            'page_title' => ['required', 'string', 'max:180'],
-            'brand_name' => ['required', 'string', 'max:120'],
             'hero.title' => ['required', 'string', 'max:400'],
             'hero.lead' => ['required', 'string', 'max:2500'],
             'hero.image_url' => ['required', 'string', 'max:2500'],
@@ -191,6 +189,11 @@ class HomepageContentController extends Controller
             $validated['cta']['button_label'],
         );
 
+        // Preserve existing page_title and brand_name from current content
+        $currentContent = WebsiteContent::get();
+        $validated['page_title'] = $currentContent['page_title'] ?? 'Rohobot Garage';
+        $validated['brand_name'] = $currentContent['brand_name'] ?? 'Rohobot Garage';
+
         WebsiteContent::put($validated);
 
         return redirect()
@@ -201,17 +204,41 @@ class HomepageContentController extends Controller
     public function updateSettings(Request $request): RedirectResponse
     {
         $validated = $request->validate([
+            'brand_name' => ['required', 'string', 'max:120'],
             'app_name' => ['required', 'string', 'max:100'],
-            'app_logo_url' => ['nullable', 'string', 'max:500', 'url'],
-            'app_favicon_url' => ['nullable', 'string', 'max:500', 'url'],
+            'app_logo' => ['nullable', 'file', 'image', 'max:2048', 'mimes:png,jpg,jpeg,svg'],
+            'app_favicon' => ['nullable', 'file', 'image', 'max:1024', 'mimes:png,ico'],
             'contact_email' => ['required', 'email', 'max:255'],
             'primary_color' => ['nullable', 'string', 'max:20', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
         // Store in WebsiteContent
         $currentContent = WebsiteContent::get();
-        $currentContent['app_logo_url'] = $validated['app_logo_url'] ?? '';
-        $currentContent['app_favicon_url'] = $validated['app_favicon_url'] ?? '';
+        $currentContent['page_title'] = $validated['brand_name']; // Use brand_name as page_title
+        $currentContent['brand_name'] = $validated['brand_name'];
+        
+        // Handle logo upload
+        if ($request->hasFile('app_logo')) {
+            // Delete old logo if exists
+            if (!empty($currentContent['app_logo_url']) && \Storage::disk('public')->exists($currentContent['app_logo_url'])) {
+                \Storage::disk('public')->delete($currentContent['app_logo_url']);
+            }
+            
+            $logoPath = $request->file('app_logo')->store('branding', 'public');
+            $currentContent['app_logo_url'] = \Storage::disk('public')->url($logoPath);
+        }
+        
+        // Handle favicon upload
+        if ($request->hasFile('app_favicon')) {
+            // Delete old favicon if exists
+            if (!empty($currentContent['app_favicon_url']) && \Storage::disk('public')->exists($currentContent['app_favicon_url'])) {
+                \Storage::disk('public')->delete($currentContent['app_favicon_url']);
+            }
+            
+            $faviconPath = $request->file('app_favicon')->store('branding', 'public');
+            $currentContent['app_favicon_url'] = \Storage::disk('public')->url($faviconPath);
+        }
+        
         $currentContent['primary_color'] = $validated['primary_color'] ?? '#008080';
         WebsiteContent::put($currentContent);
 

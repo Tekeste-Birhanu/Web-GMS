@@ -48,12 +48,11 @@ Not implemented in current code:
 
 Seeded demo accounts are created by the database seeder. Update these in `.env` before running `php artisan migrate --seed`.
 
+Note: in the current codebase, only the `admin` role is seeded by default (see `database/seeders/AdminUserSeeder.php`).
+
 - Admin: `ADMIN_EMAIL` / `ADMIN_PASSWORD`
-- Receptionist: `RECEPTIONIST_EMAIL` / `RECEPTIONIST_PASSWORD`
-- Chief Mechanic: `CHIEF_MECHANIC_EMAIL` / `CHIEF_MECHANIC_PASSWORD`
-- Mechanic: `MECHANIC_EMAIL` / `MECHANIC_PASSWORD`
-- Inventory Manager: `INVENTORY_EMAIL` / `INVENTORY_PASSWORD`
-- Customer: `CUSTOMER_EMAIL` / `CUSTOMER_PASSWORD`
+- Other roles (receptionist, chief mechanic, mechanic, inventory manager, customer) are not seeded by default.
+- Create them via the app UI/registration flow or extend the seeders if you want one-command demo setup.
 
 The default values are listed in `.env.example`.
 
@@ -189,7 +188,7 @@ These are defined in `.env.example` and can be changed before running `php artis
 
 ## Screenshots Checklist
 
-Capture and include these in `docs/`:
+Capture and include these as part of your submission package (screenshots folder/file locations can vary):
 
 - Admin: dashboard, reports (with export), audit logs, homepage editor, testimonials moderation.
 - Receptionist: approvals queue, invoice issue/pay.
@@ -200,6 +199,7 @@ Capture and include these in `docs/`:
 
 ## Additional Documentation
 
-- [Setup and Deployment](docs/SETUP.md)
-- [Implementation Status and Gaps](docs/IMPLEMENTATION_STATUS.md)
-- [Final Submission Checklist](docs/SUBMISSION_CHECKLIST.md)
+Include the following documents in your submission package:
+- Setup and Deployment notes
+- Implementation Status and Gaps
+- Final Submission Checklist

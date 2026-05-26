@@ -6,7 +6,10 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ $brandName }}</title>
-        <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+        @php
+            $faviconUrl = \App\Support\WebsiteContent::get()['app_favicon_url'] ?? asset('images/logo.png');
+        @endphp
+        <link rel="icon" type="image/png" href="{{ $faviconUrl }}">
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=plus+jakarta+sans:400,500,600,700,800&display=swap" rel="stylesheet" />

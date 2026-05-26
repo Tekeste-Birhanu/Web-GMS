@@ -436,7 +436,7 @@
                                                         role="button"
                                                         tabindex="0"
                                                         class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                                        title="{{ __('Copy account number') }}"
+                                                        :title="'{{ __('Copy account number') }}'"
                                                         @click.stop="copyAccount('{{ $method['account_number'] }}')"
                                                         @keydown.enter.prevent.stop="copyAccount('{{ $method['account_number'] }}')"
                                                     >
