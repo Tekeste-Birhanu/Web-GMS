@@ -36,6 +36,7 @@ Implemented:
 - In-app notifications and email notifications (verification and selected workflow events)
 - In-app low-stock alerts for inventory managers
 - Daily admin summary command via scheduler
+- Weekly full database dump command via scheduler (`gms:backup-database`) with retention cleanup
 - Chapa payment gateway (initialize, callback, webhook verification) — **test/sandbox mode only** (not live production keys)
 
 Not implemented in current code:
@@ -133,10 +134,39 @@ Online payments use the [Chapa](https://developer.chapa.co) API. This project wa
 ## Common Issues
 
 - Database connection fails: verify `DB_*` in `.env` and ensure MySQL is running.
+- Database backup fails: verify `mysqldump`/`pg_dump` is installed and available in server `PATH`, and check `DB_BACKUP_*` values.
 - `APP_KEY` missing: run `php artisan key:generate`.
 - Emails not sending: check `MAIL_*` and ensure the queue worker is running.
 - No notifications: run `php artisan queue:listen`.
 - Chapa checkout fails: set `CHAPA_SECRET_KEY` (test key) and `CHAPA_BASE_URL`; ensure the customer has an email on their profile.
+
+## Automated Database Backups
+
+- Scheduled job: `gms:backup-database`
+- Default schedule: weekly on Sunday at `02:00` (server time)
+- Dump location: `storage/app/backups/database`
+- Retention: keeps latest `8` dump files by default and deletes older files
+
+Manual run:
+
+```bash
+php artisan gms:backup-database
+```
+
+Optional flags:
+
+```bash
+php artisan gms:backup-database --connection=mysql --keep=8
+```
+
+Environment settings:
+
+- `DB_BACKUP_PATH` (default: `app/backups/database`)
+- `DB_BACKUP_KEEP_WEEKS` (default: `8`)
+- `DB_BACKUP_TIMEOUT_SECONDS` (default: `900`)
+- `DB_BACKUP_WEEKLY_DAY` (0=Sunday ... 6=Saturday)
+- `DB_BACKUP_TIME` (default: `02:00`)
+- `DB_BACKUP_MYSQL_BINARY` / `DB_BACKUP_PG_BINARY`
 
 ## Homepage CMS (Admin)
 
